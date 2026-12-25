@@ -34,6 +34,8 @@ namespace Twigline
         {
             InitializeComponent();
             Native.DarkTitleBar(this);
+            RestoreLayout();
+            Closing += (s, e) => SaveLayout();
             RefreshSide();
             UpdateButtons();
             searchDelay.Tick += (s, e) => RunSearch(true);
@@ -42,7 +44,7 @@ namespace Twigline
             if (profiles.Remembered != null) Loaded += (s, e) => SignIn(profiles.Remembered);
             else ShowLogin();
             Activated += async (s, e) => { await PollAsync(); await RefreshWipDiffAsync(); };
-            timer.Tick += async (s, e) => { if (IsActive) await PollAsync(); };
+            timer.Tick += async (s, e) => { if (IsActive) { await PollAsync(); await AutoFetchAsync(); } };
             timer.Start();
         }
 
@@ -86,6 +88,8 @@ namespace Twigline
                 snap = null;
                 detailSha = null;
                 filledMessage = null;
+                nextAutoFetch = DateTime.MinValue;
+                autoFetchFailed = false;
                 Amend.IsChecked = false;
                 string[] d;
                 bool has = drafts.TryGetValue(r.Root, out d);
@@ -192,7 +196,11 @@ namespace Twigline
             ErrorBar.Visibility = Visibility.Collapsed;
             UpdateButtons();
             string error = null;
-            try { await action(cancel.Token); }
+            try
+            {
+                if (cancellable) await WaitForAutoFetchAsync(cancel.Token);
+                await action(cancel.Token);
+            }
             catch (GitException ex) { error = ex.Message; }
             catch (IOException ex) { error = ex.Message; }
             catch (UnauthorizedAccessException ex) { error = ex.Message; }
@@ -273,12 +281,6 @@ namespace Twigline
 
         // ---------- Toolbar ----------
 
-        async void AddRepo_Click(object sender, RoutedEventArgs e)
-        {
-            string p = Native.PickFolder(this, "Select a Git repository folder");
-            if (p != null) await OpenAsync(p, true);
-        }
-
         async void Refresh_Click(object sender, RoutedEventArgs e)
         {
             await RunAsync("Refreshing…", null, ct => ReloadAsync(true));
@@ -294,9 +296,7 @@ namespace Twigline
                 string remote = null;
                 if (st.Upstream == null)
                 {
-                    string[] all = await repo.RemotesAsync();
-                    if (all.Length == 0) throw new GitException("This repository has no remote. Add one first with \"git remote add origin <url>\".");
-                    remote = all.Contains("origin") ? "origin" : all[0];
+                    remote = await repo.DefaultRemoteAsync();
                     if (!InputDialog.Confirm(this, "Push", "\"" + st.Branch + "\" is not tracked on the remote yet. Push it as " + remote + "/" + st.Branch + "?", "Push"))
                     { StatusText.Text = "Push cancelled."; return; }
                 }
@@ -408,7 +408,7 @@ namespace Twigline
             if (busy) return;
             bool unborn = snap.Status.Head == null;
             var d = new InputDialog(this, "Create branch", "The new branch starts at " + from + ".", "Branch name", null, "Create branch")
-                { Validate = n => GitRepo.BranchNameError(n, snap.Refs) };
+                { Validate = n => GitRepo.RefNameError(n, snap.Refs) };
             if (!unborn) d.ShowCheck("Check out the new branch", true);
             if (d.ShowDialog() != true) return;
             string name = d.A;
@@ -450,8 +450,9 @@ namespace Twigline
 
         async void SideAdd_Click(object sender, RoutedEventArgs e)
         {
-            if (NodeOf(sender).Key == Sidebar.Repos) { if (!busy) AddRepo_Click(null, null); return; }
+            if (NodeOf(sender).Key == Sidebar.Repos) { if (!busy) AddRepo_Click(sender, null); return; }
             if (NodeOf(sender).Key == Sidebar.Local) { await CreateBranchAtHeadAsync(); return; }
+            if (NodeOf(sender).Key == Sidebar.Tags) { await CreateTagAtHeadAsync(); return; }
 
             var d = new InputDialog(this, "New working tree",
                 "Opens a branch in its own folder. If the branch does not exist, it is created from the current commit.",

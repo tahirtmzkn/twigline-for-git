@@ -36,21 +36,46 @@ namespace Twigline
         }
     }
 
-    /// <summary>View preferences: %APPDATA%\Twigline\settings.txt</summary>
+    /// <summary>Preferences and window layout: %APPDATA%\Twigline\settings.txt, one key=value per line.</summary>
     public static class Settings
     {
         static readonly string FilePath = Path.Combine(RepoStore.Folder, "settings.txt");
-        static bool splitDiff = !File.Exists(FilePath) || !File.ReadAllLines(FilePath).Contains("diff=unified");
+        static readonly Dictionary<string, string> values = Read();
+
+        static Dictionary<string, string> Read()
+        {
+            var d = new Dictionary<string, string>();
+            if (File.Exists(FilePath))
+                foreach (string[] p in File.ReadAllLines(FilePath).Select(l => l.Split(new[] { '=' }, 2)).Where(p => p.Length == 2)) d[p[0]] = p[1];
+            return d;
+        }
+
+        /// <summary>Returns null if the value was never saved.</summary>
+        public static string Get(string key)
+        {
+            string v;
+            return values.TryGetValue(key, out v) ? v : null;
+        }
+
+        public static void Set(string key, string value)
+        {
+            values[key] = value;
+            var all = Read();   // another Twigline window may have saved its own changes
+            all[key] = value;
+            Directory.CreateDirectory(RepoStore.Folder);
+            File.WriteAllLines(FilePath, all.Select(p => p.Key + "=" + p.Value));
+        }
 
         public static bool SplitDiff
         {
-            get { return splitDiff; }
-            set
-            {
-                splitDiff = value;
-                Directory.CreateDirectory(RepoStore.Folder);
-                File.WriteAllLines(FilePath, new[] { value ? "diff=split" : "diff=unified" });
-            }
+            get { return Get("diff") != "unified"; }
+            set { Set("diff", value ? "split" : "unified"); }
+        }
+
+        public static bool AutoFetch
+        {
+            get { return Get("autofetch") != "off"; }
+            set { Set("autofetch", value ? "on" : "off"); }
         }
     }
 }

@@ -72,7 +72,7 @@
     <Border DockPanel.Dock="Top" Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="10,7">
       <Grid>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-          <Button x:Name="AddRepoBtn" Background="{StaticResource Green}" Click="AddRepo_Click" ToolTip="Add a Git repository from this computer">
+          <Button x:Name="AddRepoBtn" Background="{StaticResource Green}" Click="AddRepo_Click" ToolTip="Open, clone or create a repository">
             <StackPanel Orientation="Horizontal">
               <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="12" Margin="0,0,7,0"/><TextBlock Text="Add Repo"/>
             </StackPanel>
@@ -148,11 +148,11 @@
 
     <Grid>
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="240" MinWidth="140"/>
+        <ColumnDefinition x:Name="SideCol" Width="240" MinWidth="140"/>
         <ColumnDefinition Width="4"/>
         <ColumnDefinition Width="*" MinWidth="300"/>
         <ColumnDefinition Width="4"/>
-        <ColumnDefinition Width="350" MinWidth="240"/>
+        <ColumnDefinition x:Name="RightCol" Width="350" MinWidth="240"/>
       </Grid.ColumnDefinitions>
 
       <!-- Left: repositories, branches, working trees -->
@@ -203,7 +203,7 @@
         </Border>
         <Grid x:Name="Header" DockPanel.Dock="Top" Height="26" Background="{StaticResource Panel}" Margin="0,0,12,0">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="170" MinWidth="60"/><ColumnDefinition x:Name="GraphCol" Width="120" MinWidth="40"/><ColumnDefinition Width="*" MinWidth="80"/>
+            <ColumnDefinition x:Name="RefCol" Width="170" MinWidth="60"/><ColumnDefinition x:Name="GraphCol" Width="120" MinWidth="40"/><ColumnDefinition Width="*" MinWidth="80"/>
             <ColumnDefinition Width="120"/><ColumnDefinition Width="120"/><ColumnDefinition Width="70"/>
           </Grid.ColumnDefinitions>
           <Border x:Name="HRef"><TextBlock Text="BRANCH / TAG" Margin="10,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
@@ -254,8 +254,12 @@
           </ListBox>
           <StackPanel x:Name="Welcome" HorizontalAlignment="Center" VerticalAlignment="Center">
             <TextBlock Text="No repository open yet" FontSize="18" HorizontalAlignment="Center"/>
-            <TextBlock Text="Get started by adding a Git repository folder from this computer." Foreground="{StaticResource Dim}" Margin="0,8,0,16" HorizontalAlignment="Center"/>
-            <Button Content="Add Repo" Background="{StaticResource Green}" HorizontalAlignment="Center" Padding="18,7" Click="AddRepo_Click"/>
+            <TextBlock Text="Open a repository that is already on this computer, or get one from a server." Foreground="{StaticResource Dim}" Margin="0,8,0,16" HorizontalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <Button Content="Open a folder" Background="{StaticResource Green}" Padding="18,7" Click="OpenFolder_Click"/>
+              <Button Content="Clone" BorderBrush="{StaticResource Dim}" Margin="10,0" Padding="18,7" Click="Clone_Click"/>
+              <Button Content="Create new" BorderBrush="{StaticResource Dim}" Padding="18,7" Click="CreateRepo_Click"/>
+            </StackPanel>
           </StackPanel>
         </Grid>
       </DockPanel>

@@ -41,8 +41,8 @@ namespace Twigline
     /// <summary>Builds the sidebar as a flat list of collapsible rows.</summary>
     public class Sidebar
     {
-        public const string Repos = "s:repos", Local = "s:local", Trees = "s:trees";
-        readonly HashSet<string> collapsed = new HashSet<string> { "s:tags" };
+        public const string Repos = "s:repos", Local = "s:local", Trees = "s:trees", Tags = "s:tags";
+        readonly HashSet<string> collapsed = new HashSet<string> { Tags };
         List<SideNode> list;
 
         public void Toggle(SideNode n)
@@ -82,7 +82,7 @@ namespace Twigline
                         Key = "h:" + s.Sha, Kind = NodeKind.Stash, Depth = 1, Stash = s, Glyph = "\uE7B8", Text = s.Text,
                         Tip = s.Text + "\n" + s.Date.ToString("d MMM yyyy HH:mm") + "\nRight-click to apply, pop or delete"
                     });
-            Refs("s:tags", "TAGS", RefKind.Tag, "\uE8EC", snap);
+            Refs(Tags, "TAGS", RefKind.Tag, "\uE8EC", snap);
             return list;
         }
 
@@ -100,7 +100,7 @@ namespace Twigline
         void Refs(string key, string title, RefKind kind, string glyph, Snapshot snap)
         {
             var refs = snap.Refs.Where(r => r.Kind == kind).ToList();
-            if (Section(key, title, refs.Count, kind == RefKind.Local)) Folder(key, refs, 0, 1, glyph);
+            if (Section(key, title, refs.Count, kind != RefKind.Remote)) Folder(key, refs, 0, 1, glyph);
         }
 
         // Turns names such as "feature/login" into a folder tree.

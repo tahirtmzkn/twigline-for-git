@@ -31,11 +31,11 @@ A profile is not password protected and Twigline does not store passwords. The s
 
 Click your name in the top right corner to switch profiles. "Keep me signed in" skips the login page next time.
 
-Profiles and the repository list are saved per Windows user in `%APPDATA%\Twigline`, so every computer has its own.
+Profiles, the repository list and your settings are saved per Windows user in `%APPDATA%\Twigline`, so every computer has its own.
 
 ## Usage
 
-- **Add Repo**: choose the folder of a repository that is already on your computer.
+- **Add Repo**: open a folder that is already on your computer, clone a repository from a URL, or create a new one. Creating one in a folder with files keeps the files. A clone that fails or is cancelled leaves no half-finished folder behind.
 - **Graph**: click a commit to see its details and changed files. `// WIP` at the top opens the staging panel.
 - **Search**: press Ctrl+F or the magnifier button. It looks in commit messages, authors, branch and tag names and SHAs, ignores case and accents, and dims commits that do not match. Enter goes to the next match, Shift+Enter to the previous one.
 - **Diff**: click a file. **Split** shows the old and new versions side by side, **Unified** shows them in one column. Twigline remembers your choice.
@@ -45,19 +45,22 @@ Profiles and the repository list are saved per Windows user in `%APPDATA%\Twigli
 - **File menu**: right-click a staged or unstaged file to discard, stash or ignore it (the file, its extension or its folder), stop tracking it, open it or copy its path.
 - **Stash**: the **Stash** button stores all changes, including new files; the commit summary becomes its name. **Pop** restores the newest one. Right-click a stash in the list or graph to apply, pop or delete it. A stash that conflicts is kept.
 - **Pull menu**: the arrow next to **Pull** offers fetch, fast-forward only and rebase.
+- **Automatic fetch**: while its window is active, Twigline looks for new commits on the remotes every 5 minutes, so the numbers on **Pull** and **Push** stay current. It only fetches: your branches and files do not change, and it never opens a sign-in window. Turn it off in the Pull menu.
 - **Merge / Rebase**: right-click a branch. If there are conflicts, a yellow bar shows the progress. Edit the files marked with `!`, or right-click them to take the current or incoming version, stage them, then choose **Continue**, **Skip commit** or **Abort**.
 - **Commit menu**: right-click a commit to cherry-pick, revert or reset to it (soft, mixed, hard).
 - **Amend previous commit**: the checkbox above the commit button changes the last commit.
 - **Force push**: offered when a normal push is rejected after a rebase, amend or reset. It is refused if the remote has commits your branch never had.
 - **Create a branch**: the **Branch** button or the `+` next to LOCAL starts it at the current commit. Right-click any commit, branch or tag to start it there. The branch menu also renames and deletes.
+- **Tags**: right-click a commit, or use the `+` next to TAGS for the current one. A tag with a message also stores your name and the date. Right-click a tag to push or delete it; a new tag stays on your computer until you push it. Pushing and deleting on the server use `origin`, or the first remote if there is no `origin`.
 - **Checkout**: double-click a branch in the list or its label in the graph, or use the right-click menu. Checking out a remote branch creates a local one that tracks it.
 - **Working trees**: `+` creates one, double-click opens it.
+- **Layout**: the size and position of the window and the widths of the panels are kept for the next start.
 - **Shortcuts**: F5 refresh, Ctrl+F search, F3 / Shift+F3 next and previous match, Ctrl+Enter commit, Esc clear the selected lines, close the diff or close the search.
 
 ## Limits
 
 - The graph and the search cover the newest 5000 commits.
-- Not available yet: undo, interactive rebase, creating tags, cloning.
+- Not available yet: undo, interactive rebase, file history and blame.
 - SSH keys with a passphrase need a running ssh-agent.
 - Connect to a new SSH server once in a terminal (`ssh -T git@github.com`) to accept its fingerprint.
 

@@ -365,7 +365,7 @@ namespace Twigline
 
         // Selects the account and key of the profile. BatchMode keeps ssh from waiting forever for a password in a hidden console.
         // ConnectTimeout is required: without it, the ssh bundled with Git often hangs forever when a connection is refused.
-        async Task<string[]> NetworkArgsAsync()
+        static async Task<string[]> NetworkArgsAsync(string folder)
         {
             var a = new List<string>();
             Profile who = GitRunner.Current;
@@ -376,15 +376,27 @@ namespace Twigline
                 a.AddRange(new[] { "-c", "core.sshCommand=ssh -i '" + who.SshKey.Replace('\\', '/').Replace("'", "'\\''") + "' -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15" });
             }
             else if (Environment.GetEnvironmentVariable("GIT_SSH_COMMAND") == null && Environment.GetEnvironmentVariable("GIT_SSH") == null
-                && await ConfigAsync("core.sshCommand") == "") a.AddRange(new[] { "-c", "core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=15" });
+                && await ConfigAsync(folder, "core.sshCommand") == "") a.AddRange(new[] { "-c", "core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=15" });
             return a.ToArray();
         }
 
+        Task<string[]> NetworkArgsAsync() { return NetworkArgsAsync(Root); }
+
         public async Task<string[]> RemotesAsync() { return Lines(Need(await GitRunner.RunAsync(Root, "remote"))); }
 
-        public async Task<string> ConfigAsync(string key)
+        /// <summary>The remote used when a branch or tag does not say which one: origin, or else the first.</summary>
+        public async Task<string> DefaultRemoteAsync()
         {
-            return (await GitRunner.RunAsync(Root, "config", "--get", key)).Out.Trim();
+            string[] all = await RemotesAsync();
+            if (all.Length == 0) throw new GitException("This repository has no remote. Add one first with \"git remote add origin <url>\".");
+            return all.Contains("origin") ? "origin" : all[0];
+        }
+
+        public Task<string> ConfigAsync(string key) { return ConfigAsync(Root, key); }
+
+        static async Task<string> ConfigAsync(string folder, string key)
+        {
+            return (await GitRunner.RunAsync(folder, "config", "--get", key)).Out.Trim();
         }
 
         /// <summary>For a remote branch, switches to the local branch of the same name or creates one that tracks it. Returns the name switched to.</summary>
@@ -422,12 +434,12 @@ namespace Twigline
         }
 
         /// <summary>Summary of the git check-ref-format rules; returns an error text or null.</summary>
-        public static string BranchNameError(string n, IEnumerable<GitRef> all)
+        public static string RefNameError(string n, IEnumerable<GitRef> all, RefKind kind = RefKind.Local)
         {
             if (Regex.IsMatch(n, @"[\s~^:?*\[\\\x00-\x1f\x7f]|\.\.|@\{|//|/\.|^[-./]|[./]$|\.lock(/|$)|^(@|HEAD)$"))
-                return "Not a valid branch name. Do not use spaces or characters such as ~ ^ : ? * [ \\";
-            if (all.Any(r => r.Kind == RefKind.Local && string.Equals(r.Name, n, StringComparison.OrdinalIgnoreCase)))
-                return "A branch named \"" + n + "\" already exists.";
+                return "Not a valid name. Do not use spaces or characters such as ~ ^ : ? * [ \\";
+            if (all.Any(r => r.Kind == kind && string.Equals(r.Name, n, StringComparison.OrdinalIgnoreCase)))
+                return "A " + (kind == RefKind.Tag ? "tag" : "branch") + " named \"" + n + "\" already exists.";
             return null;
         }
 

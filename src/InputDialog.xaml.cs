@@ -22,16 +22,26 @@ namespace Twigline
         /// <summary>A yes/cancel question without input fields.</summary>
         public static bool Confirm(Window owner, string title, string question, string ok, bool danger = false)
         {
+            bool ignored;
+            return Confirm(owner, title, question, ok, danger, null, out ignored);
+        }
+
+        /// <param name="check">Text of a check box below the question, or null.</param>
+        public static bool Confirm(Window owner, string title, string question, string ok, bool danger, string check, out bool isChecked)
+        {
             var d = new InputDialog(owner, title, question, "", "", ok);
             d.LabelA.Visibility = d.BoxA.Visibility = d.LabelB.Visibility = d.BoxB.Visibility = Visibility.Collapsed;
             d.confirm = true;
+            if (check != null) d.ShowCheck(check, false);
             if (danger)   // Enter must not confirm by accident
             {
                 d.OkBtn.Background = Palette.Brush("#B03A42");
                 d.OkBtn.IsDefault = false;
                 d.Loaded += (s, e) => d.CancelBtn.Focus();
             }
-            return d.ShowDialog() == true;
+            bool yes = d.ShowDialog() == true;
+            isChecked = d.Checked;
+            return yes;
         }
 
         bool confirm;
@@ -42,6 +52,15 @@ namespace Twigline
 
         /// <summary>Validates the first field; returns an error text or null.</summary>
         public Func<string, string> Validate;
+
+        /// <summary>Adds a button that picks a folder for the second field.</summary>
+        public void ShowBrowse() { BrowseBtn.Visibility = Visibility.Visible; }
+
+        void Browse_Click(object sender, RoutedEventArgs e)
+        {
+            string p = Native.PickFolder(this, LabelB.Text);
+            if (p != null) B = p;
+        }
 
         public void ShowCheck(string text, bool value)
         {

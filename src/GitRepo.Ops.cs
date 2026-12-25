@@ -276,6 +276,32 @@ namespace Twigline
             return true;
         }
 
+        // ---------- Tags ----------
+
+        /// <param name="sha">null for the current commit.</param>
+        /// <param name="message">With a message the tag stores its author and date (an annotated tag).</param>
+        public async Task CreateTagAsync(string name, string sha, string message)
+        {
+            if (message == "") Need(await GitRunner.RunAsync(Root, "tag", name, sha ?? "HEAD"));
+            else await WithTempFileAsync(message, async tmp => Need(await GitRunner.RunAsync(Root, "tag", "-a", "-F", tmp, name, sha ?? "HEAD")));
+        }
+
+        public async Task PushTagAsync(string remote, string name, CancellationToken ct)
+        {
+            Need(await GitRunner.RunAsync(Root, ct, (await NetworkArgsAsync()).Concat(new[] { "push", remote, "refs/tags/" + name }).ToArray()));
+        }
+
+        /// <param name="remote">Also deletes the tag from this remote, unless null.</param>
+        public async Task DeleteTagAsync(string name, string remote, CancellationToken ct)
+        {
+            if (remote != null)
+            {
+                GitResult r = await GitRunner.RunAsync(Root, ct, (await NetworkArgsAsync()).Concat(new[] { "push", remote, "--delete", "refs/tags/" + name }).ToArray());
+                if (!r.Err.Contains("remote ref does not exist")) Need(r);
+            }
+            Need(await GitRunner.RunAsync(Root, "tag", "-d", name));
+        }
+
         public async Task DeleteRemoteBranchAsync(string fullName, CancellationToken ct)
         {
             string remote = (await RemotesAsync()).Where(x => fullName.StartsWith(x + "/")).OrderByDescending(x => x.Length).First();
@@ -283,9 +309,12 @@ namespace Twigline
             Need(await GitRunner.RunAsync(Root, ct, a.ToArray()));
         }
 
-        public async Task FetchAsync(CancellationToken ct)
+        /// <param name="quiet">For fetching in the background: never opens a sign-in window and gives up on a stalled connection.</param>
+        public async Task FetchAsync(CancellationToken ct, bool quiet = false)
         {
-            var a = new List<string>(await NetworkArgsAsync()) { "fetch", "--all", "--prune" };
+            var a = new List<string>(await NetworkArgsAsync());
+            if (quiet) a.AddRange(new[] { "-c", "credential.interactive=false", "-c", "core.askPass=true", "-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=30" });
+            a.AddRange(new[] { "fetch", "--all", "--prune" });
             Need(await GitRunner.RunAsync(Root, ct, a.ToArray()));
         }
 

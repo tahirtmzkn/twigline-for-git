@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
@@ -234,11 +235,12 @@ namespace Twigline
                 }
                 else if (n.Kind == NodeKind.Stash) AddStashItems(m, n.Stash);
                 else if (n.Key == Sidebar.Local) AddItem(m, "Create branch…", () => CreateBranchAtHeadAsync());
+                else if (n.Key == Sidebar.Tags) AddItem(m, "Create tag…", () => CreateTagAtHeadAsync());
             }
             if (m.Items.Count == 0) e.Handled = true;   // do not open an empty menu
         }
 
-        /// <summary>The merge/rebase/rename/delete items for a branch.</summary>
+        /// <summary>The merge/rebase/rename/push/delete items for a branch or tag.</summary>
         void AddRefItems(ItemsControl m, GitRef r)
         {
             bool idle = snap.Status.Op == RepoOp.None;
@@ -248,8 +250,13 @@ namespace Twigline
                 AddItem(m, "Merge " + r.Name + " into " + (Current ?? "HEAD"), () => MergeAsync(r.Name), idle);
                 AddItem(m, "Rebase " + (Current ?? "HEAD") + " onto " + r.Name, () => RebaseAsync(r.Name, r.Name), idle);
             }
-            if (r.Kind == RefKind.Tag) return;
             AddLine(m);
+            if (r.Kind == RefKind.Tag)
+            {
+                AddItem(m, "Push tag " + r.Name, () => PushTagAsync(r));
+                AddItem(m, "Delete tag " + r.Name + "…", () => DeleteTagAsync(r));
+                return;
+            }
             if (r.Kind == RefKind.Local) AddItem(m, "Rename " + r.Name + "…", () => RenameAsync(r));
             AddItem(m, "Delete " + r.Name + "…", () => DeleteAsync(r), !r.IsHead);
         }
@@ -280,9 +287,12 @@ namespace Twigline
                 AddItem(m, "Checkout " + target.Name, () => CheckoutAsync(target));
                 AddRefItems(AddItem(m, target.Name, (Func<Task>)null), target);
             }
+            foreach (GitRef t in row.Refs.Where(x => x.Kind == RefKind.Tag).OrderBy(x => x.Name))
+                AddRefItems(AddItem(m, "Tag " + t.Name, (Func<Task>)null), t);
             AddItem(m, "Checkout this commit (detached HEAD)", () => CheckoutCommitAsync(row.Sha, what));
             AddLine(m);
             AddItem(m, "Create branch here…", () => CreateBranchAsync(row.Sha, what + " (" + row.Subject + ")"));
+            AddItem(m, "Create tag here…", () => CreateTagAsync(row.Sha, what + " (" + row.Subject + ")"));
             AddItem(m, "Cherry-pick commit", () => GitOp("Cherry-picking…", "Cherry-picked " + row.ShortSha + ".", ct => repo.CherryPickAsync(row.Sha)), idle && !merge && !row.IsHead);
             AddItem(m, "Revert commit", () => GitOp("Reverting…", "Reverted " + row.ShortSha + ".", ct => repo.RevertAsync(row.Sha, merge)), idle);
             if (!row.IsHead) AddItem(m, "Rebase " + cur + " onto this commit", () => RebaseAsync(row.Sha, row.ShortSha), idle);
@@ -308,7 +318,7 @@ namespace Twigline
         async Task RenameAsync(GitRef r)
         {
             var d = new InputDialog(this, "Rename branch", "Rename the local branch \"" + r.Name + "\". A branch with the old name on the remote is not changed.", "New name", null, "Rename")
-                { A = r.Name, Validate = n => GitRepo.BranchNameError(n, snap.Refs.Where(x => x != r)) };
+                { A = r.Name, Validate = n => GitRepo.RefNameError(n, snap.Refs.Where(x => x != r)) };
             if (d.ShowDialog() != true || d.A == r.Name) return;
             string name = d.A;
             await GitOp("Renaming…", "Renamed " + r.Name + " to " + name + ".", ct => repo.RenameBranchAsync(r.Name, name));
@@ -332,6 +342,45 @@ namespace Twigline
                 }
                 StatusText.Text = "Deleted " + r.Name + ".";
             }, remote);
+        }
+
+        // ---------- Tags ----------
+
+        /// <param name="sha">null for the current commit.</param>
+        async Task CreateTagAsync(string sha, string from)
+        {
+            if (busy) return;
+            var d = new InputDialog(this, "Create tag", "The tag marks " + from + ". It stays on this computer until you push it.", "Tag name", "Message (optional)", "Create tag")
+                { BRequired = false, Validate = n => GitRepo.RefNameError(n, snap.Refs, RefKind.Tag) };
+            if (d.ShowDialog() != true) return;
+            string name = d.A, message = d.B;
+            await GitOp("Creating tag…", "Created tag " + name + ".", ct => repo.CreateTagAsync(name, sha, message));
+        }
+
+        Task CreateTagAtHeadAsync()
+        {
+            if (snap.Status.Head != null) return CreateTagAsync(null, "the current commit" + (Current == null ? "" : " of " + Current));
+            ShowError("There is no commit to tag yet.");
+            return Task.FromResult(0);
+        }
+
+        Task PushTagAsync(GitRef r)
+        {
+            return GitOp("Pushing tag " + r.Name + "…", null, async ct =>
+            {
+                string remote = await repo.DefaultRemoteAsync();
+                await repo.PushTagAsync(remote, r.Name, ct);
+                StatusText.Text = "Pushed tag " + r.Name + " to " + remote + ".";
+            }, true);
+        }
+
+        async Task DeleteTagAsync(GitRef r)
+        {
+            bool everywhere;
+            string check = snap.Refs.Any(x => x.Kind == RefKind.Remote) ? "Also delete it from the remote server, for everyone" : null;
+            if (busy || !InputDialog.Confirm(this, "Delete tag", "Delete the tag \"" + r.Name + "\"? The commit it marks is not deleted.", "Delete", true, check, out everywhere)) return;
+            await GitOp("Deleting tag " + r.Name + "…", "Deleted tag " + r.Name + (everywhere ? " here and on the remote." : "."),
+                async ct => await repo.DeleteTagAsync(r.Name, everywhere ? await repo.DefaultRemoteAsync() : null, ct), everywhere);
         }
 
         // ---------- Unfinished operation ----------
@@ -392,6 +441,38 @@ namespace Twigline
             await GitOp("Pulling…", "Pull completed.", ct => repo.PullAsync(mode, ct), true);
         }
 
+        const int AutoFetchMinutes = 5;
+        Task autoFetch;          // the fetch that runs in the background, or the last one
+        DateTime nextAutoFetch;
+        bool autoFetchFailed;
+
+        /// <summary>Looks for new commits on the remote from time to time. The user can go on working meanwhile.</summary>
+        async Task AutoFetchAsync()
+        {
+            if (repo == null || busy || !Main.IsEnabled || !Settings.AutoFetch || DateTime.UtcNow < nextAutoFetch || (autoFetch != null && !autoFetch.IsCompleted)) return;
+            nextAutoFetch = DateTime.UtcNow.AddMinutes(AutoFetchMinutes);
+            GitRepo r = repo;
+            autoFetch = r.FetchAsync(CancellationToken.None, true);
+            try { await autoFetch; }
+            catch (GitException ex)
+            {
+                // Report a problem once, not every few minutes
+                if (r == repo && !busy && !autoFetchFailed) StatusText.Text = "Automatic fetch failed: " + ex.Message.Split('\n')[0].Trim();
+                autoFetchFailed = true;
+                return;
+            }
+            autoFetchFailed = false;
+            if (r == repo) await PollAsync();
+        }
+
+        /// <summary>Two network operations at once would compete for the same branch locks.</summary>
+        async Task WaitForAutoFetchAsync(CancellationToken ct)
+        {
+            if (autoFetch == null || autoFetch.IsCompleted) return;
+            await Task.WhenAny(autoFetch, Task.Delay(Timeout.Infinite, ct));
+            if (ct.IsCancellationRequested) throw new GitException("Operation cancelled.");
+        }
+
         void PullMenu_Click(object sender, RoutedEventArgs e)
         {
             var m = new ContextMenu { PlacementTarget = PullMenuBtn, Placement = PlacementMode.Bottom };
@@ -400,6 +481,8 @@ namespace Twigline
             AddItem(m, "Pull (fast-forward if possible)", () => PullAsync(PullMode.Default));
             AddItem(m, "Pull (fast-forward only)", () => PullAsync(PullMode.FastForwardOnly));
             AddItem(m, "Pull (rebase)", () => PullAsync(PullMode.Rebase));
+            AddLine(m);
+            AddItem(m, (Settings.AutoFetch ? "✓  " : "") + "Fetch automatically every " + AutoFetchMinutes + " minutes", () => { Settings.AutoFetch = !Settings.AutoFetch; });
             m.IsOpen = true;
         }
 

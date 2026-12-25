@@ -9,7 +9,10 @@
     <TextBlock x:Name="LabelA" Foreground="{StaticResource Dim}" Margin="0,0,0,4"/>
     <TextBox x:Name="BoxA" Margin="0,0,0,10"/>
     <TextBlock x:Name="LabelB" Foreground="{StaticResource Dim}" Margin="0,0,0,4"/>
-    <TextBox x:Name="BoxB" Margin="0,0,0,10"/>
+    <DockPanel Margin="0,0,0,10">
+      <Button x:Name="BrowseBtn" DockPanel.Dock="Right" Content="Browse…" BorderBrush="{StaticResource Line}" Margin="6,0,0,0" Visibility="Collapsed" Click="Browse_Click"/>
+      <TextBox x:Name="BoxB"/>
+    </DockPanel>
     <CheckBox x:Name="Check" Foreground="{StaticResource Fg}" Margin="0,2,0,10" Visibility="Collapsed"/>
     <TextBlock x:Name="ErrorLine" Foreground="#FF8A90" TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
