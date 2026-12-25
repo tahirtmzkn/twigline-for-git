@@ -4,6 +4,10 @@ A free Git client for Windows with a visual commit graph.
 
 See your branches, merges and stashes as a graph, review changes side by side, and commit, push, pull, stash, rebase and resolve conflicts from one window. It is a small, open source GitKraken alternative with no account and no telemetry.
 
+![Commit graph with branches, tags, a stash and the staging panel](docs/graph.png)
+
+![Side-by-side diff of a staged file](docs/diff.png)
+
 > **Beta (0.1.0).** Discard, reset and force push can remove work. Try the app on a repository that has a backup first.
 
 ## Requirements
