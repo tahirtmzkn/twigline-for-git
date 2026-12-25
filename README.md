@@ -8,7 +8,7 @@ See your branches, merges and stashes as a graph, review changes side by side, s
 
 ![Side-by-side diff with two lines selected for staging](docs/diff.png)
 
-> **Beta (0.1.0).** Discard, reset and force push can remove work. Try the app on a repository that has a backup first.
+> **Beta (0.2.0).** Discard, reset and force push can remove work. Try the app on a repository that has a backup first.
 
 ## Requirements
 
