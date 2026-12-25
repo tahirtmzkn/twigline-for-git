@@ -2,7 +2,7 @@
 
 A free Git client for Windows with a visual commit graph.
 
-See your branches, merges and stashes as a graph, review changes side by side, stage single lines, and commit, push, pull, stash, rebase and resolve conflicts from one window. It is a small, open source GitKraken alternative with no account and no telemetry.
+See your branches, merges and stashes as a graph, review changes side by side, stage single lines, undo mistakes, see who changed a line, and commit, push, pull, stash, rebase and resolve conflicts from one window. It is a small, open source GitKraken alternative with no account and no telemetry.
 
 ![Commit graph with branches, tags, a stash and the staging panel](docs/graph.png)
 
@@ -39,6 +39,9 @@ Profiles, the repository list and your settings are saved per Windows user in `%
 - **Graph**: click a commit to see its details and changed files. `// WIP` at the top opens the staging panel. In a narrow window the SHA, author and date columns hide to leave room for the message; hover over a message to see all of it.
 - **Search**: press Ctrl+F or the magnifier button. It looks in commit messages, authors, branch and tag names and SHAs, ignores case and accents, and dims commits that do not match. Enter goes to the next match, Shift+Enter to the previous one.
 - **Diff**: click a file. **Split** shows the old and new versions side by side, **Unified** shows them in one column. Twigline remembers your choice.
+- **File history**: right-click a file, or press **History** above its diff. It lists the commits that changed the file, also under its earlier names. Click one to see its change.
+- **Blame**: right-click a file, or press **Blame** above its diff, to see who last changed each line and when. Point at a name for the commit message and double-click a line to see that change. The right-click menu goes back to the version before it or shows the commit in the graph.
+- **Undo / Redo**: the arrows at the left of the toolbar, or Ctrl+Z and Ctrl+Y. Point at them to see what they will undo or redo. They cover commit, amend, checkout, merge, rebase, pull, cherry-pick, revert, reset, creating, renaming and deleting branches, creating and deleting tags, and deleting stashes. An operation with conflicts counts as one step. Uncommitted changes are never overwritten: if they are in the way, undo stops and tells you. See [Limits](#limits) for what cannot be undone.
 - **Stage / Unstage**: use the button on the file, double-click it, or use the "All" buttons. Ctrl/Shift selects several files.
 - **Stage lines**: open a changed file and click a line in the diff. Ctrl+click adds lines, Shift+click or dragging selects a range. Then stage or discard only those lines with the buttons above the diff or the right-click menu. In the split view a removed line and its replacement are selected together. **Stage hunk** and **Discard hunk** work on a whole block. In a staged file the same steps unstage lines.
 - **Discard**: the trash button on a file, the trash button next to "Stage All" for everything, or the right-click menu. Discarding a staged file removes its staged and unstaged changes. The current files go to the Recycle Bin first.
@@ -55,12 +58,14 @@ Profiles, the repository list and your settings are saved per Windows user in `%
 - **Checkout**: double-click a branch in the list or its label in the graph, or use the right-click menu. Checking out a remote branch creates a local one that tracks it.
 - **Working trees**: `+` creates one, double-click opens it.
 - **Layout**: the size and position of the window and the widths of the panels are kept for the next start.
-- **Shortcuts**: F5 refresh, Ctrl+F search, F3 / Shift+F3 next and previous match, Ctrl+Enter commit, Esc clear the selected lines, close the diff or close the search.
+- **Shortcuts**: F5 refresh, Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo (in a text box they undo typing), Ctrl+F search, F3 / Shift+F3 next and previous match, Ctrl+Enter commit, Esc clear the selected lines, close the diff or close the search.
 
 ## Limits
 
 - The graph and the search cover the newest 5000 commits.
-- Not available yet: undo, interactive rebase, file history and blame.
+- Undo works on your computer only. It does not take back a push or a deletion on the server, and it does not cover discarding (look in the Recycle Bin), storing or restoring a stash, or the uncommitted changes that a hard reset removes. The undo list holds the last 50 steps and is empty after a restart. It is also cleared if you try to undo a step after the same branch was changed in another program.
+- A file history shows the newest 1000 commits, and blame the first 20,000 lines.
+- Not available yet: interactive rebase.
 - SSH keys with a passphrase need a running ssh-agent.
 - Connect to a new SSH server once in a terminal (`ssh -T git@github.com`) to accept its fingerprint.
 

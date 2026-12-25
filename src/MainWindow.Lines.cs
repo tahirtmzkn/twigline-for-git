@@ -39,6 +39,7 @@ namespace Twigline
         {
             int n = PickedLines().Count;
             PickBar.Visibility = Vis(n > 0);
+            ViewBar.Visibility = Vis(n == 0);   // there is not enough room for both
             if (n == 0) return;
             PickText.Text = LineCount(n) + " selected";
             PickStageBtn.Content = StageAction + " lines";

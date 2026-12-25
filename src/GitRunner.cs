@@ -46,9 +46,14 @@ namespace Twigline
         /// <summary>One character per byte, so that text in any encoding survives a round trip.</summary>
         public static readonly Encoding Bytes = Encoding.GetEncoding(28591);
 
+        public static Task<GitResult> RunBytesAsync(string cwd, CancellationToken ct, params string[] args)
+        {
+            return Task.Run(() => Run(cwd, ct, Bytes, args));
+        }
+
         public static Task<GitResult> RunBytesAsync(string cwd, params string[] args)
         {
-            return Task.Run(() => Run(cwd, CancellationToken.None, Bytes, args));
+            return RunBytesAsync(cwd, CancellationToken.None, args);
         }
 
         public static Task<GitResult> RunAsync(string cwd, params string[] args)

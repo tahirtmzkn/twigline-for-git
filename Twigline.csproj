@@ -45,6 +45,10 @@
     <Compile Include="src\MainWindow.Lines.cs" />
     <Compile Include="src\MainWindow.Search.cs" />
     <Compile Include="src\MainWindow.Setup.cs" />
+    <Compile Include="src\MainWindow.Undo.cs" />
+    <Compile Include="src\GitRepo.Undo.cs" />
+    <Compile Include="src\MainWindow.History.cs" />
+    <Compile Include="src\GitRepo.History.cs" />
     <Compile Include="src\GitRepo.Setup.cs" />
     <Compile Include="src\Models.cs" />
     <Compile Include="src\GraphLayout.cs" />

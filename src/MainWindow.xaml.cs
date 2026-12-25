@@ -248,6 +248,7 @@ namespace Twigline
             PullMenuBtn.IsEnabled = ready;
             StashBtn.IsEnabled = dirty && st.Head != null && !st.HasConflicts;
             PopBtn.IsEnabled = ready && snap.Stashes.Count > 0;
+            UpdateUndoButtons(ready);
             DiscardAllBtn.IsEnabled = dirty && !st.HasConflicts && st.Op == RepoOp.None;
             ContinueBtn.IsEnabled = ready && !st.HasConflicts;
             SkipBtn.IsEnabled = AbortBtn.IsEnabled = ready;
@@ -334,7 +335,7 @@ namespace Twigline
                 if (PickBar.Visibility == Visibility.Visible) ClearPicks(); else CloseDiff();
                 e.Handled = true;
             }
-            else if (SearchKey(e.Key)) e.Handled = true;
+            else if (SearchKey(e.Key) || UndoKey(e.Key)) e.Handled = true;
             base.OnPreviewKeyDown(e);
         }
 
@@ -394,7 +395,7 @@ namespace Twigline
         {
             if (busy || r.IsHead) return;
             if (r.Kind == RefKind.Tag) { await CheckoutCommitAsync(r.Sha, "tag " + r.Name); return; }
-            await GitOp("Checking out " + r.Name + "…", null, async ct =>
+            await UndoableOp(new UndoEntry { Text = "checkout " + r.Name }, "Checking out " + r.Name + "…", null, async ct =>
                 StatusText.Text = "Checked out " + await repo.CheckoutAsync(r, snap.Refs) + ".");
         }
 
@@ -402,7 +403,7 @@ namespace Twigline
         {
             if (busy || !InputDialog.Confirm(this, "Checkout", "Check out " + what + " directly? You will not be on any branch (detached HEAD). "
                 + "To keep new commits you make there, create a branch.", "Checkout")) return;
-            await GitOp("Checking out " + what + "…", "Checked out " + what + " (detached HEAD).", ct => repo.CheckoutCommitAsync(sha));
+            await UndoableOp(new UndoEntry { Text = "checkout " + what }, "Checking out " + what + "…", "Checked out " + what + " (detached HEAD).", ct => repo.CheckoutCommitAsync(sha));
         }
 
         /// <param name="sha">null for the current commit.</param>
@@ -416,7 +417,7 @@ namespace Twigline
             if (d.ShowDialog() != true) return;
             string name = d.A;
             bool checkout = unborn || d.Checked;
-            await GitOp("Creating branch…", checkout ? "Created and checked out " + name + "." : "Created branch " + name + ".",
+            await UndoableOp(new UndoEntry { Text = "create branch " + name }, "Creating branch…", checkout ? "Created and checked out " + name + "." : "Created branch " + name + ".",
                 ct => repo.CreateBranchAsync(name, sha, checkout));
         }
 
@@ -524,24 +525,42 @@ namespace Twigline
                 if (other != lb) other.UnselectAll();
             updating = false;
             var f = (FileItem)lb.SelectedItem;
-            await ShowDiffAsync(f, lb == DetailFiles ? f.Sha ?? detailSha : null);
+            string sha = lb == DetailFiles ? f.Sha ?? detailSha : null;
+            if (!IsShown(f, sha)) ResetFileView();
+            await ShowDiffAsync(f, sha);
         }
 
+        bool IsShown(FileItem f, string sha) { return diffFile != null && diffFile.Path == f.Path && diffFile.Staged == f.Staged && diffSha == sha; }
+
+        /// <param name="sha">null for changes in the working tree.</param>
         async Task ShowDiffAsync(FileItem f, string sha)
         {
-            bool same = diffFile != null && diffFile.Path == f.Path && diffFile.Staged == f.Staged && diffSha == sha;
+            bool same = IsShown(f, sha);
             diffFile = f;
             diffSha = sha;
+            if (blameOn)
+            {
+                string error = await ShowBlameAsync(f, sha, same);
+                if (error == null) return;
+                ShowError(error);
+                blameOn = false;   // show the diff instead
+            }
             try
             {
                 FileDiff d = await repo.DiffAsync(f, sha);
-                if (diffFile != f || (same && diff != null && diff.SameAs(d))) return;   // keep the selected lines if nothing changed
+                if (diffFile != f || blameOn || (same && diff != null && diff.SameAs(d))) return;   // keep the selected lines if nothing changed
                 DiffTitle.Text = f.Tip + (sha != null ? "   @ " + sha.Substring(0, 7) : f.Staged ? "   (staged)" : "   (unstaged)");
                 diff = d;
                 DiffPanel.Visibility = Visibility.Visible;
+                UpdateFileView();
                 RenderDiff(!same);
             }
-            catch (GitException ex) { if (diffFile == f) { CloseDiff(); ShowError(ex.Message); } }
+            catch (GitException ex)
+            {
+                if (diffFile != f) return;
+                CloseDiff();
+                if (sha != null || !busy) ShowError(ex.Message);   // a running operation can delete the file in the meantime
+            }
         }
 
         void RenderDiff(bool toTop)
@@ -610,6 +629,7 @@ namespace Twigline
             diffFile = null;
             DiffPanel.Visibility = Visibility.Collapsed;
             diff = null;
+            ResetFileView();
             DiffList.ItemsSource = LeftList.ItemsSource = RightList.ItemsSource = null;
             updating = true;
             UnstagedList.UnselectAll();
@@ -669,9 +689,14 @@ namespace Twigline
         {
             string msg = Summary.Text.Trim();
             if (Description.Text.Trim() != "") msg += "\n\n" + Description.Text.Trim().Replace("\r\n", "\n");
-            await GitOp("Committing…", null, async ct =>
+            bool amend = Amend.IsChecked == true;
+            var entry = new UndoEntry
             {
-                bool amend = Amend.IsChecked == true;
+                Text = (amend ? "amend " : "commit ") + Quoted(Summary.Text.Trim()), Move = UndoMove.Soft,
+                Message = amend ? null : new[] { Summary.Text, Description.Text }
+            };
+            await UndoableOp(entry, "Committing…", null, async ct =>
+            {
                 if (amend) await repo.AmendAsync(msg); else await repo.CommitAsync(msg);
                 Summary.Text = Description.Text = "";
                 filledMessage = null;

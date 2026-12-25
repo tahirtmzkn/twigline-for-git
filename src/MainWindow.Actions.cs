@@ -65,6 +65,8 @@ namespace Twigline
             if (f == null || busy) { e.Handled = true; return; }
             if (list == DetailFiles)
             {
+                AddHistoryItems(m, f, f.Sha ?? detailSha);
+                AddLine(m);
                 AddItem(m, "Copy file path", () => Copy(f.Path));
                 return;
             }
@@ -86,6 +88,8 @@ namespace Twigline
                 AddLine(m);
                 AddIgnoreItems(m, sel, f);
             }
+            AddLine(m);
+            AddHistoryItems(m, f, null);
             AddLine(m);
             AddItem(m, "Open file", () => OpenFile(f), File.Exists(repo.FullPath(f.Path)));
             AddItem(m, "Show in folder", () => ShowInFolder(f));
@@ -205,8 +209,8 @@ namespace Twigline
 
         async Task DropStashAsync(Stash s)
         {
-            if (busy || !InputDialog.Confirm(this, "Delete stash", "Delete the stash \"" + s.Text + "\"? The changes in it will be lost.", "Delete", true)) return;
-            await GitOp("Deleting stash…", "Stash deleted.", ct => repo.DropStashAsync(s));
+            if (busy || !InputDialog.Confirm(this, "Delete stash", "Delete the stash \"" + s.Text + "\"? You can bring it back with Undo until you close Twigline.", "Delete", true)) return;
+            await UndoableOp(new UndoEntry { Text = "delete stash " + Quoted(s.Text), Dropped = s }, "Deleting stash…", "Stash deleted.", ct => repo.DropStashAsync(s));
         }
 
         void AddStashItems(ContextMenu m, Stash s)
@@ -293,8 +297,8 @@ namespace Twigline
             AddLine(m);
             AddItem(m, "Create branch here…", () => CreateBranchAsync(row.Sha, what + " (" + row.Subject + ")"));
             AddItem(m, "Create tag here…", () => CreateTagAsync(row.Sha, what + " (" + row.Subject + ")"));
-            AddItem(m, "Cherry-pick commit", () => GitOp("Cherry-picking…", "Cherry-picked " + row.ShortSha + ".", ct => repo.CherryPickAsync(row.Sha)), idle && !merge && !row.IsHead);
-            AddItem(m, "Revert commit", () => GitOp("Reverting…", "Reverted " + row.ShortSha + ".", ct => repo.RevertAsync(row.Sha, merge)), idle);
+            AddItem(m, "Cherry-pick commit", () => UndoableOp(new UndoEntry { Text = "cherry-pick " + row.ShortSha }, "Cherry-picking…", "Cherry-picked " + row.ShortSha + ".", ct => repo.CherryPickAsync(row.Sha)), idle && !merge && !row.IsHead);
+            AddItem(m, "Revert commit", () => UndoableOp(new UndoEntry { Text = "revert " + row.ShortSha }, "Reverting…", "Reverted " + row.ShortSha + ".", ct => repo.RevertAsync(row.Sha, merge)), idle);
             if (!row.IsHead) AddItem(m, "Rebase " + cur + " onto this commit", () => RebaseAsync(row.Sha, row.ShortSha), idle);
             MenuItem reset = AddItem(m, "Reset " + cur + " to this commit", (Func<Task>)null, idle);
             AddItem(reset, "Soft – keep all changes staged", () => ResetAsync(row, "soft"));
@@ -304,15 +308,16 @@ namespace Twigline
             AddItem(m, "Copy commit SHA", () => Copy(row.Sha));
         }
 
-        Task MergeAsync(string name) { return GitOp("Merging " + name + "…", "Merged " + name + " into " + (Current ?? "HEAD") + ".", ct => repo.MergeAsync(name)); }
-        Task RebaseAsync(string onto, string text) { return GitOp("Rebasing…", "Rebased " + (Current ?? "HEAD") + " onto " + text + ".", ct => repo.RebaseAsync(onto)); }
+        Task MergeAsync(string name) { return UndoableOp(new UndoEntry { Text = "merge " + name }, "Merging " + name + "…", "Merged " + name + " into " + (Current ?? "HEAD") + ".", ct => repo.MergeAsync(name)); }
+        Task RebaseAsync(string onto, string text) { return UndoableOp(new UndoEntry { Text = "rebase onto " + text }, "Rebasing…", "Rebased " + (Current ?? "HEAD") + " onto " + text + ".", ct => repo.RebaseAsync(onto)); }
 
         async Task ResetAsync(CommitRow row, string mode)
         {
             string cur = Current ?? "HEAD";
             if (mode == "hard" && !InputDialog.Confirm(this, "Hard reset", "Move " + cur + " to commit " + row.ShortSha
-                + " and discard all uncommitted changes? This cannot be undone; the files do not go to the Recycle Bin. Stash your changes first if you may need them.", "Reset", true)) return;
-            await GitOp("Resetting…", "Reset " + cur + " to " + row.ShortSha + " (" + mode + ").", ct => repo.ResetAsync(row.Sha, mode));
+                + " and discard all uncommitted changes? Undo can bring back the commits but not the uncommitted changes, and the files do not go to the Recycle Bin. Stash your changes first if you may need them.", "Reset", true)) return;
+            var move = mode == "soft" ? UndoMove.Soft : mode == "mixed" ? UndoMove.Mixed : UndoMove.Keep;
+            await UndoableOp(new UndoEntry { Text = "reset to " + row.ShortSha, Move = move }, "Resetting…", "Reset " + cur + " to " + row.ShortSha + " (" + mode + ").", ct => repo.ResetAsync(row.Sha, mode));
         }
 
         async Task RenameAsync(GitRef r)
@@ -321,7 +326,7 @@ namespace Twigline
                 { A = r.Name, Validate = n => GitRepo.RefNameError(n, snap.Refs.Where(x => x != r)) };
             if (d.ShowDialog() != true || d.A == r.Name) return;
             string name = d.A;
-            await GitOp("Renaming…", "Renamed " + r.Name + " to " + name + ".", ct => repo.RenameBranchAsync(r.Name, name));
+            await UndoableOp(new UndoEntry { Text = "rename " + r.Name + " to " + name, OldName = r.Name, NewName = name }, "Renaming…", "Renamed " + r.Name + " to " + name + ".", ct => repo.RenameBranchAsync(r.Name, name));
         }
 
         async Task DeleteAsync(GitRef r)
@@ -331,12 +336,12 @@ namespace Twigline
             if (!InputDialog.Confirm(this, "Delete branch", remote
                 ? "Delete \"" + r.Name + "\" from the remote server? It will be gone for everyone who uses the repository."
                 : "Delete the local branch \"" + r.Name + "\"?", "Delete", true)) return;
-            await GitOp("Deleting " + r.Name + "…", null, async ct =>
+            await UndoableOp(new UndoEntry { Text = "delete branch " + r.Name }, "Deleting " + r.Name + "…", null, async ct =>
             {
                 if (remote) await repo.DeleteRemoteBranchAsync(r.Name, ct);
                 else if (!await repo.DeleteBranchAsync(r.Name, false))
                 {
-                    if (!InputDialog.Confirm(this, "Branch is not merged", "\"" + r.Name + "\" has commits that are not merged into the current branch or its remote. If you delete it, they are lost.", "Delete anyway", true))
+                    if (!InputDialog.Confirm(this, "Branch is not merged", "\"" + r.Name + "\" has commits that are not merged into the current branch or its remote. If you delete it, only Undo can bring them back, until you close Twigline.", "Delete anyway", true))
                     { StatusText.Text = "Branch was not deleted."; return; }
                     await repo.DeleteBranchAsync(r.Name, true);
                 }
@@ -354,7 +359,7 @@ namespace Twigline
                 { BRequired = false, Validate = n => GitRepo.RefNameError(n, snap.Refs, RefKind.Tag) };
             if (d.ShowDialog() != true) return;
             string name = d.A, message = d.B;
-            await GitOp("Creating tag…", "Created tag " + name + ".", ct => repo.CreateTagAsync(name, sha, message));
+            await UndoableOp(new UndoEntry { Text = "create tag " + name, Tag = "refs/tags/" + name }, "Creating tag…", "Created tag " + name + ".", ct => repo.CreateTagAsync(name, sha, message));
         }
 
         Task CreateTagAtHeadAsync()
@@ -379,7 +384,7 @@ namespace Twigline
             bool everywhere;
             string check = snap.Refs.Any(x => x.Kind == RefKind.Remote) ? "Also delete it from the remote server, for everyone" : null;
             if (busy || !InputDialog.Confirm(this, "Delete tag", "Delete the tag \"" + r.Name + "\"? The commit it marks is not deleted.", "Delete", true, check, out everywhere)) return;
-            await GitOp("Deleting tag " + r.Name + "…", "Deleted tag " + r.Name + (everywhere ? " here and on the remote." : "."),
+            await UndoableOp(new UndoEntry { Text = "delete tag " + r.Name + (everywhere ? " on this computer" : ""), Tag = "refs/tags/" + r.Name }, "Deleting tag " + r.Name + "…", "Deleted tag " + r.Name + (everywhere ? " here and on the remote." : "."),
                 async ct => await repo.DeleteTagAsync(r.Name, everywhere ? await repo.DefaultRemoteAsync() : null, ct), everywhere);
         }
 
@@ -413,21 +418,21 @@ namespace Twigline
         async void Continue_Click(object sender, RoutedEventArgs e)
         {
             RepoOp op = snap.Status.Op;
-            await GitOp("Continuing…", "Done.", ct => repo.OperationStepAsync(op, "--continue"));
+            await UndoableOp(null, "Continuing…", "Done.", ct => repo.OperationStepAsync(op, "--continue"));
         }
 
         async void Skip_Click(object sender, RoutedEventArgs e)
         {
             RepoOp op = snap.Status.Op;
             if (!InputDialog.Confirm(this, "Skip commit", "Leave out the commit that is being applied and go on with the next one?", "Skip", true)) return;
-            await GitOp("Skipping…", "Commit skipped.", ct => repo.OperationStepAsync(op, "--skip"));
+            await UndoableOp(null, "Skipping…", "Commit skipped.", ct => repo.OperationStepAsync(op, "--skip"));
         }
 
         async void Abort_Click(object sender, RoutedEventArgs e)
         {
             RepoOp op = snap.Status.Op;
             if (!InputDialog.Confirm(this, "Abort", "Cancel the operation and go back to the state before it started? Conflict fixes you made are lost.", "Abort", true)) return;
-            await GitOp("Aborting…", "Operation aborted.", ct => repo.OperationStepAsync(op, "--abort"));
+            await UndoableOp(null, "Aborting…", "Operation aborted.", ct => repo.OperationStepAsync(op, "--abort"));
         }
 
         // ---------- Pull options, fetch, amend ----------
@@ -438,7 +443,7 @@ namespace Twigline
         {
             if (Current == null) { ShowError("You are in detached HEAD state. Check out a branch before pulling."); return; }
             if (snap.Status.Upstream == null) { ShowError("\"" + Current + "\" is not tracking a remote branch. The first push will set this up."); return; }
-            await GitOp("Pulling…", "Pull completed.", ct => repo.PullAsync(mode, ct), true);
+            await UndoableOp(new UndoEntry { Text = "pull" }, "Pulling…", "Pull completed.", ct => repo.PullAsync(mode, ct), true);
         }
 
         const int AutoFetchMinutes = 5;
