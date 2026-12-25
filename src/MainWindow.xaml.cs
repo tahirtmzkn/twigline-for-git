@@ -35,6 +35,9 @@ namespace Twigline
             InitializeComponent();
             Native.DarkTitleBar(this);
             RestoreLayout();
+            Header.SizeChanged += (s, e) => FitColumns();
+            HRef.SizeChanged += (s, e) => FitColumns();
+            HGraph.SizeChanged += (s, e) => FitColumns();
             Closing += (s, e) => SaveLayout();
             RefreshSide();
             UpdateButtons();

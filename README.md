@@ -36,7 +36,7 @@ Profiles, the repository list and your settings are saved per Windows user in `%
 ## Usage
 
 - **Add Repo**: open a folder that is already on your computer, clone a repository from a URL, or create a new one. Creating one in a folder with files keeps the files. A clone that fails or is cancelled leaves no half-finished folder behind.
-- **Graph**: click a commit to see its details and changed files. `// WIP` at the top opens the staging panel.
+- **Graph**: click a commit to see its details and changed files. `// WIP` at the top opens the staging panel. In a narrow window the SHA, author and date columns hide to leave room for the message; hover over a message to see all of it.
 - **Search**: press Ctrl+F or the magnifier button. It looks in commit messages, authors, branch and tag names and SHAs, ignores case and accents, and dims commits that do not match. Enter goes to the next match, Shift+Enter to the previous one.
 - **Diff**: click a file. **Split** shows the old and new versions side by side, **Unified** shows them in one column. Twigline remembers your choice.
 - **Stage / Unstage**: use the button on the file, double-click it, or use the "All" buttons. Ctrl/Shift selects several files.

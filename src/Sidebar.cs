@@ -69,7 +69,7 @@ namespace Twigline
                 foreach (Worktree w in snap.Worktrees)
                     list.Add(new SideNode
                     {
-                        Key = "w:" + w.Path, Kind = NodeKind.Worktree, Depth = 1, Tree = w, Path = w.Path, Glyph = "\uE8B7",
+                        Key = "w:" + w.Path, Kind = NodeKind.Worktree, Depth = 1, Tree = w, Path = w.Path, Glyph = "\uF12B",
                         Text = System.IO.Path.GetFileName(w.Path.TrimEnd('\\')),
                         Extra = w.Missing ? "missing" : w.Branch ?? "detached",
                         Tip = w.Path + "\nBranch: " + (w.Branch ?? "(detached)") + "\nDouble-click to open",
@@ -123,7 +123,7 @@ namespace Twigline
                 }
                 string k = key + "/" + g.Key;
                 bool c = collapsed.Contains(k);
-                list.Add(new SideNode { Key = k, Kind = NodeKind.Folder, Depth = depth, Text = g.Key, Glyph = "\uE8B7", Collapsed = c, Tip = g.Key });
+                list.Add(new SideNode { Key = k, Kind = NodeKind.Folder, Depth = depth, Text = g.Key, Glyph = c ? "\uF12B" : "\uED25", Collapsed = c, Tip = g.Key });
                 if (!c) Folder(k, g, start + g.Key.Length + 1, depth + 1, glyph);
             }
         }

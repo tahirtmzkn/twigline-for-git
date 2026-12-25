@@ -107,7 +107,9 @@ namespace Twigline
         public double TextOpacity { get { return faded ? 0.35 : 1; } }
 
         public string ShortSha { get { return IsWip ? "" : Sha.Substring(0, 7); } }
-        public string DateText { get { return IsWip ? "" : Date.ToString("d MMM yyyy HH:mm"); } }
+        /// <summary>Short for the list: the time for this year, the year for older commits. RowTip has both.</summary>
+        public string DateText { get { return IsWip ? "" : Date.ToString(Date.Year == DateTime.Now.Year ? "d MMM HH:mm" : "d MMM yyyy"); } }
+        public string RowTip { get { return IsWip ? null : Subject + "\n\n" + Author + "\n" + Date.ToString("d MMMM yyyy HH:mm") + "\n" + ShortSha; } }
         public FontWeight SubjectWeight { get { return IsHead ? FontWeights.SemiBold : FontWeights.Normal; } }
 
         public string Initials

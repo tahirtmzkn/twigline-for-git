@@ -38,7 +38,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <CheckBox x:Name="Remember" Content="Keep me signed in on this computer" Foreground="{StaticResource Fg}" Margin="0,8,0,0"/>
+          <CheckBox x:Name="Remember" Content="Keep me signed in on this computer" Margin="0,8,0,0"/>
           <Button x:Name="NewBtn" Content="+  New profile" BorderBrush="{StaticResource Line}" Margin="0,16,0,0" Padding="10,8" Click="New_Click"/>
         </StackPanel>
 

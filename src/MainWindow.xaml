@@ -204,14 +204,15 @@
         <Grid x:Name="Header" DockPanel.Dock="Top" Height="26" Background="{StaticResource Panel}" Margin="0,0,12,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="RefCol" Width="170" MinWidth="60"/><ColumnDefinition x:Name="GraphCol" Width="120" MinWidth="40"/><ColumnDefinition Width="*" MinWidth="80"/>
-            <ColumnDefinition Width="120"/><ColumnDefinition Width="120"/><ColumnDefinition Width="70"/>
+            <!-- FitColumns sets these widths -->
+            <ColumnDefinition x:Name="AuthorCol" Width="0"/><ColumnDefinition x:Name="DateCol" Width="0"/><ColumnDefinition x:Name="ShaCol" Width="0"/>
           </Grid.ColumnDefinitions>
           <Border x:Name="HRef"><TextBlock Text="BRANCH / TAG" Margin="10,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
           <Border x:Name="HGraph" Grid.Column="1"><TextBlock Text="GRAPH" Margin="8,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
           <TextBlock Grid.Column="2" Text="COMMIT MESSAGE" Margin="8,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
-          <TextBlock Grid.Column="3" Text="AUTHOR" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
-          <TextBlock Grid.Column="4" Text="DATE" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
-          <TextBlock Grid.Column="5" Text="SHA" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+          <Border x:Name="HAuthor" Grid.Column="3"><TextBlock Text="AUTHOR" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="HDate" Grid.Column="4"><TextBlock Text="DATE" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="HSha" Grid.Column="5"><TextBlock Text="SHA" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
           <GridSplitter Grid.Column="0" Width="3" HorizontalAlignment="Right"/>
           <GridSplitter Grid.Column="1" Width="3" HorizontalAlignment="Right"/>
         </Grid>
@@ -223,7 +224,7 @@
                 <Grid Height="30">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="120"/><ColumnDefinition Width="120"/><ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
                   <Grid Width="{Binding ActualWidth, ElementName=HRef}" ToolTip="{Binding RefsTip}">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -237,10 +238,10 @@
                     <TextBlock Grid.Column="1" Text="{Binding MoreText}" FontSize="11" Foreground="{StaticResource Dim}" Margin="4,0" VerticalAlignment="Center"/>
                   </Grid>
                   <g:GraphCell Grid.Column="1" Row="{Binding}" Width="{Binding ActualWidth, ElementName=HGraph}"/>
-                  <TextBlock x:Name="Msg" Grid.Column="2" Text="{Binding Subject}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Grid.Column="3" Text="{Binding Author}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Grid.Column="4" Text="{Binding DateText}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="5" Text="{Binding ShortSha}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" FontFamily="Consolas" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="Msg" Grid.Column="2" Text="{Binding Subject}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="3" Text="{Binding Author}" Width="{Binding ActualWidth, ElementName=HAuthor}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" Padding="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="4" Text="{Binding DateText}" Width="{Binding ActualWidth, ElementName=HDate}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="5" Text="{Binding ShortSha}" Width="{Binding ActualWidth, ElementName=HSha}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" FontFamily="Consolas" VerticalAlignment="Center"/>
                 </Grid>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding MainLabel}" Value="{x:Null}"><Setter TargetName="Chip" Property="Visibility" Value="Collapsed"/></DataTrigger>
@@ -360,7 +361,7 @@
           <TextBox x:Name="Summary" TextChanged="Summary_TextChanged" PreviewKeyDown="CommitBox_KeyDown"/>
           <TextBlock Text="Description (optional)" Foreground="{StaticResource Dim}" FontSize="11" Margin="0,8,0,3"/>
           <TextBox x:Name="Description" Height="70" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" PreviewKeyDown="CommitBox_KeyDown"/>
-          <CheckBox x:Name="Amend" Content="Amend previous commit" Foreground="{StaticResource Fg}" FontSize="12" Margin="0,8,0,0" Click="Amend_Click"/>
+          <CheckBox x:Name="Amend" Content="Amend previous commit" FontSize="12" Margin="0,8,0,0" Click="Amend_Click"/>
           <TextBlock x:Name="CommittingAs" Foreground="{StaticResource Dim}" FontSize="11" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
           <Button x:Name="CommitBtn" Margin="0,6,0,0" Padding="10,8" Background="{StaticResource Green}" Click="Commit_Click" ToolTip="Ctrl+Enter"/>
         </StackPanel>

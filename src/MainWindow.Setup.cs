@@ -87,6 +87,17 @@ namespace Twigline
             return v;
         }
 
+        /// <summary>Hides the SHA, then the author, then the date while the commit message would get too little room.</summary>
+        void FitColumns()
+        {
+            const double message = 260;
+            var cols = new[] { ShaCol, AuthorCol, DateCol };
+            var widths = new double[] { 64, 112, 92 };
+            double room = Header.ActualWidth - HRef.ActualWidth - HGraph.ActualWidth;
+            for (int i = 0; i < cols.Length; i++)
+                cols[i].Width = new GridLength(room - widths.Skip(i).Sum() >= message ? widths[i] : 0);
+        }
+
         void SaveLayout()
         {
             Rect r = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
