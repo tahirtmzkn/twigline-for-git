@@ -124,6 +124,44 @@ namespace Twigline
             await PathCommandAsync(restore.Distinct(), "restore", "--worktree");
         }
 
+        /// <summary>Stages, unstages or discards only some lines of a file.</summary>
+        /// <param name="shown">The diff on screen; nothing is done if the file no longer matches it.</param>
+        public async Task ApplyLinesAsync(FileItem f, FileDiff shown, IEnumerable<DiffLine> selection, LineAction act)
+        {
+            if (!(await DiffAsync(f, null, true)).SameAs(shown))
+                throw new GitException((await DiffAsync(f, null)).SameAs(shown)
+                    ? "This file is shown through a text converter, so single lines cannot be used. Stage or discard the whole file."
+                    : "The file changed after this diff was loaded. The diff has been refreshed; select the lines again.");
+
+            HashSet<DiffLine> picked = PartialPatch.Expand(shown, selection);
+            if (picked.Count == 0) return;
+            if (shown.Lines.Where(l => l.IsChange).All(picked.Contains))   // also covers added, deleted and renamed files
+            {
+                var one = new[] { f };
+                await (act == LineAction.Stage ? StageAsync(one) : act == LineAction.Unstage ? UnstageAsync(one) : DiscardAsync(one));
+                return;
+            }
+
+            string where = act == LineAction.Discard ? null : "--cached";
+            bool reverse = act != LineAction.Stage;
+            await WithTempFileAsync(PartialPatch.Build(shown, picked, reverse), async tmp =>
+            {
+                string[] args = new[] { "apply", "--whitespace=nowarn", where, reverse ? "-R" : null, tmp }.Where(x => x != null).ToArray();
+                string path = FullPath(f.Path);
+                if (act == LineAction.Discard)
+                {
+                    Need(await GitRunner.RunAsync(Root, args.Concat(new[] { "--check" }).ToArray()));
+                    if (File.Exists(path))
+                    {
+                        byte[] now = File.ReadAllBytes(path);
+                        Native.Recycle(new[] { path });
+                        File.WriteAllBytes(path, now);
+                    }
+                }
+                Need(await GitRunner.RunAsync(Root, args));
+            }, GitRunner.Bytes);
+        }
+
         public string FullPath(string relative) { return Path.Combine(Root, relative.Replace('/', '\\')); }
 
         /// <param name="untrack">Removes tracked files from the repository but keeps them on disk.</param>

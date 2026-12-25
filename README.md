@@ -2,11 +2,11 @@
 
 A free Git client for Windows with a visual commit graph.
 
-See your branches, merges and stashes as a graph, review changes side by side, and commit, push, pull, stash, rebase and resolve conflicts from one window. It is a small, open source GitKraken alternative with no account and no telemetry.
+See your branches, merges and stashes as a graph, review changes side by side, stage single lines, and commit, push, pull, stash, rebase and resolve conflicts from one window. It is a small, open source GitKraken alternative with no account and no telemetry.
 
 ![Commit graph with branches, tags, a stash and the staging panel](docs/graph.png)
 
-![Side-by-side diff of a staged file](docs/diff.png)
+![Side-by-side diff with two lines selected for staging](docs/diff.png)
 
 > **Beta (0.1.0).** Discard, reset and force push can remove work. Try the app on a repository that has a backup first.
 
@@ -37,8 +37,10 @@ Profiles and the repository list are saved per Windows user in `%APPDATA%\Twigli
 
 - **Add Repo**: choose the folder of a repository that is already on your computer.
 - **Graph**: click a commit to see its details and changed files. `// WIP` at the top opens the staging panel.
+- **Search**: press Ctrl+F or the magnifier button. It looks in commit messages, authors, branch and tag names and SHAs, ignores case and accents, and dims commits that do not match. Enter goes to the next match, Shift+Enter to the previous one.
 - **Diff**: click a file. **Split** shows the old and new versions side by side, **Unified** shows them in one column. Twigline remembers your choice.
 - **Stage / Unstage**: use the button on the file, double-click it, or use the "All" buttons. Ctrl/Shift selects several files.
+- **Stage lines**: open a changed file and click a line in the diff. Ctrl+click adds lines, Shift+click or dragging selects a range. Then stage or discard only those lines with the buttons above the diff or the right-click menu. In the split view a removed line and its replacement are selected together. **Stage hunk** and **Discard hunk** work on a whole block. In a staged file the same steps unstage lines.
 - **Discard**: the trash button on a file, the trash button next to "Stage All" for everything, or the right-click menu. Discarding a staged file removes its staged and unstaged changes. The current files go to the Recycle Bin first.
 - **File menu**: right-click a staged or unstaged file to discard, stash or ignore it (the file, its extension or its folder), stop tracking it, open it or copy its path.
 - **Stash**: the **Stash** button stores all changes, including new files; the commit summary becomes its name. **Pop** restores the newest one. Right-click a stash in the list or graph to apply, pop or delete it. A stash that conflicts is kept.
@@ -50,12 +52,12 @@ Profiles and the repository list are saved per Windows user in `%APPDATA%\Twigli
 - **Create a branch**: the **Branch** button or the `+` next to LOCAL starts it at the current commit. Right-click any commit, branch or tag to start it there. The branch menu also renames and deletes.
 - **Checkout**: double-click a branch in the list or its label in the graph, or use the right-click menu. Checking out a remote branch creates a local one that tracks it.
 - **Working trees**: `+` creates one, double-click opens it.
-- **Shortcuts**: F5 refresh, Ctrl+Enter commit, Esc close diff.
+- **Shortcuts**: F5 refresh, Ctrl+F search, F3 / Shift+F3 next and previous match, Ctrl+Enter commit, Esc clear the selected lines, close the diff or close the search.
 
 ## Limits
 
-- The graph shows the newest 5000 commits.
-- Not available yet: undo, interactive rebase, staging single lines, creating tags, cloning.
+- The graph and the search cover the newest 5000 commits.
+- Not available yet: undo, interactive rebase, creating tags, cloning.
 - SSH keys with a passphrase need a running ssh-agent.
 - Connect to a new SSH server once in a terminal (`ssh -T git@github.com`) to accept its fingerprint.
 

@@ -40,7 +40,15 @@ namespace Twigline
 
         public static Task<GitResult> RunAsync(string cwd, CancellationToken ct, params string[] args)
         {
-            return Task.Run(() => Run(cwd, ct, args));
+            return Task.Run(() => Run(cwd, ct, new UTF8Encoding(false), args));
+        }
+
+        /// <summary>One character per byte, so that text in any encoding survives a round trip.</summary>
+        public static readonly Encoding Bytes = Encoding.GetEncoding(28591);
+
+        public static Task<GitResult> RunBytesAsync(string cwd, params string[] args)
+        {
+            return Task.Run(() => Run(cwd, CancellationToken.None, Bytes, args));
         }
 
         public static Task<GitResult> RunAsync(string cwd, params string[] args)
@@ -50,7 +58,7 @@ namespace Twigline
 
         static readonly string[] PathCommands = { "add", "reset", "restore", "rm", "checkout", "diff", "show" };
 
-        static GitResult Run(string cwd, CancellationToken ct, string[] args)
+        static GitResult Run(string cwd, CancellationToken ct, Encoding output, string[] args)
         {
             // Only for commands that take plain file paths: git passes this setting to child processes, which breaks "stash -u" and repository hooks.
             bool literal = Array.IndexOf(PathCommands, args[0]) >= 0;
@@ -65,7 +73,7 @@ namespace Twigline
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
-                StandardOutputEncoding = new UTF8Encoding(false),
+                StandardOutputEncoding = output,
                 StandardErrorEncoding = new UTF8Encoding(false)
             };
             var env = psi.EnvironmentVariables;

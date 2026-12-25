@@ -228,7 +228,8 @@ namespace Twigline
         }
 
         /// <param name="sha">null for changes in the working tree (staged/unstaged).</param>
-        public async Task<List<DiffLine>> DiffAsync(FileItem f, string sha)
+        /// <param name="plain">Ignores text converters, which show something else than the real content of the file.</param>
+        public async Task<FileDiff> DiffAsync(FileItem f, string sha, bool plain = false)
         {
             var a = new List<string>();
             if (sha != null) a.AddRange(new[] { "show", "--diff-merges=first-parent", "--no-show-signature", "--format=", "-M", "--no-ext-diff", sha });
@@ -238,50 +239,68 @@ namespace Twigline
                 a.AddRange(new[] { "diff", "--no-ext-diff", "-M" });
                 if (f.Staged) a.Add("--cached");
             }
+            if (sha == null) a.AddRange(new[] { "--src-prefix=a/", "--dst-prefix=b/" });   // the user can turn the prefixes off
+            if (plain) a.Add("--no-textconv");
             a.Add("--");
             if (sha == null && f.Code == '?') a.Add("/dev/null");
             if (f.OldPath != null) a.Add(f.OldPath);
             a.Add(f.Path);
 
-            GitResult r = await GitRunner.RunAsync(Root, a.ToArray());
+            GitResult r = await GitRunner.RunBytesAsync(Root, a.ToArray());
             // --no-index returns 1 when it finds a difference
             if (!r.Ok && !(f.Code == '?' && r.ExitCode == 1 && r.Out != "")) throw new GitException(r.Message);
             return await Task.Run(() => ParseDiff(r.Out));
         }
 
-        static List<DiffLine> ParseDiff(string raw)
+        static FileDiff ParseDiff(string raw)
         {
-            var list = new List<DiffLine>();
+            var d = new FileDiff();
+            List<DiffLine> list = d.Lines;
             int o = 0, n = 0;
             bool body = false;
             foreach (string l0 in raw.TrimEnd('\n').Split('\n'))
             {
                 if (list.Count >= MaxDiffLines)
                 {
+                    d.Truncated = true;
                     list.Add(new DiffLine { Kind = 'm', Text = "… diff is too large, showing the first " + MaxDiffLines + " lines." });
                     break;
                 }
-                string l = l0.TrimEnd('\r');
+                string l = Encoding.UTF8.GetString(GitRunner.Bytes.GetBytes(l0)).TrimEnd('\r');
                 Match m = Regex.Match(l, @"^@@+ -(\d+)(?:,\d+)? .*?\+(\d+)(?:,\d+)? @@+");
                 if (m.Success)
                 {
                     o = int.Parse(m.Groups[1].Value); n = int.Parse(m.Groups[2].Value);
                     body = true;
-                    list.Add(new DiffLine { Kind = '@', Text = l });
+                    list.Add(new DiffLine { Kind = '@', Text = l, Raw = l0 });
                 }
-                else if (l.StartsWith("diff --")) { body = false; }
+                else if (l.StartsWith("diff --")) { body = false; d.Files++; }
                 else if (!body)
                 {
+                    if (l.StartsWith("--- ")) d.OldName = l0;
+                    else if (l.StartsWith("+++ ")) d.NewName = l0;
+                    else if (l.StartsWith("new file")) d.NewFile = l0;
+                    else if (l.StartsWith("deleted file")) d.DeletedFile = l0;
+                    if (Regex.IsMatch(l, "^(index|new file|deleted file).* (120000|160000)$")) d.Special = true;
                     if (l.StartsWith("Binary") || l.StartsWith("rename ") || l.StartsWith("new file") || l.StartsWith("deleted file") || l.StartsWith("old mode") || l.StartsWith("new mode"))
                         list.Add(new DiffLine { Kind = 'm', Text = l });
                 }
-                else if (l.StartsWith("+")) list.Add(new DiffLine { Kind = '+', NewNo = (n++).ToString(), Text = l });
-                else if (l.StartsWith("-")) list.Add(new DiffLine { Kind = '-', OldNo = (o++).ToString(), Text = l });
-                else if (l.StartsWith("\\")) list.Add(new DiffLine { Kind = 'm', Text = l });
-                else list.Add(new DiffLine { Kind = ' ', OldNo = (o++).ToString(), NewNo = (n++).ToString(), Text = l });
+                else if (l.StartsWith("+")) list.Add(new DiffLine { Kind = '+', NewNo = (n++).ToString(), Text = l, Raw = l0 });
+                else if (l.StartsWith("-")) list.Add(new DiffLine { Kind = '-', OldNo = (o++).ToString(), Text = l, Raw = l0 });
+                else if (l.StartsWith("\\")) list.Add(new DiffLine { Kind = 'm', Text = l, Raw = l0 });
+                else list.Add(new DiffLine { Kind = ' ', OldNo = (o++).ToString(), NewNo = (n++).ToString(), Text = l, Raw = l0 });
             }
             if (list.Count == 0) list.Add(new DiffLine { Kind = 'm', Text = "No text changes to show." });
-            return list;
+            return d;
+        }
+
+        /// <summary>The full message of every commit in the graph, by SHA.</summary>
+        public async Task<Dictionary<string, string>> MessagesAsync()
+        {
+            string raw = Need(await GitRunner.RunAsync(Root, "log", "--exclude=refs/stash", "--all", "--topo-order", "-z",
+                "--no-show-signature", "-n", MaxCommits.ToString(), "--format=%H%x1f%B"));
+            return raw.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries).Select(r => r.Split(new[] { '\x1f' }, 2))
+                .Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
         }
 
         public string MergeMessage()
@@ -309,12 +328,12 @@ namespace Twigline
             await WithTempFileAsync(message, async tmp => Need(await GitRunner.RunAsync(Root, "commit", "-F", tmp)));
         }
 
-        static async Task WithTempFileAsync(string content, Func<string, Task> action)
+        static async Task WithTempFileAsync(string content, Func<string, Task> action, Encoding encoding = null)
         {
             string tmp = Path.GetTempFileName();
             try
             {
-                File.WriteAllText(tmp, content, new UTF8Encoding(false));
+                File.WriteAllText(tmp, content, encoding ?? new UTF8Encoding(false));
                 await action(tmp);
             }
             finally { File.Delete(tmp); }

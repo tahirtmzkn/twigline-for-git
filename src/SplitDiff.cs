@@ -62,7 +62,7 @@ namespace Twigline
         static DiffLine Side(DiffLine l, string no)
         {
             bool prefixed = l.Kind == '+' || l.Kind == '-' || l.Kind == ' ';
-            return new DiffLine { Kind = l.Kind, OldNo = no, Text = prefixed && l.Text.Length > 0 ? l.Text.Substring(1) : l.Text };
+            return new DiffLine { Source = l, Kind = l.Kind, OldNo = no, Text = prefixed && l.Text.Length > 0 ? l.Text.Substring(1) : l.Text };
         }
 
         static int Columns(string s)

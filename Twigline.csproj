@@ -42,10 +42,13 @@
     <Compile Include="src\GitRepo.cs" />
     <Compile Include="src\GitRepo.Ops.cs" />
     <Compile Include="src\MainWindow.Actions.cs" />
+    <Compile Include="src\MainWindow.Lines.cs" />
+    <Compile Include="src\MainWindow.Search.cs" />
     <Compile Include="src\Models.cs" />
     <Compile Include="src\GraphLayout.cs" />
     <Compile Include="src\GraphCell.cs" />
     <Compile Include="src\SplitDiff.cs" />
+    <Compile Include="src\PartialPatch.cs" />
     <Compile Include="src\Sidebar.cs" />
     <Compile Include="src\Native.cs" />
     <Compile Include="src\RepoStore.cs" />

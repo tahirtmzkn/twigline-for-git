@@ -38,6 +38,13 @@
         <TextBlock Text="{Binding Dir}" Foreground="{StaticResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
     </DataTemplate>
+    <!-- Buttons next to a @@ line of a working tree diff -->
+    <DataTemplate x:Key="HunkTpl">
+      <StackPanel Orientation="Horizontal" TextBlock.FontFamily="Segoe UI">
+        <Button Content="{Binding HunkText}" Padding="7,0" Margin="12,1,4,1" FontSize="11" BorderBrush="{StaticResource Green}" Background="{StaticResource Bar}" Click="HunkStage_Click"/>
+        <Button Content="Discard hunk" Visibility="{Binding DiscardVis}" Padding="7,0" Margin="0,1" FontSize="11" BorderBrush="{StaticResource Line}" Background="{StaticResource Bar}" Click="HunkDiscard_Click"/>
+      </StackPanel>
+    </DataTemplate>
     <!-- One side of the split diff. Scroll bars are always visible so that both sides keep the same viewport size. -->
     <Style x:Key="SideList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
       <Setter Property="FontFamily" Value="Consolas"/>
@@ -50,6 +57,7 @@
           <DataTemplate>
             <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19" MinWidth="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}">
               <TextBlock Text="{Binding OldNo}" Width="46" TextAlignment="Right" Foreground="{StaticResource Dim}" Opacity="0.7"/>
+              <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HunkTpl}" Visibility="{Binding HunkVis}" Focusable="False"/>
               <TextBlock Text="{Binding Text}" Margin="12,0" Foreground="{Binding Fore}"/>
             </StackPanel>
           </DataTemplate>
@@ -98,6 +106,9 @@
           </Button>
           <Button x:Name="PopBtn" Click="Pop_Click" ToolTip="Bring back the newest stash and remove it from the list" Margin="4,0">
             <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE7A7;" Margin="0,0,7,0"/><TextBlock Text="Pop"/></StackPanel>
+          </Button>
+          <Button x:Name="SearchBtn" Click="Search_Click" ToolTip="Search commits (Ctrl+F)" AutomationProperties.Name="Search commits" Margin="4,0">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE721;"/>
           </Button>
           <Button x:Name="RefreshBtn" Click="Refresh_Click" ToolTip="Refresh (F5)" Margin="4,0">
             <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;"/>
@@ -174,6 +185,22 @@
 
       <!-- Center: commit graph -->
       <DockPanel x:Name="GraphPanel" Grid.Column="2">
+        <Border x:Name="SearchBar" DockPanel.Dock="Top" Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="8,5" Visibility="Collapsed">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Click="SearchClose_Click" Padding="7" ToolTip="Close search (Esc)" AutomationProperties.Name="Close search">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="10"/>
+            </Button>
+            <Button x:Name="SearchNextBtn" DockPanel.Dock="Right" Click="SearchNext_Click" Padding="7" ToolTip="Next match (Enter)" AutomationProperties.Name="Next match">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="10"/>
+            </Button>
+            <Button x:Name="SearchPrevBtn" DockPanel.Dock="Right" Click="SearchPrev_Click" Padding="7" ToolTip="Previous match (Shift+Enter)" AutomationProperties.Name="Previous match">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE70E;" FontSize="10"/>
+            </Button>
+            <TextBlock x:Name="SearchCount" DockPanel.Dock="Right" MinWidth="70" TextAlignment="Right" Margin="10,0,6,0" FontSize="12" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+            <TextBox x:Name="SearchBox" TextChanged="SearchBox_TextChanged" AutomationProperties.Name="Search commits"
+                     ToolTip="Searches messages, authors, branches, tags and commit SHAs. With several words, all of them must match."/>
+          </DockPanel>
+        </Border>
         <Grid x:Name="Header" DockPanel.Dock="Top" Height="26" Background="{StaticResource Panel}" Margin="0,0,12,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="170" MinWidth="60"/><ColumnDefinition x:Name="GraphCol" Width="120" MinWidth="40"/><ColumnDefinition Width="*" MinWidth="80"/>
@@ -200,7 +227,7 @@
                   </Grid.ColumnDefinitions>
                   <Grid Width="{Binding ActualWidth, ElementName=HRef}" ToolTip="{Binding RefsTip}">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Border x:Name="Chip" MouseLeftButtonDown="Chip_MouseDown" Margin="6,4,0,4" CornerRadius="4" BorderThickness="1" Padding="6,0" HorizontalAlignment="Right"
+                    <Border x:Name="Chip" Opacity="{Binding TextOpacity}" MouseLeftButtonDown="Chip_MouseDown" Margin="6,4,0,4" CornerRadius="4" BorderThickness="1" Padding="6,0" HorizontalAlignment="Right"
                             Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}">
                       <DockPanel>
                         <TextBlock Style="{StaticResource Icon}" Text="{Binding MainLabel.Glyph}" FontSize="11" Margin="0,0,5,0"/>
@@ -210,10 +237,10 @@
                     <TextBlock Grid.Column="1" Text="{Binding MoreText}" FontSize="11" Foreground="{StaticResource Dim}" Margin="4,0" VerticalAlignment="Center"/>
                   </Grid>
                   <g:GraphCell Grid.Column="1" Row="{Binding}" Width="{Binding ActualWidth, ElementName=HGraph}"/>
-                  <TextBlock x:Name="Msg" Grid.Column="2" Text="{Binding Subject}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Grid.Column="3" Text="{Binding Author}" Foreground="{StaticResource Dim}" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Grid.Column="4" Text="{Binding DateText}" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="5" Text="{Binding ShortSha}" Foreground="{StaticResource Dim}" FontFamily="Consolas" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="Msg" Grid.Column="2" Text="{Binding Subject}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="3" Text="{Binding Author}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="4" Text="{Binding DateText}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="5" Text="{Binding ShortSha}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" FontFamily="Consolas" VerticalAlignment="Center"/>
                 </Grid>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding MainLabel}" Value="{x:Null}"><Setter TargetName="Chip" Property="Visibility" Value="Collapsed"/></DataTrigger>
@@ -243,15 +270,23 @@
             <Button x:Name="UnifiedBtn" Content="Unified" FontSize="11" Padding="10,0" Click="DiffMode_Click" ToolTip="Show old and new lines in one column"/>
             <Button x:Name="SplitBtn" Content="Split" FontSize="11" Padding="10,0" Click="DiffMode_Click" ToolTipService.ShowOnDisabled="True"/>
           </StackPanel>
+          <StackPanel x:Name="PickBar" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,5,12,5" Visibility="Collapsed">
+            <TextBlock x:Name="PickText" FontSize="11" Foreground="{StaticResource Dim}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+            <Button x:Name="PickStageBtn" FontSize="11" Padding="10,0" Margin="0,0,4,0" Background="{StaticResource Green}" Click="PickStage_Click"/>
+            <Button x:Name="PickDiscardBtn" Content="Discard lines" FontSize="11" Padding="10,0" BorderBrush="{StaticResource Dim}" Click="PickDiscard_Click"/>
+          </StackPanel>
           <TextBlock x:Name="DiffTitle" Margin="12,0" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
         <Grid>
-        <ListBox x:Name="DiffList" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+        <ListBox x:Name="DiffList" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 PreviewMouseLeftButtonDown="Diff_MouseDown" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
+          <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           <ListBox.ItemTemplate>
             <DataTemplate>
               <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19">
                 <TextBlock Text="{Binding OldNo}" Width="46" TextAlignment="Right" Foreground="{StaticResource Dim}" Opacity="0.7"/>
                 <TextBlock Text="{Binding NewNo}" Width="46" TextAlignment="Right" Foreground="{StaticResource Dim}" Opacity="0.7"/>
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HunkTpl}" Visibility="{Binding HunkVis}" Focusable="False"/>
                 <TextBlock Text="{Binding Text}" Margin="12,0" Foreground="{Binding Fore}"/>
               </StackPanel>
             </DataTemplate>
@@ -263,8 +298,14 @@
           <TextBlock x:Name="LeftTitle" Margin="12,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
           <TextBlock x:Name="RightTitle" Grid.Column="2" Margin="12,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
           <Border Grid.Column="1" Grid.RowSpan="2" Background="{StaticResource Line}"/>
-          <ListBox x:Name="LeftList" Grid.Row="1" Style="{StaticResource SideList}" ScrollViewer.ScrollChanged="Split_ScrollChanged"/>
-          <ListBox x:Name="RightList" Grid.Row="1" Grid.Column="2" Style="{StaticResource SideList}" ScrollViewer.ScrollChanged="Split_ScrollChanged"/>
+          <ListBox x:Name="LeftList" Grid.Row="1" Style="{StaticResource SideList}" ScrollViewer.ScrollChanged="Split_ScrollChanged"
+                   PreviewMouseLeftButtonDown="Diff_MouseDown" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
+            <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
+          </ListBox>
+          <ListBox x:Name="RightList" Grid.Row="1" Grid.Column="2" Style="{StaticResource SideList}" ScrollViewer.ScrollChanged="Split_ScrollChanged"
+                   PreviewMouseLeftButtonDown="Diff_MouseDown" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
+            <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
+          </ListBox>
         </Grid>
         </Grid>
       </DockPanel>

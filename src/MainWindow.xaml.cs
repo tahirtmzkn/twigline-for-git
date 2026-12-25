@@ -27,7 +27,7 @@ namespace Twigline
         string detailSha;           // commit shown in the right panel
         FileItem diffFile;
         string diffSha;
-        List<DiffLine> diffLines;
+        FileDiff diff;
         readonly string startPath;
 
         public MainWindow(string startPath)
@@ -36,11 +36,12 @@ namespace Twigline
             Native.DarkTitleBar(this);
             RefreshSide();
             UpdateButtons();
+            searchDelay.Tick += (s, e) => RunSearch(true);
             this.startPath = startPath;
             Login.SignedIn += SignIn;
             if (profiles.Remembered != null) Loaded += (s, e) => SignIn(profiles.Remembered);
             else ShowLogin();
-            Activated += async (s, e) => await PollAsync();
+            Activated += async (s, e) => { await PollAsync(); await RefreshWipDiffAsync(); };
             timer.Tick += async (s, e) => { if (IsActive) await PollAsync(); };
             timer.Start();
         }
@@ -80,6 +81,7 @@ namespace Twigline
                 Snapshot s = await r.LoadAsync(null);
                 SaveDraft();
                 CloseDiff();
+                CloseSearch();
                 repo = r;
                 snap = null;
                 detailSha = null;
@@ -149,6 +151,7 @@ namespace Twigline
                     GraphCol.Width = new GridLength(Math.Min(GraphCell.Pad * 2 + Math.Max(1, s.LaneCount - 1) * GraphCell.LaneW, 300));
                 RefreshSide();
                 ShowSelectedCommit();
+                RefreshSearch();
             }
 
             if (newStatus)
@@ -227,6 +230,7 @@ namespace Twigline
         {
             bool ready = repo != null && snap != null && !busy;
             PullBtn.IsEnabled = PushBtn.IsEnabled = BranchBtn.IsEnabled = RefreshBtn.IsEnabled = ready;
+            SearchBtn.IsEnabled = repo != null && snap != null;
             AddRepoBtn.IsEnabled = ProfileBtn.IsEnabled = !busy;   // the profile must not change during an operation
             RepoStatus st = snap == null ? null : snap.Status;
             bool dirty = ready && st.Staged.Count + st.Unstaged.Count > 0;
@@ -321,7 +325,13 @@ namespace Twigline
         {
             if (!Main.IsEnabled) { }   // the login page is open
             else if (e.Key == Key.F5 && RefreshBtn.IsEnabled) { Refresh_Click(null, null); e.Handled = true; }
-            else if (e.Key == Key.Escape && DiffPanel.Visibility == Visibility.Visible) { CloseDiff(); e.Handled = true; }
+            else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && SearchBtn.IsEnabled) { OpenSearch(); e.Handled = true; }
+            else if (e.Key == Key.Escape && DiffPanel.Visibility == Visibility.Visible)
+            {
+                if (PickBar.Visibility == Visibility.Visible) ClearPicks(); else CloseDiff();
+                e.Handled = true;
+            }
+            else if (SearchKey(e.Key)) e.Handled = true;
             base.OnPreviewKeyDown(e);
         }
 
@@ -465,7 +475,9 @@ namespace Twigline
 
         void Commits_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (!updating) ShowSelectedCommit();
+            if (updating) return;
+            ShowSelectedCommit();
+            ShowSearchCount();
         }
 
         async void ShowSelectedCommit()
@@ -518,10 +530,10 @@ namespace Twigline
             diffSha = sha;
             try
             {
-                List<DiffLine> lines = await repo.DiffAsync(f, sha);
-                if (diffFile != f) return;
+                FileDiff d = await repo.DiffAsync(f, sha);
+                if (diffFile != f || (same && diff != null && diff.SameAs(d))) return;   // keep the selected lines if nothing changed
                 DiffTitle.Text = f.Tip + (sha != null ? "   @ " + sha.Substring(0, 7) : f.Staged ? "   (staged)" : "   (unstaged)");
-                diffLines = lines;
+                diff = d;
                 DiffPanel.Visibility = Visibility.Visible;
                 RenderDiff(!same);
             }
@@ -530,7 +542,7 @@ namespace Twigline
 
         void RenderDiff(bool toTop)
         {
-            bool can = SplitDiff.CanSplit(diffLines);
+            bool can = SplitDiff.CanSplit(diff.Lines);
             bool split = can && Settings.SplitDiff;
             SplitBtn.IsEnabled = can;
             SplitBtn.ToolTip = can ? "Show old and new versions side by side" : "Not available for files with merge conflicts";
@@ -540,19 +552,22 @@ namespace Twigline
             DiffList.Visibility = Vis(!split);
             if (split)
             {
-                var s = new SplitDiff(diffLines);
+                var s = new SplitDiff(diff.Lines);
                 LeftTitle.Text = "Before" + (diffFile.OldPath == null ? "" : "   " + diffFile.OldPath);
                 RightTitle.Text = "After" + (diffFile.OldPath == null ? "" : "   " + diffFile.Path);
                 LeftList.Tag = RightList.Tag = s.Width;
+                AddHunkButtons(s.Right);
                 LeftList.ItemsSource = s.Left;
                 RightList.ItemsSource = s.Right;
                 DiffList.ItemsSource = null;
             }
             else
             {
-                DiffList.ItemsSource = diffLines;
+                AddHunkButtons(diff.Lines);
+                DiffList.ItemsSource = diff.Lines;
                 LeftList.ItemsSource = RightList.ItemsSource = null;
             }
+            ClearPicks();
             if (!toTop) return;
             foreach (ListBox l in new[] { DiffList, LeftList, RightList })
             {
@@ -590,7 +605,7 @@ namespace Twigline
         {
             diffFile = null;
             DiffPanel.Visibility = Visibility.Collapsed;
-            diffLines = null;
+            diff = null;
             DiffList.ItemsSource = LeftList.ItemsSource = RightList.ItemsSource = null;
             updating = true;
             UnstagedList.UnselectAll();

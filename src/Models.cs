@@ -88,6 +88,24 @@ namespace Twigline
             }
         }
 
+        /// <summary>Message, author and branches in the form used by the search; null until the search is opened.</summary>
+        public string SearchText;
+
+        bool faded;
+        /// <summary>true while a search is open and this commit is not a match.</summary>
+        public bool Faded
+        {
+            get { return faded; }
+            set
+            {
+                if (faded == value) return;
+                faded = value;
+                var h = PropertyChanged;
+                if (h != null) h(this, new PropertyChangedEventArgs("TextOpacity"));
+            }
+        }
+        public double TextOpacity { get { return faded ? 0.35 : 1; } }
+
         public string ShortSha { get { return IsWip ? "" : Sha.Substring(0, 7); } }
         public string DateText { get { return IsWip ? "" : Date.ToString("d MMM yyyy HH:mm"); } }
         public FontWeight SubjectWeight { get { return IsHead ? FontWeights.SemiBold : FontWeights.Normal; } }
@@ -166,16 +184,41 @@ namespace Twigline
         public string ActionText { get { return Staged ? "Unstage" : "Stage"; } }
     }
 
-    public class DiffLine
+    public class DiffLine : INotifyPropertyChanged
     {
+        public event PropertyChangedEventHandler PropertyChanged;
+
         static readonly Brush AddB = Palette.Brush("#223D2C"), DelB = Palette.Brush("#472529"), HunkB = Palette.Brush("#25303F"), FillB = Palette.Brush("#15171D");
         static readonly Brush TextF = Palette.Brush("#D5D8DF"), HunkF = Palette.Brush("#7FA6D8"), MetaF = Palette.Brush("#8A90A0");
+        static readonly Brush AddPickedB = Palette.Brush("#35784E"), DelPickedB = Palette.Brush("#8A3C44");
 
         public string OldNo { get; set; }
         public string NewNo { get; set; }
         public string Text { get; set; }
         public char Kind;          // '+', '-', ' ', '@', 'm' (info), 'x' (filler in the split view)
-        public Brush Back { get { return Kind == '+' ? AddB : Kind == '-' ? DelB : Kind == '@' ? HunkB : Kind == 'x' ? FillB : Brushes.Transparent; } }
+        public string Raw;         // the line as git printed it, one character per byte
+        public DiffLine Source;    // in the split view: the line of the diff this one was made from
+        public string HunkText { get; set; }       // label of the hunk button; null: no buttons
+        public Visibility HunkVis { get { return HunkText == null ? Visibility.Collapsed : Visibility.Visible; } }
+        public Visibility DiscardVis { get; set; }
+
+        public bool IsChange { get { return Kind == '+' || Kind == '-'; } }
+
+        bool picked;
+        /// <summary>Selected for staging, unstaging or discarding.</summary>
+        public bool Picked
+        {
+            get { return picked; }
+            set
+            {
+                if (picked == value) return;
+                picked = value;
+                var h = PropertyChanged;
+                if (h != null) h(this, new PropertyChangedEventArgs("Back"));
+            }
+        }
+
+        public Brush Back { get { return Kind == '+' ? picked ? AddPickedB : AddB : Kind == '-' ? picked ? DelPickedB : DelB : Kind == '@' ? HunkB : Kind == 'x' ? FillB : Brushes.Transparent; } }
         public Brush Fore { get { return Kind == '@' ? HunkF : Kind == 'm' ? MetaF : TextF; } }
     }
 }
