@@ -11,7 +11,7 @@ See your branches, merges and stashes as a graph, review changes side by side, a
 - Windows 10 or 11 (64-bit); .NET Framework 4.8 is already included in up-to-date versions
 - [Git for Windows](https://git-scm.com/download/win)
 
-There is no installer. Run `Twigline.exe` from any folder. Because the app is not signed, Windows may show a SmartScreen warning the first time.
+There is no installer. Download the zip file from the [Releases](https://github.com/tahirtmzkn/twigline-for-git/releases) page, extract it to any folder and run `Twigline.exe`. Because the app is not signed, Windows may show a SmartScreen warning the first time.
 
 ## Profiles
 
