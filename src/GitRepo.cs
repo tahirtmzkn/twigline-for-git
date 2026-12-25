@@ -1,0 +1,433 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Twigline
+{
+    public class RepoStatus
+    {
+        public string Raw;
+        public string Branch;          // null: detached
+        public string Head;            // null: no commits yet
+        public string Upstream;
+        public int Ahead, Behind;
+        public List<FileItem> Staged = new List<FileItem>();
+        public List<FileItem> Unstaged = new List<FileItem>();
+        public RepoOp Op;
+        public string OpText = "";
+        public bool HasConflicts { get { return Unstaged.Any(f => f.Code == 'U'); } }
+    }
+
+    public class Snapshot
+    {
+        public string Signature;
+        public RepoStatus Status;
+        public List<GitRef> Refs;
+        public List<Worktree> Worktrees;
+        public List<Stash> Stashes;
+        public List<CommitRow> Rows;   // null: the graph has not changed since the previous load
+        public int LaneCount;
+        public bool Truncated;
+    }
+
+    /// <summary>Git operations on a single working tree.</summary>
+    public partial class GitRepo
+    {
+        public const int MaxCommits = 5000;
+        const int MaxDiffLines = 20000;
+
+        public readonly string Root;
+        readonly string gitDir;
+
+        GitRepo(string root, string gitDir) { Root = root; this.gitDir = gitDir; }
+
+        public string Name { get { return Path.GetFileName(Root.TrimEnd('\\')); } }
+
+        public static async Task<GitRepo> OpenAsync(string folder)
+        {
+            if (!Directory.Exists(folder)) throw new GitException("Folder not found: " + folder);
+            GitResult r = await GitRunner.RunAsync(folder, "rev-parse", "--show-toplevel", "--absolute-git-dir");
+            if (!r.Ok)
+            {
+                if (r.Err.Contains("not a git repository"))
+                    throw new GitException("This folder is not a Git repository: " + folder);
+                throw new GitException(r.Message);
+            }
+            string[] l = Lines(r.Out);
+            return new GitRepo(l[0].Replace('/', '\\'), l[1].Replace('/', '\\'));
+        }
+
+        // ---------- Reading ----------
+
+        public async Task<Snapshot> LoadAsync(string oldSignature)
+        {
+            Task<GitResult> st = GitRunner.RunAsync(Root, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all");
+            Task<GitResult> rf = GitRunner.RunAsync(Root, "for-each-ref",
+                "--format=%(refname)%1f%(objectname)%1f%(*objectname)%1f%(HEAD)%1f%(symref)%1f%(upstream:track,nobracket)",
+                "refs/heads", "refs/remotes", "refs/tags");
+            Task<GitResult> wt = GitRunner.RunAsync(Root, "worktree", "list", "--porcelain", "-z");
+            Task<GitResult> sl = GitRunner.RunAsync(Root, "stash", "list", "-z", "--no-show-signature", "--format=%H%x1f%P%x1f%an%x1f%at%x1f%gs");
+            await Task.WhenAll(st, rf, wt, sl);
+            string statusRaw = Need(st.Result), refsRaw = Need(rf.Result), wtRaw = Need(wt.Result), stashRaw = Need(sl.Result);
+
+            var s = new Snapshot
+            {
+                Status = ParseStatus(statusRaw),
+                Refs = ParseRefs(refsRaw),
+                Worktrees = ParseWorktrees(wtRaw),
+                Stashes = ParseStashes(stashRaw)
+            };
+            ReadOperation(s.Status);
+            s.Status.Raw += s.Status.Op + s.Status.OpText;
+            s.Signature = s.Status.Head + "|" + s.Status.Branch + "|" + refsRaw + "|" + wtRaw + "|" + stashRaw;
+            if (s.Signature == oldSignature) return s;
+
+            string log = Need(await GitRunner.RunAsync(Root, "log", "--exclude=refs/stash", "--all", "--topo-order", "-z",
+                "--no-show-signature", "-n", (MaxCommits + 1).ToString(),
+                "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%s"));
+            await Task.Run(() => BuildRows(s, log));
+            return s;
+        }
+
+        static void BuildRows(Snapshot s, string log)
+        {
+            var refs = s.Refs.ToLookup(r => r.Sha);
+            var rows = new List<CommitRow>();
+            rows.Add(new CommitRow
+            {
+                IsWip = true,
+                Sha = "",
+                Author = "",
+                Parents = s.Status.Head == null ? new string[0] : new[] { s.Status.Head }
+            });
+            foreach (string rec in log.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] f = rec.Split(new[] { '\x1f' }, 6);
+                if (f.Length < 6) continue;
+                if (rows.Count > MaxCommits) { s.Truncated = true; break; }
+                rows.Add(new CommitRow
+                {
+                    Sha = f[0],
+                    Parents = f[1].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries),
+                    Author = f[2],
+                    Email = f[3],
+                    Date = UnixTime(f[4]),
+                    Subject = f[5],
+                    IsHead = f[0] == s.Status.Head,
+                    Refs = refs[f[0]].ToList()
+                });
+            }
+            InsertStashes(rows, s.Stashes);
+            s.LaneCount = GraphLayout.Compute(rows);
+            foreach (CommitRow r in rows) r.BuildLabels();
+            s.Rows = rows;
+        }
+
+        static DateTime UnixTime(string sec)
+        {
+            long v;
+            long.TryParse(sec, out v);
+            return new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(v).ToLocalTime();
+        }
+
+        static RepoStatus ParseStatus(string raw)
+        {
+            var s = new RepoStatus { Raw = raw };
+            string[] t = raw.Split('\0');
+            for (int i = 0; i < t.Length; i++)
+            {
+                string e = t[i];
+                if (e.Length < 2) continue;
+                if (e.StartsWith("# branch.oid ")) { string v = e.Substring(13); s.Head = v == "(initial)" ? null : v; }
+                else if (e.StartsWith("# branch.head ")) { string v = e.Substring(14); s.Branch = v == "(detached)" ? null : v; }
+                else if (e.StartsWith("# branch.upstream ")) s.Upstream = e.Substring(18);
+                else if (e.StartsWith("# branch.ab "))
+                {
+                    string[] ab = e.Substring(12).Split(' ');
+                    s.Ahead = int.Parse(ab[0].Substring(1));
+                    s.Behind = int.Parse(ab[1].Substring(1));
+                }
+                else if (e[0] == '?') s.Unstaged.Add(new FileItem { Path = e.Substring(2), Code = '?' });
+                else if (e[0] == 'u') s.Unstaged.Add(new FileItem { Path = e.Split(new[] { ' ' }, 11)[10], Code = 'U', Conflict = e.Substring(2, 2) });
+                else if (e[0] == '1' || e[0] == '2')
+                {
+                    bool ren = e[0] == '2';
+                    string path = e.Split(new[] { ' ' }, ren ? 10 : 9).Last();
+                    string old = ren ? t[++i] : null;
+                    char x = e[2], y = e[3];
+                    if (x != '.') s.Staged.Add(new FileItem { Path = path, OldPath = x == 'R' || x == 'C' ? old : null, Code = x, Staged = true });
+                    if (y != '.') s.Unstaged.Add(new FileItem { Path = path, OldPath = y == 'R' || y == 'C' ? old : null, Code = y });
+                }
+            }
+            return s;
+        }
+
+        static List<GitRef> ParseRefs(string raw)
+        {
+            var list = new List<GitRef>();
+            foreach (string line in Lines(raw))
+            {
+                string[] f = line.Split('\x1f');
+                if (f.Length < 6 || f[4] != "") continue;   // symbolic refs such as origin/HEAD
+                var r = new GitRef { Sha = f[2] != "" ? f[2] : f[1], IsHead = f[3] == "*" };
+                if (f[0].StartsWith("refs/heads/")) { r.Kind = RefKind.Local; r.Name = f[0].Substring(11); }
+                else if (f[0].StartsWith("refs/remotes/")) { r.Kind = RefKind.Remote; r.Name = f[0].Substring(13); }
+                else { r.Kind = RefKind.Tag; r.Name = f[0].Substring(10); }
+                Match m = Regex.Match(f[5], @"ahead (\d+)");
+                if (m.Success) r.Ahead = int.Parse(m.Groups[1].Value);
+                m = Regex.Match(f[5], @"behind (\d+)");
+                if (m.Success) r.Behind = int.Parse(m.Groups[1].Value);
+                list.Add(r);
+            }
+            return list;
+        }
+
+        static List<Worktree> ParseWorktrees(string raw)
+        {
+            var list = new List<Worktree>();
+            Worktree w = null;
+            foreach (string l in raw.Split('\0'))
+            {
+                if (l.StartsWith("worktree ")) { w = new Worktree { Path = l.Substring(9).Replace('/', '\\') }; list.Add(w); }
+                else if (w == null) continue;
+                else if (l.StartsWith("HEAD ")) w.Sha = l.Substring(5);
+                else if (l.StartsWith("branch refs/heads/")) w.Branch = l.Substring(18);
+                else if (l == "bare") w.Bare = true;
+                else if (l.StartsWith("locked")) w.Locked = true;
+                else if (l.StartsWith("prunable")) w.Missing = true;
+            }
+            return list.Where(x => !x.Bare).ToList();
+        }
+
+        public async Task<string> CommitMessageAsync(string sha)
+        {
+            return Need(await GitRunner.RunAsync(Root, "show", "-s", "--no-show-signature", "--format=%B", sha)).Trim();
+        }
+
+        public async Task<List<FileItem>> CommitFilesAsync(string sha)
+        {
+            string raw = Need(await GitRunner.RunAsync(Root, "show", "--diff-merges=first-parent", "--no-show-signature",
+                "--name-status", "-M", "-z", "--format=", sha));
+            var list = new List<FileItem>();
+            string[] t = raw.Split('\0');
+            for (int i = 0; i + 1 < t.Length; )
+            {
+                string code = t[i++].Trim();
+                if (code == "") continue;
+                var f = new FileItem { Code = code[0] };
+                if (code[0] == 'R' || code[0] == 'C') f.OldPath = t[i++];
+                f.Path = t[i++];
+                list.Add(f);
+            }
+            return list;
+        }
+
+        /// <param name="sha">null for changes in the working tree (staged/unstaged).</param>
+        public async Task<List<DiffLine>> DiffAsync(FileItem f, string sha)
+        {
+            var a = new List<string>();
+            if (sha != null) a.AddRange(new[] { "show", "--diff-merges=first-parent", "--no-show-signature", "--format=", "-M", "--no-ext-diff", sha });
+            else if (f.Code == '?') a.AddRange(new[] { "diff", "--no-ext-diff", "--no-index" });
+            else
+            {
+                a.AddRange(new[] { "diff", "--no-ext-diff", "-M" });
+                if (f.Staged) a.Add("--cached");
+            }
+            a.Add("--");
+            if (sha == null && f.Code == '?') a.Add("/dev/null");
+            if (f.OldPath != null) a.Add(f.OldPath);
+            a.Add(f.Path);
+
+            GitResult r = await GitRunner.RunAsync(Root, a.ToArray());
+            // --no-index returns 1 when it finds a difference
+            if (!r.Ok && !(f.Code == '?' && r.ExitCode == 1 && r.Out != "")) throw new GitException(r.Message);
+            return await Task.Run(() => ParseDiff(r.Out));
+        }
+
+        static List<DiffLine> ParseDiff(string raw)
+        {
+            var list = new List<DiffLine>();
+            int o = 0, n = 0;
+            bool body = false;
+            foreach (string l0 in raw.TrimEnd('\n').Split('\n'))
+            {
+                if (list.Count >= MaxDiffLines)
+                {
+                    list.Add(new DiffLine { Kind = 'm', Text = "… diff is too large, showing the first " + MaxDiffLines + " lines." });
+                    break;
+                }
+                string l = l0.TrimEnd('\r');
+                Match m = Regex.Match(l, @"^@@+ -(\d+)(?:,\d+)? .*?\+(\d+)(?:,\d+)? @@+");
+                if (m.Success)
+                {
+                    o = int.Parse(m.Groups[1].Value); n = int.Parse(m.Groups[2].Value);
+                    body = true;
+                    list.Add(new DiffLine { Kind = '@', Text = l });
+                }
+                else if (l.StartsWith("diff --")) { body = false; }
+                else if (!body)
+                {
+                    if (l.StartsWith("Binary") || l.StartsWith("rename ") || l.StartsWith("new file") || l.StartsWith("deleted file") || l.StartsWith("old mode") || l.StartsWith("new mode"))
+                        list.Add(new DiffLine { Kind = 'm', Text = l });
+                }
+                else if (l.StartsWith("+")) list.Add(new DiffLine { Kind = '+', NewNo = (n++).ToString(), Text = l });
+                else if (l.StartsWith("-")) list.Add(new DiffLine { Kind = '-', OldNo = (o++).ToString(), Text = l });
+                else if (l.StartsWith("\\")) list.Add(new DiffLine { Kind = 'm', Text = l });
+                else list.Add(new DiffLine { Kind = ' ', OldNo = (o++).ToString(), NewNo = (n++).ToString(), Text = l });
+            }
+            if (list.Count == 0) list.Add(new DiffLine { Kind = 'm', Text = "No text changes to show." });
+            return list;
+        }
+
+        public string MergeMessage()
+        {
+            string p = Path.Combine(gitDir, "MERGE_MSG");
+            if (!File.Exists(p)) return "";
+            return string.Join("\n", File.ReadAllLines(p).Where(l => !l.StartsWith("#"))).Trim();
+        }
+
+        // ---------- Writing ----------
+
+        public Task StageAsync(IEnumerable<FileItem> files) { return WithPathsAsync(files, "add", "-A"); }
+        public Task UnstageAsync(IEnumerable<FileItem> files) { return WithPathsAsync(files, "reset", "-q"); }
+        public async Task StageAllAsync() { Need(await GitRunner.RunAsync(Root, "add", "-A")); }
+
+        async Task WithPathsAsync(IEnumerable<FileItem> files, params string[] cmd)
+        {
+            var paths = files.SelectMany(f => f.OldPath != null && f.Code == 'R' ? new[] { f.OldPath, f.Path } : new[] { f.Path });
+            await WithTempFileAsync(string.Join("\0", paths), async tmp =>
+                Need(await GitRunner.RunAsync(Root, cmd.Concat(new[] { "--pathspec-from-file=" + tmp, "--pathspec-file-nul" }).ToArray())));
+        }
+
+        public async Task CommitAsync(string message)
+        {
+            await WithTempFileAsync(message, async tmp => Need(await GitRunner.RunAsync(Root, "commit", "-F", tmp)));
+        }
+
+        static async Task WithTempFileAsync(string content, Func<string, Task> action)
+        {
+            string tmp = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(tmp, content, new UTF8Encoding(false));
+                await action(tmp);
+            }
+            finally { File.Delete(tmp); }
+        }
+
+        public async Task PullAsync(PullMode mode, CancellationToken ct)
+        {
+            var a = new List<string>(await NetworkArgsAsync()) { "pull" };
+            if (mode == PullMode.FastForwardOnly) a.Add("--ff-only");
+            else if (mode == PullMode.Rebase) a.Add("--rebase");
+            else
+            {
+                // If the user has not configured a strategy: fast-forward when possible, otherwise merge.
+                GitResult cfg = await GitRunner.RunAsync(Root, "config", "--get-regexp", @"^(pull\.(rebase|ff)|branch\..*\.rebase)$");
+                if (cfg.Out.Trim() == "") a.Add("--no-rebase");
+            }
+            NeedMerged(await GitRunner.RunAsync(Root, ct, a.ToArray()), "Pull stopped because of conflicts.");
+        }
+
+        /// <param name="newUpstreamRemote">Remote to push to when the branch has no upstream; otherwise null.</param>
+        public async Task PushAsync(string newUpstreamRemote, string branch, CancellationToken ct)
+        {
+            var a = new List<string>(await NetworkArgsAsync());
+            if (await ConfigAsync("push.default") == "matching") a.AddRange(new[] { "-c", "push.default=simple" });   // only the checked-out branch
+            a.Add("push");
+            if (newUpstreamRemote != null) a.AddRange(new[] { "-u", newUpstreamRemote, "refs/heads/" + branch });
+            Need(await GitRunner.RunAsync(Root, ct, a.ToArray()));
+        }
+
+        // Selects the account and key of the profile. BatchMode keeps ssh from waiting forever for a password in a hidden console.
+        // ConnectTimeout is required: without it, the ssh bundled with Git often hangs forever when a connection is refused.
+        async Task<string[]> NetworkArgsAsync()
+        {
+            var a = new List<string>();
+            Profile who = GitRunner.Current;
+            if (who != null && who.Username != "") a.AddRange(new[] { "-c", "credential.username=" + who.Username });
+            if (who != null && who.SshKey != "")
+            {
+                if (!File.Exists(who.SshKey)) throw new GitException("The SSH key of this profile was not found: " + who.SshKey);
+                a.AddRange(new[] { "-c", "core.sshCommand=ssh -i '" + who.SshKey.Replace('\\', '/').Replace("'", "'\\''") + "' -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15" });
+            }
+            else if (Environment.GetEnvironmentVariable("GIT_SSH_COMMAND") == null && Environment.GetEnvironmentVariable("GIT_SSH") == null
+                && await ConfigAsync("core.sshCommand") == "") a.AddRange(new[] { "-c", "core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=15" });
+            return a.ToArray();
+        }
+
+        public async Task<string[]> RemotesAsync() { return Lines(Need(await GitRunner.RunAsync(Root, "remote"))); }
+
+        public async Task<string> ConfigAsync(string key)
+        {
+            return (await GitRunner.RunAsync(Root, "config", "--get", key)).Out.Trim();
+        }
+
+        /// <summary>For a remote branch, switches to the local branch of the same name or creates one that tracks it. Returns the name switched to.</summary>
+        public async Task<string> CheckoutAsync(GitRef r, IEnumerable<GitRef> all)
+        {
+            if (r.Kind == RefKind.Tag)
+            {
+                await CheckoutCommitAsync(r.Sha);
+                return r.Name;
+            }
+            string name = r.Name;
+            if (r.Kind == RefKind.Remote)
+            {
+                string remote = (await RemotesAsync()).Where(x => name.StartsWith(x + "/")).OrderByDescending(x => x.Length).FirstOrDefault();
+                string local = remote == null ? name : name.Substring(remote.Length + 1);
+                if (!all.Any(x => x.Kind == RefKind.Local && x.Name == local))
+                {
+                    Need(await GitRunner.RunAsync(Root, "switch", "-c", local, "--track", name));
+                    return local;
+                }
+                name = local;
+            }
+            Need(await GitRunner.RunAsync(Root, "switch", name));
+            return name;
+        }
+
+        public async Task CheckoutCommitAsync(string sha) { Need(await GitRunner.RunAsync(Root, "switch", "--detach", sha)); }
+
+        /// <param name="sha">Starting commit; null for the current HEAD.</param>
+        public async Task CreateBranchAsync(string name, string sha, bool checkout)
+        {
+            var a = checkout ? new List<string> { "switch", "-c", name } : new List<string> { "branch", name };
+            if (sha != null) a.Add(sha);
+            Need(await GitRunner.RunAsync(Root, a.ToArray()));
+        }
+
+        /// <summary>Summary of the git check-ref-format rules; returns an error text or null.</summary>
+        public static string BranchNameError(string n, IEnumerable<GitRef> all)
+        {
+            if (Regex.IsMatch(n, @"[\s~^:?*\[\\\x00-\x1f\x7f]|\.\.|@\{|//|/\.|^[-./]|[./]$|\.lock(/|$)|^(@|HEAD)$"))
+                return "Not a valid branch name. Do not use spaces or characters such as ~ ^ : ? * [ \\";
+            if (all.Any(r => r.Kind == RefKind.Local && string.Equals(r.Name, n, StringComparison.OrdinalIgnoreCase)))
+                return "A branch named \"" + n + "\" already exists.";
+            return null;
+        }
+
+        public async Task AddWorktreeAsync(string path, string branch, bool newBranch)
+        {
+            Need(newBranch
+                ? await GitRunner.RunAsync(Root, "worktree", "add", "-b", branch, path)
+                : await GitRunner.RunAsync(Root, "worktree", "add", path, branch));
+        }
+
+        static string Need(GitResult r)
+        {
+            if (!r.Ok) throw new GitException(r.Message);
+            return r.Out;
+        }
+
+        static string[] Lines(string s)
+        {
+            return s.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+    }
+}

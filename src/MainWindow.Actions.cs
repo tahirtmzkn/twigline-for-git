@@ -1,0 +1,431 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+
+namespace Twigline
+{
+    // Context menus and the operations started from menus and the toolbar
+    public partial class MainWindow
+    {
+        string filledMessage;   // message filled in automatically for an unfinished merge or cherry-pick
+
+        // ---------- Menu helpers ----------
+
+        static MenuItem AddItem(ItemsControl m, string text, Func<Task> action, bool enabled = true)
+        {
+            // TextBlock: keeps "_" in a branch name from being read as an access key
+            var i = new MenuItem { Header = new TextBlock { Text = text }, IsEnabled = enabled };
+            AutomationProperties.SetName(i, text);
+            if (action != null) i.Click += async (s, e) => await action();
+            m.Items.Add(i);
+            return i;
+        }
+
+        static void AddItem(ItemsControl m, string text, Action action, bool enabled = true)
+        {
+            AddItem(m, text, () => { action(); return Task.FromResult(0); }, enabled);
+        }
+
+        static void AddLine(ItemsControl m)
+        {
+            if (m.Items.Count > 0 && !(m.Items[m.Items.Count - 1] is Separator)) m.Items.Add(new Separator());
+        }
+
+        static T Context<T>(object source) where T : class
+        {
+            var d = source as FrameworkElement;
+            return d == null ? null : d.DataContext as T;
+        }
+
+        void Copy(string text)
+        {
+            try { Clipboard.SetDataObject(text, true); StatusText.Text = "Copied: " + text; }
+            catch (System.Runtime.InteropServices.ExternalException) { ShowError("The clipboard is in use by another program. Try again."); }
+        }
+
+        /// <summary>Name of the current branch; null when detached.</summary>
+        string Current { get { return snap.Status.Branch; } }
+
+        // ---------- File menu ----------
+
+        void Files_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            var list = (ListBox)sender;
+            ContextMenu m = list.ContextMenu;
+            m.Items.Clear();
+            var f = Context<FileItem>(e.OriginalSource);
+            if (f == null || busy) { e.Handled = true; return; }
+            if (list == DetailFiles)
+            {
+                AddItem(m, "Copy file path", () => Copy(f.Path));
+                return;
+            }
+            var sel = list.SelectedItems.Cast<FileItem>().ToList();
+            if (!sel.Contains(f)) sel = new List<FileItem> { f };
+            string n = sel.Count == 1 ? "" : " " + sel.Count + " files";
+
+            if (sel.All(x => x.Code == 'U'))
+            {
+                AddItem(m, "Take current version (HEAD)", () => ResolveAsync(sel, true));
+                AddItem(m, "Take incoming version", () => ResolveAsync(sel, false));
+                AddItem(m, "Mark as resolved" + n, () => ToggleStageAsync(sel));
+            }
+            else
+            {
+                AddItem(m, (f.Staged ? "Unstage" : "Stage") + n, () => ToggleStageAsync(sel));
+                AddItem(m, "Discard changes" + (n == "" ? "" : " in" + n) + "…", () => DiscardAsync(sel), !sel.Any(x => x.Code == 'U'));
+                AddItem(m, "Stash" + (n == "" ? " file" : n), () => StashAsync(sel), snap.Status.Head != null && !snap.Status.HasConflicts);
+                AddLine(m);
+                AddIgnoreItems(m, sel, f);
+            }
+            AddLine(m);
+            AddItem(m, "Open file", () => OpenFile(f), File.Exists(repo.FullPath(f.Path)));
+            AddItem(m, "Show in folder", () => ShowInFolder(f));
+            AddItem(m, "Copy file path", () => Copy(repo.FullPath(f.Path)));
+        }
+
+        void AddIgnoreItems(ContextMenu m, List<FileItem> sel, FileItem f)
+        {
+            bool allNew = sel.All(x => x.Code == '?' || (x.Staged && x.Code == 'A'));
+            MenuItem ig = AddItem(m, "Ignore", (Func<Task>)null);
+            if (allNew)
+                AddItem(ig, sel.Count == 1 ? "Ignore " + f.Name : "Ignore " + sel.Count + " files",
+                    () => IgnoreAsync(sel.Select(x => "/" + GitRepo.IgnorePattern(x.Path)), sel, false));
+            else
+                AddItem(ig, "Ignore and stop tracking…", () => UntrackAsync(sel));
+            string ext = Path.GetExtension(f.Name);
+            if (ext.Length > 1)
+                AddItem(ig, "Ignore all " + ext + " files", () => IgnoreAsync(new[] { "*" + GitRepo.IgnorePattern(ext) }, NewFiles(x => Path.GetExtension(x.Name) == ext), false));
+            if (f.Dir != "")
+                AddItem(ig, "Ignore folder " + f.Dir + "/", () => IgnoreAsync(new[] { "/" + GitRepo.IgnorePattern(f.Dir) + "/" }, NewFiles(x => x.Path.StartsWith(f.Dir + "/")), false));
+        }
+
+        // For broad rules, so that staged new files also leave the list
+        List<FileItem> NewFiles(Func<FileItem, bool> match) { return snap.Status.Staged.Where(x => x.Code == 'A' && match(x)).ToList(); }
+
+        Task IgnoreAsync(IEnumerable<string> patterns, List<FileItem> files, bool untrack)
+        {
+            string text = string.Join(", ", patterns);
+            return GitOp("Updating .gitignore…", "Added to .gitignore: " + text, ct => repo.IgnoreAsync(patterns, files, untrack));
+        }
+
+        async Task UntrackAsync(List<FileItem> files)
+        {
+            if (!InputDialog.Confirm(this, "Ignore and stop tracking", "Git already tracks " + (files.Count == 1 ? "\"" + files[0].Name + "\"" : Files(files.Count))
+                + ", so ignoring also means removing " + (files.Count == 1 ? "it" : "them") + " from the repository. Your copy stays on disk, "
+                + "but after you commit and push, the copy of everyone who pulls is deleted.", "Stop tracking", true)) return;
+            await IgnoreAsync(files.Select(x => "/" + GitRepo.IgnorePattern(x.Path)), files, true);
+        }
+
+        async Task DiscardAsync(List<FileItem> files)
+        {
+            if (busy) return;
+            string what = files.Count == 1 ? "\"" + files[0].Name + "\"" : Files(files.Count);
+            bool both = files.Any(f => f.Staged && snap.Status.Unstaged.Any(u => u.Path == f.Path));
+            if (!InputDialog.Confirm(this, "Discard changes", "Discard all changes in " + what + "?"
+                + (both ? " Unstaged changes in the same files are discarded too." : "")
+                + " The current files are moved to the Recycle Bin first.", "Discard", true)) return;
+            await GitOp("Discarding…", "Discarded changes in " + what + ".", ct => repo.DiscardAsync(files));
+        }
+
+        async void DiscardFile_Click(object sender, RoutedEventArgs e)
+        {
+            var f = Context<FileItem>(sender);
+            var sel = (f.Staged ? StagedList : UnstagedList).SelectedItems.Cast<FileItem>().ToList();
+            await DiscardAsync(sel.Contains(f) ? sel : new List<FileItem> { f });
+        }
+
+        async void DiscardAll_Click(object sender, RoutedEventArgs e)
+        {
+            var all = snap.Status.Staged.Concat(snap.Status.Unstaged).ToList();
+            if (!InputDialog.Confirm(this, "Discard all changes", "Discard all staged and unstaged changes (" + Files(all.Select(f => f.Path).Distinct().Count())
+                + ")? The current files are moved to the Recycle Bin first.", "Discard all", true)) return;
+            await GitOp("Discarding…", "All changes discarded.", ct => repo.DiscardAsync(all));
+        }
+
+        Task ResolveAsync(List<FileItem> files, bool current)
+        {
+            return GitOp("Resolving…", Files(files.Count) + " resolved.", ct => repo.ResolveAsync(files, current));
+        }
+
+        /// <summary>Keeps a file that still has conflict markers from being marked as resolved by mistake.</summary>
+        bool ConfirmMarkers(IEnumerable<FileItem> files)
+        {
+            var bad = files.Where(repo.HasConflictMarkers).Select(f => f.Name).ToList();
+            return bad.Count == 0 || InputDialog.Confirm(this, "Conflict markers found",
+                string.Join(", ", bad.Take(5)) + (bad.Count > 5 ? "…" : "") + " still contains conflict markers (<<<<<<<). Stage anyway?", "Stage anyway", true);
+        }
+
+        void OpenFile(FileItem f)
+        {
+            string p = repo.FullPath(f.Path);
+            // Open programs and scripts from the repository as text instead of running them
+            string run = Environment.GetEnvironmentVariable("PATHEXT") + ";.PS1;.PSM1;.LNK;.URL;.REG;.SCR;.HTA;.MSI;.JAR;.PY;.PYW;";
+            bool risky = run.ToUpperInvariant().Split(';').Contains(Path.GetExtension(p).ToUpperInvariant());
+            try
+            {
+                if (risky) Process.Start("notepad.exe", "\"" + p + "\"");
+                else Process.Start(new ProcessStartInfo(p) { UseShellExecute = true });
+            }
+            catch (System.ComponentModel.Win32Exception) { Process.Start("notepad.exe", "\"" + p + "\""); }
+        }
+
+        void ShowInFolder(FileItem f)
+        {
+            string p = repo.FullPath(f.Path);
+            while (!File.Exists(p) && !Directory.Exists(p)) p = Path.GetDirectoryName(p);
+            Process.Start("explorer.exe", "/select,\"" + p + "\"");
+        }
+
+        // ---------- Stash ----------
+
+        async void Stash_Click(object sender, RoutedEventArgs e) { await StashAsync(null); }
+
+        async Task StashAsync(List<FileItem> files)
+        {
+            string name = Amend.IsChecked == true ? "" : Summary.Text.Trim();   // the typed message becomes the name of the stash
+            if (await GitOp("Stashing…", files == null ? "All changes stashed." : Files(files.Count) + " stashed.", ct => repo.StashAsync(name, files)) && name != "")
+                Summary.Text = Description.Text = "";
+        }
+
+        async void Pop_Click(object sender, RoutedEventArgs e) { await ApplyStashAsync(snap.Stashes[0], true); }
+
+        Task ApplyStashAsync(Stash s, bool pop)
+        {
+            return GitOp(pop ? "Popping stash…" : "Applying stash…", pop ? "Stash popped." : "Stash applied; it is still in the list.", ct => repo.ApplyStashAsync(s, pop));
+        }
+
+        async Task DropStashAsync(Stash s)
+        {
+            if (busy || !InputDialog.Confirm(this, "Delete stash", "Delete the stash \"" + s.Text + "\"? The changes in it will be lost.", "Delete", true)) return;
+            await GitOp("Deleting stash…", "Stash deleted.", ct => repo.DropStashAsync(s));
+        }
+
+        void AddStashItems(ContextMenu m, Stash s)
+        {
+            AddItem(m, "Apply stash", () => ApplyStashAsync(s, false));
+            AddItem(m, "Pop stash", () => ApplyStashAsync(s, true));
+            AddItem(m, "Delete stash…", () => DropStashAsync(s));
+        }
+
+        // ---------- Sidebar and graph menus ----------
+
+        void Side_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            SideNode n = NodeOf(e.OriginalSource);
+            ContextMenu m = Side.ContextMenu;
+            m.Items.Clear();
+            if (n != null && !busy)
+            {
+                if (n.Kind == NodeKind.Ref)
+                {
+                    AddItem(m, n.Ref.IsHead ? n.Ref.Name + " is checked out" : "Checkout " + n.Ref.Name, () => CheckoutAsync(n.Ref), !n.Ref.IsHead);
+                    AddItem(m, "Create branch from " + n.Ref.Name + "…", () => CreateBranchAsync(n.Ref.Sha, n.Ref.Name));
+                    AddRefItems(m, n.Ref);
+                    AddLine(m);
+                    AddItem(m, "Copy name", () => Copy(n.Ref.Name));
+                }
+                else if (n.Kind == NodeKind.Stash) AddStashItems(m, n.Stash);
+                else if (n.Key == Sidebar.Local) AddItem(m, "Create branch…", () => CreateBranchAtHeadAsync());
+            }
+            if (m.Items.Count == 0) e.Handled = true;   // do not open an empty menu
+        }
+
+        /// <summary>The merge/rebase/rename/delete items for a branch.</summary>
+        void AddRefItems(ItemsControl m, GitRef r)
+        {
+            bool idle = snap.Status.Op == RepoOp.None;
+            if (!r.IsHead && snap.Status.Head != null)
+            {
+                AddLine(m);
+                AddItem(m, "Merge " + r.Name + " into " + (Current ?? "HEAD"), () => MergeAsync(r.Name), idle);
+                AddItem(m, "Rebase " + (Current ?? "HEAD") + " onto " + r.Name, () => RebaseAsync(r.Name, r.Name), idle);
+            }
+            if (r.Kind == RefKind.Tag) return;
+            AddLine(m);
+            if (r.Kind == RefKind.Local) AddItem(m, "Rename " + r.Name + "…", () => RenameAsync(r));
+            AddItem(m, "Delete " + r.Name + "…", () => DeleteAsync(r), !r.IsHead);
+        }
+
+        void Commits_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            var row = Context<CommitRow>(e.OriginalSource);
+            ContextMenu m = Commits.ContextMenu;
+            m.Items.Clear();
+            if (row == null || busy) { e.Handled = true; return; }
+            RepoStatus st = snap.Status;
+            if (row.IsWip)
+            {
+                bool dirty = st.Staged.Count + st.Unstaged.Count > 0;
+                AddItem(m, "Stash all changes", () => StashAsync(null), dirty && st.Head != null && !st.HasConflicts);
+                AddItem(m, "Discard all changes…", () => DiscardAll_Click(null, null), DiscardAllBtn.IsEnabled);
+                AddLine(m);
+                AddItem(m, "Create branch from current commit…", () => CreateBranchAtHeadAsync());
+                return;
+            }
+            if (row.Stash != null) { AddStashItems(m, row.Stash); return; }
+
+            string what = "commit " + row.ShortSha, cur = Current ?? "HEAD";
+            bool idle = st.Op == RepoOp.None, merge = row.Parents.Length > 1;
+            foreach (GitRef r in row.Refs.Where(x => x.Kind != RefKind.Tag && !x.IsHead).OrderBy(x => x.Kind).ThenBy(x => x.Name))
+            {
+                GitRef target = r;
+                AddItem(m, "Checkout " + target.Name, () => CheckoutAsync(target));
+                AddRefItems(AddItem(m, target.Name, (Func<Task>)null), target);
+            }
+            AddItem(m, "Checkout this commit (detached HEAD)", () => CheckoutCommitAsync(row.Sha, what));
+            AddLine(m);
+            AddItem(m, "Create branch here…", () => CreateBranchAsync(row.Sha, what + " (" + row.Subject + ")"));
+            AddItem(m, "Cherry-pick commit", () => GitOp("Cherry-picking…", "Cherry-picked " + row.ShortSha + ".", ct => repo.CherryPickAsync(row.Sha)), idle && !merge && !row.IsHead);
+            AddItem(m, "Revert commit", () => GitOp("Reverting…", "Reverted " + row.ShortSha + ".", ct => repo.RevertAsync(row.Sha, merge)), idle);
+            if (!row.IsHead) AddItem(m, "Rebase " + cur + " onto this commit", () => RebaseAsync(row.Sha, row.ShortSha), idle);
+            MenuItem reset = AddItem(m, "Reset " + cur + " to this commit", (Func<Task>)null, idle);
+            AddItem(reset, "Soft – keep all changes staged", () => ResetAsync(row, "soft"));
+            AddItem(reset, "Mixed – keep changes, unstage them", () => ResetAsync(row, "mixed"));
+            AddItem(reset, "Hard – discard all changes…", () => ResetAsync(row, "hard"));
+            AddLine(m);
+            AddItem(m, "Copy commit SHA", () => Copy(row.Sha));
+        }
+
+        Task MergeAsync(string name) { return GitOp("Merging " + name + "…", "Merged " + name + " into " + (Current ?? "HEAD") + ".", ct => repo.MergeAsync(name)); }
+        Task RebaseAsync(string onto, string text) { return GitOp("Rebasing…", "Rebased " + (Current ?? "HEAD") + " onto " + text + ".", ct => repo.RebaseAsync(onto)); }
+
+        async Task ResetAsync(CommitRow row, string mode)
+        {
+            string cur = Current ?? "HEAD";
+            if (mode == "hard" && !InputDialog.Confirm(this, "Hard reset", "Move " + cur + " to commit " + row.ShortSha
+                + " and discard all uncommitted changes? This cannot be undone; the files do not go to the Recycle Bin. Stash your changes first if you may need them.", "Reset", true)) return;
+            await GitOp("Resetting…", "Reset " + cur + " to " + row.ShortSha + " (" + mode + ").", ct => repo.ResetAsync(row.Sha, mode));
+        }
+
+        async Task RenameAsync(GitRef r)
+        {
+            var d = new InputDialog(this, "Rename branch", "Rename the local branch \"" + r.Name + "\". A branch with the old name on the remote is not changed.", "New name", null, "Rename")
+                { A = r.Name, Validate = n => GitRepo.BranchNameError(n, snap.Refs.Where(x => x != r)) };
+            if (d.ShowDialog() != true || d.A == r.Name) return;
+            string name = d.A;
+            await GitOp("Renaming…", "Renamed " + r.Name + " to " + name + ".", ct => repo.RenameBranchAsync(r.Name, name));
+        }
+
+        async Task DeleteAsync(GitRef r)
+        {
+            if (busy) return;
+            bool remote = r.Kind == RefKind.Remote;
+            if (!InputDialog.Confirm(this, "Delete branch", remote
+                ? "Delete \"" + r.Name + "\" from the remote server? It will be gone for everyone who uses the repository."
+                : "Delete the local branch \"" + r.Name + "\"?", "Delete", true)) return;
+            await GitOp("Deleting " + r.Name + "…", null, async ct =>
+            {
+                if (remote) await repo.DeleteRemoteBranchAsync(r.Name, ct);
+                else if (!await repo.DeleteBranchAsync(r.Name, false))
+                {
+                    if (!InputDialog.Confirm(this, "Branch is not merged", "\"" + r.Name + "\" has commits that are not merged into the current branch or its remote. If you delete it, they are lost.", "Delete anyway", true))
+                    { StatusText.Text = "Branch was not deleted."; return; }
+                    await repo.DeleteBranchAsync(r.Name, true);
+                }
+                StatusText.Text = "Deleted " + r.Name + ".";
+            }, remote);
+        }
+
+        // ---------- Unfinished operation ----------
+
+        void ShowOperation(RepoStatus st, RepoStatus old)
+        {
+            bool op = st.Op != RepoOp.None;
+            MergeBar.Visibility = Vis(op || st.HasConflicts);
+            OpText.Text = !op ? "Conflicts found. Fix the files marked with ! or right-click them to pick a version, then stage them."
+                : st.OpText + ". " + (st.HasConflicts ? "Fix the files marked with ! or right-click them to pick a version, then stage them."
+                    : st.Op == RepoOp.Merge ? "All conflicts are resolved. Commit to finish." : "Press Continue to go on.");
+            ContinueBtn.Visibility = Vis(op && st.Op != RepoOp.Merge);
+            SkipBtn.Visibility = Vis(st.Op == RepoOp.Rebase || st.Op == RepoOp.CherryPick);
+            AbortBtn.Visibility = Vis(op);
+
+            bool started = op && st.Op != RepoOp.Rebase && (old == null || old.Op != st.Op);
+            if (started && Summary.Text == "")
+            {
+                string[] p = repo.MergeMessage().Split(new[] { '\n' }, 2);
+                Summary.Text = filledMessage = p[0];
+                Description.Text = p.Length > 1 ? p[1].Trim() : "";
+            }
+            else if (!op && old != null && old.Op != RepoOp.None && filledMessage != null)
+            {
+                if (Summary.Text == filledMessage) Summary.Text = Description.Text = "";
+                filledMessage = null;
+            }
+        }
+
+        async void Continue_Click(object sender, RoutedEventArgs e)
+        {
+            RepoOp op = snap.Status.Op;
+            await GitOp("Continuing…", "Done.", ct => repo.OperationStepAsync(op, "--continue"));
+        }
+
+        async void Skip_Click(object sender, RoutedEventArgs e)
+        {
+            RepoOp op = snap.Status.Op;
+            if (!InputDialog.Confirm(this, "Skip commit", "Leave out the commit that is being applied and go on with the next one?", "Skip", true)) return;
+            await GitOp("Skipping…", "Commit skipped.", ct => repo.OperationStepAsync(op, "--skip"));
+        }
+
+        async void Abort_Click(object sender, RoutedEventArgs e)
+        {
+            RepoOp op = snap.Status.Op;
+            if (!InputDialog.Confirm(this, "Abort", "Cancel the operation and go back to the state before it started? Conflict fixes you made are lost.", "Abort", true)) return;
+            await GitOp("Aborting…", "Operation aborted.", ct => repo.OperationStepAsync(op, "--abort"));
+        }
+
+        // ---------- Pull options, fetch, amend ----------
+
+        async void Pull_Click(object sender, RoutedEventArgs e) { await PullAsync(PullMode.Default); }
+
+        async Task PullAsync(PullMode mode)
+        {
+            if (Current == null) { ShowError("You are in detached HEAD state. Check out a branch before pulling."); return; }
+            if (snap.Status.Upstream == null) { ShowError("\"" + Current + "\" is not tracking a remote branch. The first push will set this up."); return; }
+            await GitOp("Pulling…", "Pull completed.", ct => repo.PullAsync(mode, ct), true);
+        }
+
+        void PullMenu_Click(object sender, RoutedEventArgs e)
+        {
+            var m = new ContextMenu { PlacementTarget = PullMenuBtn, Placement = PlacementMode.Bottom };
+            AddItem(m, "Fetch all", () => GitOp("Fetching…", "Fetch completed.", ct => repo.FetchAsync(ct), true));
+            AddLine(m);
+            AddItem(m, "Pull (fast-forward if possible)", () => PullAsync(PullMode.Default));
+            AddItem(m, "Pull (fast-forward only)", () => PullAsync(PullMode.FastForwardOnly));
+            AddItem(m, "Pull (rebase)", () => PullAsync(PullMode.Rebase));
+            m.IsOpen = true;
+        }
+
+        async void Amend_Click(object sender, RoutedEventArgs e)
+        {
+            if (Amend.IsChecked != true)
+            {
+                if (Summary.Text == filledMessage) Summary.Text = Description.Text = "";
+                filledMessage = null;
+                UpdateButtons();
+                return;
+            }
+            GitRepo r = repo;
+            string head = snap.Status.Head;
+            try
+            {
+                if (Summary.Text.Trim() == "" && Description.Text.Trim() == "")
+                {
+                    string[] p = (await r.CommitMessageAsync(head)).Split(new[] { '\n' }, 2);
+                    if (r != repo || Amend.IsChecked != true) return;
+                    Summary.Text = filledMessage = p[0];
+                    Description.Text = p.Length > 1 ? p[1].Trim() : "";
+                }
+            }
+            catch (GitException ex) { ShowError(ex.Message); }
+            UpdateButtons();
+        }
+    }
+}

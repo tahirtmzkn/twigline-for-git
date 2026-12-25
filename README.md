@@ -1,0 +1,68 @@
+# Twigline for Git
+
+A free Git client for Windows with a visual commit graph.
+
+See your branches, merges and stashes as a graph, review changes side by side, and commit, push, pull, stash, rebase and resolve conflicts from one window. It is a small, open source GitKraken alternative with no account and no telemetry.
+
+> **Beta (0.1.0).** Discard, reset and force push can remove work. Try the app on a repository that has a backup first.
+
+## Requirements
+
+- Windows 10 or 11 (64-bit); .NET Framework 4.8 is already included in up-to-date versions
+- [Git for Windows](https://git-scm.com/download/win)
+
+There is no installer. Run `Twigline.exe` from any folder. Because the app is not signed, Windows may show a SmartScreen warning the first time.
+
+## Profiles
+
+Twigline starts with a login page where you choose a Git profile.
+
+| Field | Used for |
+|---|---|
+| Name, Email | Author of your commits; overrides the Git config of the repository and the computer |
+| GitHub / GitLab username | Selects the account for HTTPS pull and push |
+| SSH private key file | Key for SSH remotes; leave empty to use your default key |
+
+A profile is not password protected and Twigline does not store passwords. The server checks who you are: on the first HTTPS pull or push, Git Credential Manager opens its own sign-in window.
+
+Click your name in the top right corner to switch profiles. "Keep me signed in" skips the login page next time.
+
+Profiles and the repository list are saved per Windows user in `%APPDATA%\Twigline`, so every computer has its own.
+
+## Usage
+
+- **Add Repo**: choose the folder of a repository that is already on your computer.
+- **Graph**: click a commit to see its details and changed files. `// WIP` at the top opens the staging panel.
+- **Diff**: click a file. **Split** shows the old and new versions side by side, **Unified** shows them in one column. Twigline remembers your choice.
+- **Stage / Unstage**: use the button on the file, double-click it, or use the "All" buttons. Ctrl/Shift selects several files.
+- **Discard**: the trash button on a file, the trash button next to "Stage All" for everything, or the right-click menu. Discarding a staged file removes its staged and unstaged changes. The current files go to the Recycle Bin first.
+- **File menu**: right-click a staged or unstaged file to discard, stash or ignore it (the file, its extension or its folder), stop tracking it, open it or copy its path.
+- **Stash**: the **Stash** button stores all changes, including new files; the commit summary becomes its name. **Pop** restores the newest one. Right-click a stash in the list or graph to apply, pop or delete it. A stash that conflicts is kept.
+- **Pull menu**: the arrow next to **Pull** offers fetch, fast-forward only and rebase.
+- **Merge / Rebase**: right-click a branch. If there are conflicts, a yellow bar shows the progress. Edit the files marked with `!`, or right-click them to take the current or incoming version, stage them, then choose **Continue**, **Skip commit** or **Abort**.
+- **Commit menu**: right-click a commit to cherry-pick, revert or reset to it (soft, mixed, hard).
+- **Amend previous commit**: the checkbox above the commit button changes the last commit.
+- **Force push**: offered when a normal push is rejected after a rebase, amend or reset. It is refused if the remote has commits your branch never had.
+- **Create a branch**: the **Branch** button or the `+` next to LOCAL starts it at the current commit. Right-click any commit, branch or tag to start it there. The branch menu also renames and deletes.
+- **Checkout**: double-click a branch in the list or its label in the graph, or use the right-click menu. Checking out a remote branch creates a local one that tracks it.
+- **Working trees**: `+` creates one, double-click opens it.
+- **Shortcuts**: F5 refresh, Ctrl+Enter commit, Esc close diff.
+
+## Limits
+
+- The graph shows the newest 5000 commits.
+- Not available yet: undo, interactive rebase, staging single lines, creating tags, cloning.
+- SSH keys with a passphrase need a running ssh-agent.
+- Connect to a new SSH server once in a terminal (`ssh -T git@github.com`) to accept its fingerprint.
+
+## Building
+
+Run `build.bat`. It uses the compiler that ships with Windows and creates `bin\Twigline.exe`. There are no third-party dependencies.
+
+## License and trademarks
+
+Released under the [MIT License](LICENSE).
+
+Twigline for Git is an independent project. It is not affiliated with or endorsed by the Git Project, Software Freedom Conservancy or GitKraken. It runs the copy of Git installed on your computer and does not include Git itself.
+
+Git and the Git logo are either registered trademarks or trademarks of Software Freedom Conservancy, Inc., corporate home of the Git Project, in the United States and/or other countries. GitKraken is a trademark of its owner.

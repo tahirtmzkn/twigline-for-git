@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Twigline
+{
+    public class GitResult
+    {
+        public int ExitCode;
+        public string Out = "";
+        public string Err = "";
+        public bool Ok { get { return ExitCode == 0; } }
+        public string Message
+        {
+            get
+            {
+                string m = (Err.Trim() + "\n" + Out.Trim()).Trim();
+                if (m.Contains("Host key verification failed"))
+                    m += "\n\nThis computer has not connected to that SSH server before. Run \"ssh -T git@<server>\" once in a terminal, check the fingerprint and accept it, then try again.";
+                return m.Length > 0 ? m : "git exited with code " + ExitCode + ".";
+            }
+        }
+    }
+
+    public class GitException : Exception
+    {
+        public GitException(string message) : base(message) { }
+    }
+
+    /// <summary>Runs git.exe without opening a window.</summary>
+    public static class GitRunner
+    {
+        /// <summary>The signed-in profile; all git operations run on its behalf.</summary>
+        public static volatile Profile Current;
+
+        public static Task<GitResult> RunAsync(string cwd, CancellationToken ct, params string[] args)
+        {
+            return Task.Run(() => Run(cwd, ct, args));
+        }
+
+        public static Task<GitResult> RunAsync(string cwd, params string[] args)
+        {
+            return RunAsync(cwd, CancellationToken.None, args);
+        }
+
+        static readonly string[] PathCommands = { "add", "reset", "restore", "rm", "checkout", "diff", "show" };
+
+        static GitResult Run(string cwd, CancellationToken ct, string[] args)
+        {
+            // Only for commands that take plain file paths: git passes this setting to child processes, which breaks "stash -u" and repository hooks.
+            bool literal = Array.IndexOf(PathCommands, args[0]) >= 0;
+            var sb = new StringBuilder("--no-pager " + (literal ? "--literal-pathspecs " : "") + "-c core.quotepath=false -c color.ui=false");
+            foreach (string a in args) sb.Append(' ').Append(Quote(a));
+
+            var psi = new ProcessStartInfo("git", sb.ToString())
+            {
+                WorkingDirectory = cwd,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = new UTF8Encoding(false),
+                StandardErrorEncoding = new UTF8Encoding(false)
+            };
+            var env = psi.EnvironmentVariables;
+            env["GIT_TERMINAL_PROMPT"] = "0";   // do not hang waiting for a password in a hidden console
+            env["GIT_EDITOR"] = "true";
+            env["GIT_MERGE_AUTOEDIT"] = "no";
+            env["GIT_OPTIONAL_LOCKS"] = "0";
+            env["LC_ALL"] = "C.UTF-8";
+            Profile who = Current;
+            if (who != null)
+            {
+                // Environment variables override user.name/email from the repository and global config.
+                env["GIT_AUTHOR_NAME"] = env["GIT_COMMITTER_NAME"] = who.Name;
+                env["GIT_AUTHOR_EMAIL"] = env["GIT_COMMITTER_EMAIL"] = who.Email;
+                if (who.SshKey != "") env.Remove("GIT_SSH_COMMAND");   // it would override the key of the profile
+            }
+
+            using (var p = new Process { StartInfo = psi })
+            {
+                try { p.Start(); }
+                catch (Win32Exception)
+                {
+                    if (!Directory.Exists(cwd)) throw new GitException("Folder not found: " + cwd);
+                    throw new GitException("Could not run git. Install Git for Windows (https://git-scm.com/download/win) and restart Twigline.");
+                }
+                using (ct.Register(() => KillTree(p)))
+                {
+                    p.StandardInput.Close();
+                    Task<string> o = p.StandardOutput.ReadToEndAsync();
+                    Task<string> e = p.StandardError.ReadToEndAsync();
+                    p.WaitForExit();
+                    var r = new GitResult { ExitCode = p.ExitCode, Out = o.Result, Err = e.Result };
+                    if (ct.IsCancellationRequested) throw new GitException("Operation cancelled.");
+                    return r;
+                }
+            }
+        }
+
+        static void KillTree(Process p)
+        {
+            try
+            {
+                var k = new ProcessStartInfo("taskkill", "/T /F /PID " + p.Id) { CreateNoWindow = true, UseShellExecute = false };
+                using (Process.Start(k)) { }
+            }
+            catch (Exception) { /* the process has already exited */ }
+        }
+
+        /// <summary>Quotes a single argument according to the CommandLineToArgvW rules.</summary>
+        static string Quote(string a)
+        {
+            if (a.Length > 0 && a.IndexOfAny(new[] { ' ', '\t', '\n', '\v', '"' }) < 0) return a;
+            var sb = new StringBuilder("\"");
+            int bs = 0;
+            foreach (char c in a)
+            {
+                if (c == '\\') { bs++; continue; }
+                if (c == '"') sb.Append('\\', bs * 2 + 1);
+                else sb.Append('\\', bs);
+                bs = 0;
+                sb.Append(c);
+            }
+            sb.Append('\\', bs * 2).Append('"');
+            return sb.ToString();
+        }
+    }
+}

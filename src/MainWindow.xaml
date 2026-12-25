@@ -1,0 +1,343 @@
+<Window x:Class="Twigline.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:g="clr-namespace:Twigline"
+        Title="Twigline" Width="1360" Height="820" MinWidth="900" MinHeight="520" Icon="app.ico"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}" Foreground="{StaticResource Fg}"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <DataTemplate x:Key="FileTpl">
+      <Grid Height="26" ToolTip="{Binding Tip}" Background="Transparent">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="26"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Badge}" Foreground="{Binding BadgeBrush}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="2" Text="{Binding Dir}" Foreground="{StaticResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <StackPanel x:Name="Act" Grid.Column="3" Orientation="Horizontal" Visibility="Hidden">
+          <Button Padding="5,1" Margin="0,0,3,0" Click="DiscardFile_Click" ToolTip="Discard changes" AutomationProperties.Name="Discard">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="11"/>
+          </Button>
+          <Button Content="{Binding ActionText}" Padding="8,1" Margin="0,0,4,0" FontSize="11"
+                  Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" Click="FileAction_Click"/>
+        </StackPanel>
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+          <Setter TargetName="Act" Property="Visibility" Value="Visible"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+          <Setter TargetName="Act" Property="Visibility" Value="Visible"/>
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+    <DataTemplate x:Key="CommitFileTpl">
+      <DockPanel Height="26" ToolTip="{Binding Tip}">
+        <TextBlock Text="{Binding Badge}" Width="26" Foreground="{Binding BadgeBrush}" FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center"/>
+        <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+        <TextBlock Text="{Binding Dir}" Foreground="{StaticResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </DataTemplate>
+    <!-- One side of the split diff. Scroll bars are always visible so that both sides keep the same viewport size. -->
+    <Style x:Key="SideList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+      <Setter Property="FontFamily" Value="Consolas"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Visible"/>
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Visible"/>
+      <Setter Property="ItemTemplate">
+        <Setter.Value>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19" MinWidth="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}">
+              <TextBlock Text="{Binding OldNo}" Width="46" TextAlignment="Right" Foreground="{StaticResource Dim}" Opacity="0.7"/>
+              <TextBlock Text="{Binding Text}" Margin="12,0" Foreground="{Binding Fore}"/>
+            </StackPanel>
+          </DataTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+  <DockPanel x:Name="Main">
+    <!-- Toolbar -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="10,7">
+      <Grid>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+          <Button x:Name="AddRepoBtn" Background="{StaticResource Green}" Click="AddRepo_Click" ToolTip="Add a Git repository from this computer">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="12" Margin="0,0,7,0"/><TextBlock Text="Add Repo"/>
+            </StackPanel>
+          </Button>
+          <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+            <TextBlock x:Name="RepoName" FontWeight="SemiBold" Text="No repository selected"/>
+            <TextBlock x:Name="BranchName" Foreground="{StaticResource Dim}" FontSize="11"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Button x:Name="PullBtn" Click="Pull_Click" ToolTip="Get changes from the remote repository" Margin="4,0,0,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" Margin="0,0,7,0"/><TextBlock x:Name="PullText" Text="Pull"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="PullMenuBtn" Click="PullMenu_Click" ToolTip="Fetch and pull options" AutomationProperties.Name="Pull options" Margin="0,0,4,0" Padding="5">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="8"/>
+          </Button>
+          <Button x:Name="PushBtn" Click="Push_Click" ToolTip="Send commits to the remote repository" Margin="4,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE898;" Margin="0,0,7,0"/><TextBlock x:Name="PushText" Text="Push"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BranchBtn" Click="Branch_Click" ToolTip="Create a branch from the current commit" Margin="4,0">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="M3,3 V13 M11,3 V5 C11,9 3,7 3,11" Stroke="{StaticResource Fg}" StrokeThickness="1.5" Width="14" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="Branch"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="StashBtn" Click="Stash_Click" ToolTip="Put all changes aside, including new files. Text in the commit summary becomes the name of the stash." Margin="4,0">
+            <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE7B8;" Margin="0,0,7,0"/><TextBlock Text="Stash"/></StackPanel>
+          </Button>
+          <Button x:Name="PopBtn" Click="Pop_Click" ToolTip="Bring back the newest stash and remove it from the list" Margin="4,0">
+            <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE7A7;" Margin="0,0,7,0"/><TextBlock Text="Pop"/></StackPanel>
+          </Button>
+          <Button x:Name="RefreshBtn" Click="Refresh_Click" ToolTip="Refresh (F5)" Margin="4,0">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;"/>
+          </Button>
+        </StackPanel>
+        <Button x:Name="ProfileBtn" HorizontalAlignment="Right" Padding="6,3" Click="Profile_Click">
+          <StackPanel Orientation="Horizontal">
+            <Border Width="26" Height="26" CornerRadius="13" Background="{StaticResource Accent}" Margin="0,0,8,0">
+              <TextBlock x:Name="ProfileInitials" Foreground="White" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <TextBlock x:Name="ProfileName" MaxWidth="170" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="9" Margin="8,0,2,0"/>
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- Status bar -->
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+      <DockPanel Height="26">
+        <Button x:Name="CancelBtn" DockPanel.Dock="Right" Content="Cancel" Padding="8,0" Margin="3" Visibility="Collapsed" Click="Cancel_Click"/>
+        <ProgressBar x:Name="Progress" DockPanel.Dock="Right" Width="120" Height="4" Margin="8,0" Visibility="Collapsed"
+                     Background="{StaticResource Line}" Foreground="{StaticResource Accent}" BorderThickness="0"/>
+        <TextBlock x:Name="StatusText" Margin="10,0" VerticalAlignment="Center" Foreground="{StaticResource Dim}" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+
+    <!-- Error bar -->
+    <Border x:Name="ErrorBar" DockPanel.Dock="Top" Background="#5A2A30" Padding="10,6" Visibility="Collapsed">
+      <DockPanel>
+        <Button x:Name="ErrorClose" DockPanel.Dock="Right" Click="ErrorClose_Click" VerticalAlignment="Top" Padding="6" ToolTip="Close">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="10"/>
+        </Button>
+        <TextBox x:Name="ErrorText" IsReadOnly="True" Background="Transparent" BorderThickness="0" TextWrapping="Wrap" MaxHeight="130" VerticalScrollBarVisibility="Auto"/>
+      </DockPanel>
+    </Border>
+
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="240" MinWidth="140"/>
+        <ColumnDefinition Width="4"/>
+        <ColumnDefinition Width="*" MinWidth="300"/>
+        <ColumnDefinition Width="4"/>
+        <ColumnDefinition Width="350" MinWidth="240"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- Left: repositories, branches, working trees -->
+      <ListBox x:Name="Side" Background="{StaticResource Panel}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               PreviewMouseLeftButtonUp="Side_Click" MouseDoubleClick="Side_DoubleClick" KeyDown="Side_KeyDown" ContextMenuOpening="Side_ContextMenuOpening">
+        <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Grid Height="26" ToolTip="{Binding Tip}" Background="Transparent">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Style="{StaticResource Icon}" Text="{Binding Chevron}" FontSize="9" Width="14" Margin="{Binding Indent}" Foreground="{StaticResource Dim}"/>
+              <TextBlock Grid.Column="1" Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="12" Margin="0,0,6,0" Foreground="{Binding Fore}"/>
+              <TextBlock Grid.Column="2" Text="{Binding Text}" FontSize="{Binding Size}" FontWeight="{Binding Weight}" Foreground="{Binding Fore}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Grid.Column="3" Text="{Binding Extra}" FontSize="11" Foreground="{StaticResource Dim}" Margin="6,0,8,0" MaxWidth="90" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              <Button Grid.Column="4" Visibility="{Binding AddVis}" Padding="5" Margin="0,0,4,0" Click="SideAdd_Click" ToolTip="Add">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="10"/>
+              </Button>
+              <Button Grid.Column="5" Visibility="{Binding RemoveVis}" Padding="5" Margin="0,0,4,0" Click="SideRemove_Click" ToolTip="Remove from list (files on disk are not touched)">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="8" Foreground="{StaticResource Dim}"/>
+              </Button>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch"/>
+
+      <!-- Center: commit graph -->
+      <DockPanel x:Name="GraphPanel" Grid.Column="2">
+        <Grid x:Name="Header" DockPanel.Dock="Top" Height="26" Background="{StaticResource Panel}" Margin="0,0,12,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="170" MinWidth="60"/><ColumnDefinition x:Name="GraphCol" Width="120" MinWidth="40"/><ColumnDefinition Width="*" MinWidth="80"/>
+            <ColumnDefinition Width="120"/><ColumnDefinition Width="120"/><ColumnDefinition Width="70"/>
+          </Grid.ColumnDefinitions>
+          <Border x:Name="HRef"><TextBlock Text="BRANCH / TAG" Margin="10,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="HGraph" Grid.Column="1"><TextBlock Text="GRAPH" Margin="8,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
+          <TextBlock Grid.Column="2" Text="COMMIT MESSAGE" Margin="8,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="3" Text="AUTHOR" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="4" Text="DATE" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="5" Text="SHA" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+          <GridSplitter Grid.Column="0" Width="3" HorizontalAlignment="Right"/>
+          <GridSplitter Grid.Column="1" Width="3" HorizontalAlignment="Right"/>
+        </Grid>
+        <Grid>
+          <ListBox x:Name="Commits" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible" SelectionChanged="Commits_SelectionChanged" ContextMenuOpening="Commits_ContextMenuOpening">
+            <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid Height="30">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="120"/><ColumnDefinition Width="120"/><ColumnDefinition Width="70"/>
+                  </Grid.ColumnDefinitions>
+                  <Grid Width="{Binding ActualWidth, ElementName=HRef}" ToolTip="{Binding RefsTip}">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Border x:Name="Chip" MouseLeftButtonDown="Chip_MouseDown" Margin="6,4,0,4" CornerRadius="4" BorderThickness="1" Padding="6,0" HorizontalAlignment="Right"
+                            Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}">
+                      <DockPanel>
+                        <TextBlock Style="{StaticResource Icon}" Text="{Binding MainLabel.Glyph}" FontSize="11" Margin="0,0,5,0"/>
+                        <TextBlock Text="{Binding MainLabel.Text}" FontWeight="{Binding MainLabel.Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                      </DockPanel>
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding MoreText}" FontSize="11" Foreground="{StaticResource Dim}" Margin="4,0" VerticalAlignment="Center"/>
+                  </Grid>
+                  <g:GraphCell Grid.Column="1" Row="{Binding}" Width="{Binding ActualWidth, ElementName=HGraph}"/>
+                  <TextBlock x:Name="Msg" Grid.Column="2" Text="{Binding Subject}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="3" Text="{Binding Author}" Foreground="{StaticResource Dim}" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="4" Text="{Binding DateText}" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="5" Text="{Binding ShortSha}" Foreground="{StaticResource Dim}" FontFamily="Consolas" VerticalAlignment="Center"/>
+                </Grid>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding MainLabel}" Value="{x:Null}"><Setter TargetName="Chip" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                  <DataTrigger Binding="{Binding IsWip}" Value="True">
+                    <Setter TargetName="Msg" Property="FontStyle" Value="Italic"/>
+                    <Setter TargetName="Msg" Property="Foreground" Value="{StaticResource Dim}"/>
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel x:Name="Welcome" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="No repository open yet" FontSize="18" HorizontalAlignment="Center"/>
+            <TextBlock Text="Get started by adding a Git repository folder from this computer." Foreground="{StaticResource Dim}" Margin="0,8,0,16" HorizontalAlignment="Center"/>
+            <Button Content="Add Repo" Background="{StaticResource Green}" HorizontalAlignment="Center" Padding="18,7" Click="AddRepo_Click"/>
+          </StackPanel>
+        </Grid>
+      </DockPanel>
+
+      <!-- Center: file diff (opens over the graph) -->
+      <DockPanel x:Name="DiffPanel" Grid.Column="2" Background="{StaticResource Bg}" Visibility="Collapsed">
+        <DockPanel DockPanel.Dock="Top" Background="{StaticResource Panel}" Height="34">
+          <Button x:Name="DiffClose" DockPanel.Dock="Right" Click="DiffClose_Click" Margin="4" ToolTip="Back to graph (Esc)">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="11"/>
+          </Button>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,5">
+            <Button x:Name="UnifiedBtn" Content="Unified" FontSize="11" Padding="10,0" Click="DiffMode_Click" ToolTip="Show old and new lines in one column"/>
+            <Button x:Name="SplitBtn" Content="Split" FontSize="11" Padding="10,0" Click="DiffMode_Click" ToolTipService.ShowOnDisabled="True"/>
+          </StackPanel>
+          <TextBlock x:Name="DiffTitle" Margin="12,0" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <Grid>
+        <ListBox x:Name="DiffList" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19">
+                <TextBlock Text="{Binding OldNo}" Width="46" TextAlignment="Right" Foreground="{StaticResource Dim}" Opacity="0.7"/>
+                <TextBlock Text="{Binding NewNo}" Width="46" TextAlignment="Right" Foreground="{StaticResource Dim}" Opacity="0.7"/>
+                <TextBlock Text="{Binding Text}" Margin="12,0" Foreground="{Binding Fore}"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Grid x:Name="SplitPanel">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="22"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <TextBlock x:Name="LeftTitle" Margin="12,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="RightTitle" Grid.Column="2" Margin="12,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <Border Grid.Column="1" Grid.RowSpan="2" Background="{StaticResource Line}"/>
+          <ListBox x:Name="LeftList" Grid.Row="1" Style="{StaticResource SideList}" ScrollViewer.ScrollChanged="Split_ScrollChanged"/>
+          <ListBox x:Name="RightList" Grid.Row="1" Grid.Column="2" Style="{StaticResource SideList}" ScrollViewer.ScrollChanged="Split_ScrollChanged"/>
+        </Grid>
+        </Grid>
+      </DockPanel>
+
+      <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch"/>
+
+      <!-- Right: staging + commit -->
+      <Grid x:Name="WipPanel" Grid.Column="4" Background="{StaticResource Panel}" Visibility="Collapsed">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="60"/><RowDefinition Height="4"/><RowDefinition Height="*" MinHeight="60"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Border x:Name="MergeBar" Background="#5A4A22" Padding="10,6" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock x:Name="OpText" TextWrapping="Wrap"/>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+              <Button x:Name="ContinueBtn" Content="Continue" Background="{StaticResource Green}" Padding="10,3" Margin="0,0,6,0" Click="Continue_Click"/>
+              <Button x:Name="SkipBtn" Content="Skip commit" BorderBrush="{StaticResource Dim}" Padding="10,3" Margin="0,0,6,0" Click="Skip_Click"/>
+              <Button x:Name="AbortBtn" Content="Abort" BorderBrush="{StaticResource Dim}" Padding="10,3" Click="Abort_Click"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <DockPanel Grid.Row="1">
+          <DockPanel DockPanel.Dock="Top" Height="32" Background="{StaticResource Bar}">
+            <Button x:Name="StageAllBtn" DockPanel.Dock="Right" Content="Stage All" FontSize="11" Padding="8,2" Margin="4" BorderBrush="{StaticResource Green}" Click="StageAll_Click"/>
+            <Button x:Name="DiscardAllBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4,4,0,4" Click="DiscardAll_Click" ToolTip="Discard all changes" AutomationProperties.Name="Discard all changes">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="12"/>
+            </Button>
+            <TextBlock x:Name="UnstagedTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          </DockPanel>
+          <ListBox x:Name="UnstagedList" SelectionMode="Extended" ItemTemplate="{StaticResource FileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   SelectionChanged="Files_SelectionChanged" MouseDoubleClick="Files_DoubleClick" ContextMenuOpening="Files_ContextMenuOpening">
+            <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
+          </ListBox>
+        </DockPanel>
+        <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <DockPanel Grid.Row="3">
+          <DockPanel DockPanel.Dock="Top" Height="32" Background="{StaticResource Bar}">
+            <Button x:Name="UnstageAllBtn" DockPanel.Dock="Right" Content="Unstage All" FontSize="11" Padding="8,2" Margin="4" BorderBrush="{StaticResource Line}" Click="UnstageAll_Click"/>
+            <TextBlock x:Name="StagedTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          </DockPanel>
+          <ListBox x:Name="StagedList" SelectionMode="Extended" ItemTemplate="{StaticResource FileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   SelectionChanged="Files_SelectionChanged" MouseDoubleClick="Files_DoubleClick" ContextMenuOpening="Files_ContextMenuOpening">
+            <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
+          </ListBox>
+        </DockPanel>
+        <StackPanel Grid.Row="4" Margin="10">
+          <TextBlock Text="Commit summary" Foreground="{StaticResource Dim}" FontSize="11" Margin="0,0,0,3"/>
+          <TextBox x:Name="Summary" TextChanged="Summary_TextChanged" PreviewKeyDown="CommitBox_KeyDown"/>
+          <TextBlock Text="Description (optional)" Foreground="{StaticResource Dim}" FontSize="11" Margin="0,8,0,3"/>
+          <TextBox x:Name="Description" Height="70" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" PreviewKeyDown="CommitBox_KeyDown"/>
+          <CheckBox x:Name="Amend" Content="Amend previous commit" Foreground="{StaticResource Fg}" FontSize="12" Margin="0,8,0,0" Click="Amend_Click"/>
+          <TextBlock x:Name="CommittingAs" Foreground="{StaticResource Dim}" FontSize="11" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
+          <Button x:Name="CommitBtn" Margin="0,6,0,0" Padding="10,8" Background="{StaticResource Green}" Click="Commit_Click" ToolTip="Ctrl+Enter"/>
+        </StackPanel>
+      </Grid>
+
+      <!-- Right: commit details -->
+      <DockPanel x:Name="DetailPanel" Grid.Column="4" Background="{StaticResource Panel}" Visibility="Collapsed">
+        <StackPanel DockPanel.Dock="Top" Margin="12">
+          <TextBox x:Name="DetailMessage" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto" BorderThickness="0" Padding="8" FontSize="14"/>
+          <TextBlock x:Name="DetailAuthor" Margin="0,10,0,0" TextWrapping="Wrap"/>
+          <TextBlock x:Name="DetailDate" Foreground="{StaticResource Dim}" Margin="0,2,0,0"/>
+          <TextBox x:Name="DetailSha" IsReadOnly="True" BorderThickness="0" Background="Transparent" Foreground="{StaticResource Dim}" FontFamily="Consolas" FontSize="12" Padding="0" Margin="-2,8,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Bar}" Height="30">
+          <TextBlock x:Name="DetailFilesTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+        </Border>
+        <ListBox x:Name="DetailFiles" ItemTemplate="{StaticResource CommitFileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Files_SelectionChanged" ContextMenuOpening="Files_ContextMenuOpening">
+          <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
+        </ListBox>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+  <g:LoginPage x:Name="Login" Visibility="Collapsed"/>
+  </Grid>
+</Window>

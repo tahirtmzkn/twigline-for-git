@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Windows;
+using System.Windows.Media;
+
+namespace Twigline
+{
+    public static class Palette
+    {
+        static readonly string[] Hex = { "#2BB6D6", "#A06BE0", "#E0609B", "#E8823A", "#D9B43A", "#5FBF5A", "#4E86F0", "#E0555A", "#35B79A", "#B48A6A" };
+        public static readonly SolidColorBrush[] Lane = Hex.Select(h => Brush(h)).ToArray();
+        public static readonly SolidColorBrush[] LaneDim = Hex.Select(h => Brush("#55" + h.Substring(1))).ToArray();
+
+        public static SolidColorBrush Brush(string hex)
+        {
+            var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            b.Freeze();
+            return b;
+        }
+    }
+
+    public enum RefKind { Local, Remote, Tag }
+
+    public class GitRef
+    {
+        public string Name;        // main, origin/main, v1.0
+        public RefKind Kind;
+        public string Sha;
+        public bool IsHead;
+        public int Ahead, Behind;
+    }
+
+    public class Worktree
+    {
+        public string Path;
+        public string Branch;      // null: detached
+        public string Sha;
+        public bool Bare, Locked, Missing;
+    }
+
+    public class RefLabel
+    {
+        public GitRef Ref;
+        public string Text { get; set; }
+        public string Glyph { get; set; }
+        public FontWeight Weight { get; set; }
+        public Brush Back { get; set; }
+        public Brush Edge { get; set; }
+    }
+
+    public enum SegKind { Pass, In, Out }
+
+    public struct Seg
+    {
+        public int From, To;
+        public SegKind Kind;
+        public bool Dashed;
+    }
+
+    public class CommitRow : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        public string Sha { get; set; }
+        public string[] Parents = new string[0];
+        public string Author { get; set; }
+        public string Email;
+        public DateTime Date;
+        public bool IsWip { get; set; }
+        public bool IsHead;
+        public Stash Stash;        // if not null, this row is a stash
+        public List<GitRef> Refs = new List<GitRef>();
+
+        public int Column;
+        public List<Seg> Segs = new List<Seg>();
+
+        string subject;
+        public string Subject
+        {
+            get { return subject; }
+            set
+            {
+                subject = value;
+                var h = PropertyChanged;
+                if (h != null) h(this, new PropertyChangedEventArgs("Subject"));
+            }
+        }
+
+        public string ShortSha { get { return IsWip ? "" : Sha.Substring(0, 7); } }
+        public string DateText { get { return IsWip ? "" : Date.ToString("d MMM yyyy HH:mm"); } }
+        public FontWeight SubjectWeight { get { return IsHead ? FontWeights.SemiBold : FontWeights.Normal; } }
+
+        public string Initials
+        {
+            get
+            {
+                var w = (Author ?? "").Split(new[] { ' ', '.', '-', '_' }, StringSplitOptions.RemoveEmptyEntries);
+                if (w.Length == 0) return "?";
+                string s = w[0].Substring(0, 1) + (w.Length > 1 ? w[w.Length - 1].Substring(0, 1) : "");
+                return s.ToUpper();
+            }
+        }
+
+        public RefLabel MainLabel { get; private set; }
+        public string MoreText { get; private set; }
+        public string RefsTip { get; private set; }
+
+        /// <summary>Called once the graph column is known; the label color comes from the lane.</summary>
+        public void BuildLabels()
+        {
+            if (Refs.Count == 0) return;
+            var sorted = Refs.OrderByDescending(r => r.IsHead).ThenBy(r => r.Kind).ThenBy(r => r.Name).ToList();
+            GitRef m = sorted[0];
+            int c = Column % Palette.Lane.Length;
+            MainLabel = new RefLabel
+            {
+                Ref = m,
+                Text = m.Name,
+                Glyph = GlyphOf(m),
+                Weight = m.IsHead ? FontWeights.Bold : FontWeights.Normal,
+                Back = Palette.LaneDim[c],
+                Edge = Palette.Lane[c]
+            };
+            if (sorted.Count > 1) MoreText = "+" + (sorted.Count - 1);
+            RefsTip = string.Join("\n", sorted.Select(r => r.Name)) + "\nDouble-click to check out " + m.Name;
+        }
+
+        static string GlyphOf(GitRef r)
+        {
+            if (r.IsHead) return "\uE73E";
+            return r.Kind == RefKind.Local ? "\uE7F8" : r.Kind == RefKind.Remote ? "\uE753" : "\uE8EC";
+        }
+    }
+
+    public class FileItem
+    {
+        public string Path;
+        public string OldPath;     // old path of a renamed file
+        public char Code;          // M A D R C T U ?
+        public bool Staged;
+        public string Conflict;    // git's XY code for a conflict: UU, DU, UD…
+        public string Sha;         // set when the diff must be read from another commit (untracked files in a stash)
+
+        public string Name { get { return System.IO.Path.GetFileName(Path.TrimEnd('/')); } }
+        public string Dir
+        {
+            get { int i = Path.TrimEnd('/').LastIndexOf('/'); return i < 0 ? "" : Path.Substring(0, i); }
+        }
+        public string Tip { get { return OldPath == null ? Path : OldPath + "  →  " + Path; } }
+        public string Badge { get { return Code == '?' ? "+" : Code == 'U' ? "!" : Code.ToString(); } }
+        public Brush BadgeBrush
+        {
+            get
+            {
+                switch (Code)
+                {
+                    case '?': case 'A': return Palette.Lane[5];
+                    case 'D': case 'U': return Palette.Lane[7];
+                    case 'R': case 'C': return Palette.Lane[1];
+                    default: return Palette.Lane[4];
+                }
+            }
+        }
+        public string ActionText { get { return Staged ? "Unstage" : "Stage"; } }
+    }
+
+    public class DiffLine
+    {
+        static readonly Brush AddB = Palette.Brush("#223D2C"), DelB = Palette.Brush("#472529"), HunkB = Palette.Brush("#25303F"), FillB = Palette.Brush("#15171D");
+        static readonly Brush TextF = Palette.Brush("#D5D8DF"), HunkF = Palette.Brush("#7FA6D8"), MetaF = Palette.Brush("#8A90A0");
+
+        public string OldNo { get; set; }
+        public string NewNo { get; set; }
+        public string Text { get; set; }
+        public char Kind;          // '+', '-', ' ', '@', 'm' (info), 'x' (filler in the split view)
+        public Brush Back { get { return Kind == '+' ? AddB : Kind == '-' ? DelB : Kind == '@' ? HunkB : Kind == 'x' ? FillB : Brushes.Transparent; } }
+        public Brush Fore { get { return Kind == '@' ? HunkF : Kind == 'm' ? MetaF : TextF; } }
+    }
+}

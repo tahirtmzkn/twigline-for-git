@@ -1,0 +1,665 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace Twigline
+{
+    public partial class MainWindow : Window
+    {
+        readonly RepoStore store = new RepoStore();
+        readonly ProfileStore profiles = new ProfileStore();
+        readonly Sidebar sidebar = new Sidebar();
+        readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        readonly Dictionary<string, string[]> drafts = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+
+        GitRepo repo;
+        Snapshot snap;              // last loaded state (Rows is always set)
+        CancellationTokenSource cancel;
+        bool busy, reloading, updating;
+        string detailSha;           // commit shown in the right panel
+        FileItem diffFile;
+        string diffSha;
+        List<DiffLine> diffLines;
+        readonly string startPath;
+
+        public MainWindow(string startPath)
+        {
+            InitializeComponent();
+            Native.DarkTitleBar(this);
+            RefreshSide();
+            UpdateButtons();
+            this.startPath = startPath;
+            Login.SignedIn += SignIn;
+            if (profiles.Remembered != null) Loaded += (s, e) => SignIn(profiles.Remembered);
+            else ShowLogin();
+            Activated += async (s, e) => await PollAsync();
+            timer.Tick += async (s, e) => { if (IsActive) await PollAsync(); };
+            timer.Start();
+        }
+
+        // ---------- Profile ----------
+
+        void ShowLogin()
+        {
+            Main.IsEnabled = false;
+            Login.Open(profiles);
+        }
+
+        async void SignIn(Profile p)
+        {
+            GitRunner.Current = p;
+            ProfileName.Text = p.Name;
+            ProfileInitials.Text = p.Initials;
+            ProfileBtn.ToolTip = p.Detail + "\nClick to switch profile";
+            CommittingAs.Text = "Committing as " + p.Name + " <" + p.Email + ">";
+            Login.Visibility = Visibility.Collapsed;
+            Main.IsEnabled = true;
+            if (repo != null) return;
+            string path = startPath ?? store.Last;
+            if (path != "") await OpenAsync(path, startPath != null);
+        }
+
+        void Profile_Click(object sender, RoutedEventArgs e) { ShowLogin(); }
+
+        // ---------- Opening / refreshing a repository ----------
+
+        async Task OpenAsync(string path, bool addToList)
+        {
+            if (busy) return;
+            await RunAsync("Opening repository…", null, async ct =>
+            {
+                GitRepo r = await GitRepo.OpenAsync(path);
+                Snapshot s = await r.LoadAsync(null);
+                SaveDraft();
+                CloseDiff();
+                repo = r;
+                snap = null;
+                detailSha = null;
+                filledMessage = null;
+                Amend.IsChecked = false;
+                string[] d;
+                bool has = drafts.TryGetValue(r.Root, out d);
+                Summary.Text = has ? d[0] : "";
+                Description.Text = has ? d[1] : "";
+                if (addToList) store.Add(r.Root);
+                store.Last = r.Root;
+                store.Save();
+                Apply(s);
+            });
+        }
+
+        void SaveDraft()
+        {
+            if (repo != null) drafts[repo.Root] = new[] { Summary.Text, Description.Text };
+        }
+
+        async Task PollAsync()
+        {
+            if (repo == null || busy || reloading) return;
+            try { await ReloadAsync(false); }
+            catch (GitException ex) { ShowError(ex.Message); }
+        }
+
+        async Task ReloadAsync(bool force)
+        {
+            GitRepo r = repo;
+            if (r == null) return;
+            reloading = true;
+            try
+            {
+                Snapshot s = await r.LoadAsync(force || snap == null ? null : snap.Signature);
+                if (r == repo) Apply(s);
+            }
+            finally { reloading = false; }
+        }
+
+        void Apply(Snapshot s)
+        {
+            Snapshot old = snap;
+            bool first = old == null;
+            bool newRows = s.Rows != null;
+            if (!newRows) { s.Rows = old.Rows; s.LaneCount = old.LaneCount; s.Truncated = old.Truncated; }
+            bool newStatus = first || old.Status.Raw != s.Status.Raw;
+            snap = s;
+
+            RepoStatus st = s.Status;
+            int changed = st.Staged.Concat(st.Unstaged).Select(f => f.Path).Distinct().Count();
+            s.Rows[0].Subject = changed == 0 ? "// WIP – no changes" : "// WIP – " + Files(changed) + " changed";
+
+            if (newRows)
+            {
+                var sel = Commits.SelectedItem as CommitRow;
+                string keep = first || sel == null ? "" : sel.Sha;
+                ScrollViewer sv = FindScroll(Commits);
+                double off = sv == null || first ? 0 : sv.VerticalOffset;
+                updating = true;
+                Commits.ItemsSource = s.Rows;
+                Commits.SelectedItem = s.Rows.FirstOrDefault(r => r.Sha == keep) ?? s.Rows[0];
+                updating = false;
+                if (sv != null) sv.ScrollToVerticalOffset(off);
+                if (first || old.LaneCount != s.LaneCount)
+                    GraphCol.Width = new GridLength(Math.Min(GraphCell.Pad * 2 + Math.Max(1, s.LaneCount - 1) * GraphCell.LaneW, 300));
+                RefreshSide();
+                ShowSelectedCommit();
+            }
+
+            if (newStatus)
+            {
+                updating = true;
+                UnstagedList.ItemsSource = st.Unstaged;
+                StagedList.ItemsSource = st.Staged;
+                updating = false;
+                UnstagedTitle.Text = "Unstaged Files (" + st.Unstaged.Count + ")";
+                StagedTitle.Text = "Staged Files (" + st.Staged.Count + ")";
+                ShowOperation(st, first ? null : old.Status);
+                SyncWipDiff();
+            }
+
+            RepoName.Text = repo.Name;
+            RepoName.ToolTip = repo.Root;
+            BranchName.Text = (st.Branch ?? (st.Op == RepoOp.Rebase ? st.OpText : "detached HEAD")) + (st.Upstream == null ? "" : "  →  " + st.Upstream);
+            PullText.Text = st.Behind > 0 ? "Pull  ↓" + st.Behind : "Pull";
+            PushText.Text = st.Ahead > 0 ? "Push  ↑" + st.Ahead : "Push";
+            Title = repo.Name + " – Twigline";
+            Welcome.Visibility = Visibility.Collapsed;
+            if (first || newRows)
+                StatusText.Text = repo.Root + "   •   " + (s.Rows.Count - 1) + (s.Truncated ? "+ commits (showing the newest)" : s.Rows.Count == 2 ? " commit" : " commits");
+            UpdateButtons();
+        }
+
+        /// <summary>Every operation that changes the repository goes through here: one at a time, error bar, then refresh.</summary>
+        async Task<bool> RunAsync(string text, string done, Func<CancellationToken, Task> action, bool cancellable = false, bool reload = false)
+        {
+            if (busy) return false;
+            busy = true;
+            cancel = new CancellationTokenSource();
+            string before = StatusText.Text;
+            StatusText.Text = text;
+            Progress.IsIndeterminate = true;
+            Progress.Visibility = Visibility.Visible;
+            CancelBtn.Visibility = Vis(cancellable);
+            ErrorBar.Visibility = Visibility.Collapsed;
+            UpdateButtons();
+            string error = null;
+            try { await action(cancel.Token); }
+            catch (GitException ex) { error = ex.Message; }
+            catch (IOException ex) { error = ex.Message; }
+            catch (UnauthorizedAccessException ex) { error = ex.Message; }
+
+            string result = done ?? (StatusText.Text != text ? StatusText.Text : null);   // the refresh must not overwrite the status text
+            if (reload)
+            {
+                try { await ReloadAsync(false); }
+                catch (GitException ex) { error = error ?? ex.Message; }
+            }
+            if (error != null) { ShowError(error); StatusText.Text = before; }
+            else if (result != null) StatusText.Text = result;
+            else if (StatusText.Text == text) StatusText.Text = before;
+
+            Progress.IsIndeterminate = false;
+            Progress.Visibility = Visibility.Collapsed;
+            CancelBtn.Visibility = Visibility.Collapsed;
+            busy = false;
+            UpdateButtons();
+            return error == null;
+        }
+
+        Task<bool> GitOp(string text, string done, Func<CancellationToken, Task> action, bool cancellable = false)
+        {
+            return RunAsync(text, done, action, cancellable, true);
+        }
+
+        void ShowError(string m)
+        {
+            ErrorText.Text = m;
+            ErrorBar.Visibility = Visibility.Visible;
+        }
+
+        void UpdateButtons()
+        {
+            bool ready = repo != null && snap != null && !busy;
+            PullBtn.IsEnabled = PushBtn.IsEnabled = BranchBtn.IsEnabled = RefreshBtn.IsEnabled = ready;
+            AddRepoBtn.IsEnabled = ProfileBtn.IsEnabled = !busy;   // the profile must not change during an operation
+            RepoStatus st = snap == null ? null : snap.Status;
+            bool dirty = ready && st.Staged.Count + st.Unstaged.Count > 0;
+            PullMenuBtn.IsEnabled = ready;
+            StashBtn.IsEnabled = dirty && st.Head != null && !st.HasConflicts;
+            PopBtn.IsEnabled = ready && snap.Stashes.Count > 0;
+            DiscardAllBtn.IsEnabled = dirty && !st.HasConflicts && st.Op == RepoOp.None;
+            ContinueBtn.IsEnabled = ready && !st.HasConflicts;
+            SkipBtn.IsEnabled = AbortBtn.IsEnabled = ready;
+            Amend.IsEnabled = ready && st.Head != null && st.Op == RepoOp.None;
+            if (st != null && !busy && !Amend.IsEnabled) Amend.IsChecked = false;
+            bool amend = Amend.IsChecked == true;
+            int staged = snap == null ? 0 : snap.Status.Staged.Count;
+            StageAllBtn.IsEnabled = ready && snap.Status.Unstaged.Count > 0;
+            UnstageAllBtn.IsEnabled = ready && staged > 0;
+            CommitBtn.IsEnabled = ready && Summary.Text.Trim() != "" && !snap.Status.HasConflicts
+                && snap.Status.Op != RepoOp.Rebase && (staged > 0 || snap.Status.Op == RepoOp.Merge || amend);
+            CommitBtn.Content = amend ? "Amend commit" : staged > 0 ? "Commit (" + Files(staged) + ")" : "Commit";
+        }
+
+        void RefreshSide()
+        {
+            Side.ItemsSource = sidebar.Build(store, repo, snap);
+        }
+
+        static string Files(int n) { return n + (n == 1 ? " file" : " files"); }
+
+        static Visibility Vis(bool b) { return b ? Visibility.Visible : Visibility.Collapsed; }
+
+        static ScrollViewer FindScroll(DependencyObject o)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++)
+            {
+                DependencyObject c = VisualTreeHelper.GetChild(o, i);
+                ScrollViewer s = c as ScrollViewer ?? FindScroll(c);
+                if (s != null) return s;
+            }
+            return null;
+        }
+
+        // ---------- Toolbar ----------
+
+        async void AddRepo_Click(object sender, RoutedEventArgs e)
+        {
+            string p = Native.PickFolder(this, "Select a Git repository folder");
+            if (p != null) await OpenAsync(p, true);
+        }
+
+        async void Refresh_Click(object sender, RoutedEventArgs e)
+        {
+            await RunAsync("Refreshing…", null, ct => ReloadAsync(true));
+        }
+
+        async void Push_Click(object sender, RoutedEventArgs e)
+        {
+            RepoStatus st = snap.Status;
+            if (st.Branch == null) { ShowError("You are in detached HEAD state. Check out a branch before pushing."); return; }
+            if (st.Head == null) { ShowError("There are no commits to push."); return; }
+            await GitOp("Pushing…", null, async ct =>
+            {
+                string remote = null;
+                if (st.Upstream == null)
+                {
+                    string[] all = await repo.RemotesAsync();
+                    if (all.Length == 0) throw new GitException("This repository has no remote. Add one first with \"git remote add origin <url>\".");
+                    remote = all.Contains("origin") ? "origin" : all[0];
+                    if (!InputDialog.Confirm(this, "Push", "\"" + st.Branch + "\" is not tracked on the remote yet. Push it as " + remote + "/" + st.Branch + "?", "Push"))
+                    { StatusText.Text = "Push cancelled."; return; }
+                }
+                string error = null;
+                try { await repo.PushAsync(remote, st.Branch, ct); }
+                catch (GitException ex) { error = ex.Message; }
+                if (error != null)
+                {
+                    if (error.Contains("(fetch first)")) error = "The remote has commits you do not have yet. Pull first, then push again.\n\n" + error;
+                    if (!error.Contains("(non-fast-forward)")) throw new GitException(error);
+                    if (!InputDialog.Confirm(this, "Push rejected", "The remote branch has commits that are not in \"" + st.Branch + "\". Normally you should cancel and pull first.\n\n"
+                        + "If you rewrote history with rebase, amend or reset, you can force push to replace the remote branch. "
+                        + "Git still refuses if that would delete commits you never had in this branch.", "Force push", true)) throw new GitException(error);
+                    await repo.ForcePushAsync(st.Branch, ct);
+                    StatusText.Text = "Force push completed.";
+                    return;
+                }
+                StatusText.Text = "Push completed.";
+            }, true);
+        }
+
+        void Cancel_Click(object sender, RoutedEventArgs e) { cancel.Cancel(); }
+        void ErrorClose_Click(object sender, RoutedEventArgs e) { ErrorBar.Visibility = Visibility.Collapsed; }
+
+        protected override void OnPreviewKeyDown(KeyEventArgs e)
+        {
+            if (!Main.IsEnabled) { }   // the login page is open
+            else if (e.Key == Key.F5 && RefreshBtn.IsEnabled) { Refresh_Click(null, null); e.Handled = true; }
+            else if (e.Key == Key.Escape && DiffPanel.Visibility == Visibility.Visible) { CloseDiff(); e.Handled = true; }
+            base.OnPreviewKeyDown(e);
+        }
+
+        // ---------- Sidebar ----------
+
+        static SideNode NodeOf(object source)
+        {
+            var d = source as FrameworkElement;
+            return d == null ? null : d.DataContext as SideNode;
+        }
+
+        async void Side_Click(object sender, MouseButtonEventArgs e)
+        {
+            SideNode n = NodeOf(e.OriginalSource);
+            if (n == null || InButton(e.OriginalSource)) return;
+            await ActivateAsync(n, false);
+        }
+
+        async void Side_DoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            SideNode n = NodeOf(e.OriginalSource);
+            if (n == null || InButton(e.OriginalSource)) return;
+            await ActivateAsync(n, true);
+        }
+
+        async void Side_KeyDown(object sender, KeyEventArgs e)
+        {
+            var n = Side.SelectedItem as SideNode;
+            if (n != null && e.Key == Key.Enter && !InButton(e.OriginalSource)) await ActivateAsync(n, !n.CanToggle && n.Kind != NodeKind.Repo);
+        }
+
+        async Task ActivateAsync(SideNode n, bool dbl)
+        {
+            if (n.CanToggle)
+            {
+                if (dbl) return;
+                sidebar.Toggle(n);
+                RefreshSide();
+            }
+            else if (n.Kind == NodeKind.Repo)
+            {
+                if (!dbl && !n.IsCurrent) await OpenAsync(n.Path, false);
+            }
+            else if (n.Kind == NodeKind.Stash) { if (!dbl) GoToCommit(n.Stash.Sha); }
+            else if (n.Kind == NodeKind.Worktree)
+            {
+                if (!dbl) GoToCommit(n.Tree.Sha);
+                else if (!n.IsCurrent) await OpenAsync(n.Path, false);
+            }
+            else if (!dbl) GoToCommit(n.Ref.Sha);
+            else await CheckoutAsync(n.Ref);
+        }
+
+        // ---------- Creating and checking out branches ----------
+
+        async Task CheckoutAsync(GitRef r)
+        {
+            if (busy || r.IsHead) return;
+            if (r.Kind == RefKind.Tag) { await CheckoutCommitAsync(r.Sha, "tag " + r.Name); return; }
+            await GitOp("Checking out " + r.Name + "…", null, async ct =>
+                StatusText.Text = "Checked out " + await repo.CheckoutAsync(r, snap.Refs) + ".");
+        }
+
+        async Task CheckoutCommitAsync(string sha, string what)
+        {
+            if (busy || !InputDialog.Confirm(this, "Checkout", "Check out " + what + " directly? You will not be on any branch (detached HEAD). "
+                + "To keep new commits you make there, create a branch.", "Checkout")) return;
+            await GitOp("Checking out " + what + "…", "Checked out " + what + " (detached HEAD).", ct => repo.CheckoutCommitAsync(sha));
+        }
+
+        /// <param name="sha">null for the current commit.</param>
+        async Task CreateBranchAsync(string sha, string from)
+        {
+            if (busy) return;
+            bool unborn = snap.Status.Head == null;
+            var d = new InputDialog(this, "Create branch", "The new branch starts at " + from + ".", "Branch name", null, "Create branch")
+                { Validate = n => GitRepo.BranchNameError(n, snap.Refs) };
+            if (!unborn) d.ShowCheck("Check out the new branch", true);
+            if (d.ShowDialog() != true) return;
+            string name = d.A;
+            bool checkout = unborn || d.Checked;
+            await GitOp("Creating branch…", checkout ? "Created and checked out " + name + "." : "Created branch " + name + ".",
+                ct => repo.CreateBranchAsync(name, sha, checkout));
+        }
+
+        Task CreateBranchAtHeadAsync()
+        {
+            RepoStatus st = snap.Status;
+            return CreateBranchAsync(null, "the current commit" + (st.Branch == null ? "" : " of " + st.Branch));
+        }
+
+        async void Branch_Click(object sender, RoutedEventArgs e) { await CreateBranchAtHeadAsync(); }
+
+        async void Chip_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ClickCount != 2) return;
+            var row = (CommitRow)((FrameworkElement)sender).DataContext;
+            await CheckoutAsync(row.MainLabel.Ref);
+        }
+
+        void GoToCommit(string sha)
+        {
+            CommitRow r = snap.Rows.FirstOrDefault(x => x.Sha == sha);
+            if (r == null) return;
+            CloseDiff();
+            Commits.SelectedItem = r;
+            Commits.ScrollIntoView(r);
+        }
+
+        static bool InButton(object o)
+        {
+            for (var d = o as DependencyObject; d is Visual; d = VisualTreeHelper.GetParent(d))
+                if (d is Button) return true;
+            return false;
+        }
+
+        async void SideAdd_Click(object sender, RoutedEventArgs e)
+        {
+            if (NodeOf(sender).Key == Sidebar.Repos) { if (!busy) AddRepo_Click(null, null); return; }
+            if (NodeOf(sender).Key == Sidebar.Local) { await CreateBranchAtHeadAsync(); return; }
+
+            var d = new InputDialog(this, "New working tree",
+                "Opens a branch in its own folder. If the branch does not exist, it is created from the current commit.",
+                "Branch name", "Folder (leave empty to create it next to the repository)", "Create") { BRequired = false };
+            if (d.ShowDialog() != true) return;
+            string branch = d.A;
+            string parent = Path.GetDirectoryName(repo.Root) ?? repo.Root;
+            string path = d.B != "" ? Path.Combine(parent, d.B) : Path.Combine(parent, repo.Name + "-" + branch.Replace('/', '-'));
+            bool isNew = !snap.Refs.Any(r => r.Kind == RefKind.Local && r.Name == branch);
+            await GitOp("Creating working tree…", "Working tree created: " + path, ct => repo.AddWorktreeAsync(path, branch, isNew));
+        }
+
+        void SideRemove_Click(object sender, RoutedEventArgs e)
+        {
+            store.Repos.Remove(NodeOf(sender).Path);
+            store.Save();
+            RefreshSide();
+        }
+
+        // ---------- Commit selection ----------
+
+        void Commits_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!updating) ShowSelectedCommit();
+        }
+
+        async void ShowSelectedCommit()
+        {
+            var row = Commits.SelectedItem as CommitRow;
+            if (row == null) return;
+            WipPanel.Visibility = Vis(row.IsWip);
+            DetailPanel.Visibility = Vis(!row.IsWip);
+            if (row.IsWip) { detailSha = null; return; }
+            if (row.Sha == detailSha) return;
+
+            detailSha = row.Sha;
+            DetailMessage.Text = row.Subject;
+            DetailAuthor.Text = row.Stash != null ? "Stash by " + row.Author : row.Author + " <" + row.Email + ">";
+            DetailDate.Text = row.Date.ToString("d MMMM yyyy HH:mm");
+            DetailSha.Text = "commit " + row.Sha + (row.Parents.Length == 0 ? "" : "\nparent " + string.Join(", ", row.Parents.Select(p => p.Substring(0, 7))));
+            DetailFilesTitle.Text = "Changed files";
+            DetailFiles.ItemsSource = null;
+            try
+            {
+                Task<string> msg = repo.CommitMessageAsync(row.Sha);
+                Task<List<FileItem>> files = row.Stash != null ? repo.StashFilesAsync(row.Stash) : repo.CommitFilesAsync(row.Sha);
+                await Task.WhenAll(msg, files);
+                if (detailSha != row.Sha) return;   // another commit was selected in the meantime
+                DetailMessage.Text = msg.Result;
+                DetailFiles.ItemsSource = files.Result;
+                DetailFilesTitle.Text = "Changed files (" + files.Result.Count + ")";
+            }
+            catch (GitException ex) { ShowError(ex.Message); }
+        }
+
+        // ---------- Diff ----------
+
+        async void Files_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            var lb = (ListBox)sender;
+            if (updating || lb.SelectedItems.Count != 1) return;
+            updating = true;
+            foreach (ListBox other in new[] { UnstagedList, StagedList, DetailFiles })
+                if (other != lb) other.UnselectAll();
+            updating = false;
+            var f = (FileItem)lb.SelectedItem;
+            await ShowDiffAsync(f, lb == DetailFiles ? f.Sha ?? detailSha : null);
+        }
+
+        async Task ShowDiffAsync(FileItem f, string sha)
+        {
+            bool same = diffFile != null && diffFile.Path == f.Path && diffFile.Staged == f.Staged && diffSha == sha;
+            diffFile = f;
+            diffSha = sha;
+            try
+            {
+                List<DiffLine> lines = await repo.DiffAsync(f, sha);
+                if (diffFile != f) return;
+                DiffTitle.Text = f.Tip + (sha != null ? "   @ " + sha.Substring(0, 7) : f.Staged ? "   (staged)" : "   (unstaged)");
+                diffLines = lines;
+                DiffPanel.Visibility = Visibility.Visible;
+                RenderDiff(!same);
+            }
+            catch (GitException ex) { if (diffFile == f) { CloseDiff(); ShowError(ex.Message); } }
+        }
+
+        void RenderDiff(bool toTop)
+        {
+            bool can = SplitDiff.CanSplit(diffLines);
+            bool split = can && Settings.SplitDiff;
+            SplitBtn.IsEnabled = can;
+            SplitBtn.ToolTip = can ? "Show old and new versions side by side" : "Not available for files with merge conflicts";
+            SplitBtn.Background = (Brush)(split ? FindResource("Sel") : Brushes.Transparent);
+            UnifiedBtn.Background = (Brush)(split ? Brushes.Transparent : FindResource("Sel"));
+            SplitPanel.Visibility = Vis(split);
+            DiffList.Visibility = Vis(!split);
+            if (split)
+            {
+                var s = new SplitDiff(diffLines);
+                LeftTitle.Text = "Before" + (diffFile.OldPath == null ? "" : "   " + diffFile.OldPath);
+                RightTitle.Text = "After" + (diffFile.OldPath == null ? "" : "   " + diffFile.Path);
+                LeftList.Tag = RightList.Tag = s.Width;
+                LeftList.ItemsSource = s.Left;
+                RightList.ItemsSource = s.Right;
+                DiffList.ItemsSource = null;
+            }
+            else
+            {
+                DiffList.ItemsSource = diffLines;
+                LeftList.ItemsSource = RightList.ItemsSource = null;
+            }
+            if (!toTop) return;
+            foreach (ListBox l in new[] { DiffList, LeftList, RightList })
+            {
+                ScrollViewer sv = FindScroll(l);
+                if (sv != null) { sv.ScrollToTop(); sv.ScrollToLeftEnd(); }
+            }
+        }
+
+        void DiffMode_Click(object sender, RoutedEventArgs e)
+        {
+            Settings.SplitDiff = sender == SplitBtn;
+            RenderDiff(true);
+        }
+
+        // Scrolls the other side to the same position.
+        void Split_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (e.VerticalChange == 0 && e.HorizontalChange == 0) return;
+            ScrollViewer other = FindScroll(sender == LeftList ? RightList : LeftList);
+            if (other == null) return;
+            if (other.VerticalOffset != e.VerticalOffset) other.ScrollToVerticalOffset(e.VerticalOffset);
+            if (other.HorizontalOffset != e.HorizontalOffset) other.ScrollToHorizontalOffset(e.HorizontalOffset);
+        }
+
+        // Updates or closes the open working tree diff after the file list is refreshed.
+        void SyncWipDiff()
+        {
+            if (diffFile == null || diffSha != null) return;
+            FileItem f = (diffFile.Staged ? snap.Status.Staged : snap.Status.Unstaged).FirstOrDefault(x => x.Path == diffFile.Path);
+            if (f == null) CloseDiff();
+            else (f.Staged ? StagedList : UnstagedList).SelectedItem = f;   // the selection event reloads the diff
+        }
+
+        void CloseDiff()
+        {
+            diffFile = null;
+            DiffPanel.Visibility = Visibility.Collapsed;
+            diffLines = null;
+            DiffList.ItemsSource = LeftList.ItemsSource = RightList.ItemsSource = null;
+            updating = true;
+            UnstagedList.UnselectAll();
+            StagedList.UnselectAll();
+            DetailFiles.UnselectAll();
+            updating = false;
+        }
+
+        void DiffClose_Click(object sender, RoutedEventArgs e) { CloseDiff(); }
+
+        // ---------- Stage / commit ----------
+
+        async void FileAction_Click(object sender, RoutedEventArgs e)
+        {
+            var f = (FileItem)((FrameworkElement)sender).DataContext;
+            var sel = (f.Staged ? StagedList : UnstagedList).SelectedItems.Cast<FileItem>().ToList();
+            await ToggleStageAsync(sel.Contains(f) ? sel : new List<FileItem> { f });
+        }
+
+        async void Files_DoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            var d = e.OriginalSource as FrameworkElement;
+            var f = d == null ? null : d.DataContext as FileItem;
+            if (f != null && !InButton(d)) await ToggleStageAsync(new List<FileItem> { f });
+        }
+
+        Task ToggleStageAsync(List<FileItem> files)
+        {
+            if (busy || !ConfirmMarkers(files)) return Task.FromResult(0);
+            return files[0].Staged
+                ? GitOp("Unstaging…", Files(files.Count) + " unstaged.", ct => repo.UnstageAsync(files))
+                : GitOp("Staging…", Files(files.Count) + " staged.", ct => repo.StageAsync(files));
+        }
+
+        async void StageAll_Click(object sender, RoutedEventArgs e)
+        {
+            if (!ConfirmMarkers(snap.Status.Unstaged)) return;
+            await GitOp("Staging…", "All changes staged.", ct => repo.StageAllAsync());
+        }
+
+        async void UnstageAll_Click(object sender, RoutedEventArgs e)
+        {
+            var all = snap.Status.Staged.ToList();
+            await GitOp("Unstaging…", "All files unstaged.", ct => repo.UnstageAsync(all));
+        }
+
+        void Summary_TextChanged(object sender, TextChangedEventArgs e) { UpdateButtons(); }
+
+        void CommitBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.Control) return;
+            e.Handled = true;
+            if (CommitBtn.IsEnabled) Commit_Click(null, null);
+        }
+
+        async void Commit_Click(object sender, RoutedEventArgs e)
+        {
+            string msg = Summary.Text.Trim();
+            if (Description.Text.Trim() != "") msg += "\n\n" + Description.Text.Trim().Replace("\r\n", "\n");
+            await GitOp("Committing…", null, async ct =>
+            {
+                bool amend = Amend.IsChecked == true;
+                if (amend) await repo.AmendAsync(msg); else await repo.CommitAsync(msg);
+                Summary.Text = Description.Text = "";
+                filledMessage = null;
+                Amend.IsChecked = false;
+                StatusText.Text = amend ? "Commit amended." : "Commit created.";
+            });
+        }
+
+    }
+}
