@@ -230,26 +230,39 @@ namespace Twigline
         public string ActionText { get { return Staged ? "Unstage" : "Stage"; } }
     }
 
-    public class DiffLine : INotifyPropertyChanged
+    /// <summary>A line of a file as it is drawn by DiffText.</summary>
+    public class CodeLine
+    {
+        public string Text { get; set; }
+        public List<Mark> Marks;     // the words that changed; null: the whole line
+        public List<Token> Tokens;   // the colored parts; null: none
+        public virtual int Prefix { get { return 0; } }   // characters before the code
+        public virtual Brush MarkBack { get { return null; } }
+    }
+
+    public class DiffLine : CodeLine, INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler PropertyChanged;
 
         static readonly Brush AddB = Palette.Brush("#223D2C"), DelB = Palette.Brush("#472529"), HunkB = Palette.Brush("#25303F"), FillB = Palette.Brush("#15171D");
         static readonly Brush TextF = Palette.Brush("#D5D8DF"), HunkF = Palette.Brush("#7FA6D8"), MetaF = Palette.Brush("#8A90A0");
-        static readonly Brush AddPickedB = Palette.Brush("#35784E"), DelPickedB = Palette.Brush("#8A3C44");
+        static readonly Brush AddPickedB = Palette.Brush("#29503A"), DelPickedB = Palette.Brush("#5C2F35");
+        static readonly Brush NoF = Palette.Brush("#B38A90A0"), PickedB = Palette.Brush("#1C6E8C");
+        // Half transparent, so that they also work on a selected line
+        static readonly Brush AddMarkB = Palette.Brush("#6048D080"), DelMarkB = Palette.Brush("#70FF6B78");
 
         public string OldNo { get; set; }
         public string NewNo { get; set; }
-        public string Text { get; set; }
         public char Kind;          // '+', '-', ' ', '@', 'm' (info), 'x' (filler in the split view)
         public string Raw;         // the line as git printed it, one character per byte
-        public List<Mark> Marks;   // the words that changed; null: the whole line
         public DiffLine Source;    // in the split view: the line of the diff this one was made from
         public string HunkText { get; set; }       // label of the hunk button; null: no buttons
         public Visibility HunkVis { get { return HunkText == null ? Visibility.Collapsed : Visibility.Visible; } }
         public Visibility DiscardVis { get; set; }
 
         public bool IsChange { get { return Kind == '+' || Kind == '-'; } }
+        public override int Prefix { get { return Source == null && (IsChange || Kind == ' ') ? 1 : 0; } }   // the split view has no +/-
+        public override Brush MarkBack { get { return Kind == '+' ? AddMarkB : DelMarkB; } }
 
         bool current;
         /// <summary>Part of the change that was jumped to.</summary>
@@ -276,10 +289,14 @@ namespace Twigline
                 if (picked == value) return;
                 picked = value;
                 var h = PropertyChanged;
-                if (h != null) h(this, new PropertyChangedEventArgs("Back"));
+                if (h == null) return;
+                foreach (string p in new[] { "Back", "NoBack", "NoFore" }) h(this, new PropertyChangedEventArgs(p));
             }
         }
 
+        /// <summary>The line numbers show the selection, so that the code itself stays easy to read.</summary>
+        public Brush NoBack { get { return picked ? PickedB : Brushes.Transparent; } }
+        public Brush NoFore { get { return picked ? Brushes.White : NoF; } }
         public Brush Back { get { return Kind == '+' ? picked ? AddPickedB : AddB : Kind == '-' ? picked ? DelPickedB : DelB : Kind == '@' ? HunkB : Kind == 'x' ? FillB : Brushes.Transparent; } }
         public Brush Fore { get { return Kind == '@' ? HunkF : Kind == 'm' ? MetaF : TextF; } }
     }

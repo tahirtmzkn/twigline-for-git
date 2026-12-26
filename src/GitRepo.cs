@@ -279,6 +279,22 @@ namespace Twigline
             return whole && d.Truncated ? await DiffAsync(f, sha, false, ignoreSpace, plain) : d;
         }
 
+        /// <summary>Colors the code of a diff. Must run before the lines are shown.</summary>
+        public async Task ColorAsync(FileDiff d, FileItem f, string sha)
+        {
+            Syntax s = Syntax.Of(f.Path);
+            if (s == null || !SplitDiff.CanSplit(d.Lines)) return;
+            FileDiff whole = null;
+            // A hunk further down can start inside a comment that was opened above it. Only the whole file can tell.
+            List<int> starts = d.Lines.Zip(d.Lines.Skip(1), (a, b) => a.Kind == '@' ? int.Parse(b.NewNo ?? b.OldNo ?? "0") : 0).ToList();
+            if (s.SpansLines && !d.Whole && starts.Any(n => n > 1) && starts.Max() < MaxDiffLines)
+            {
+                try { whole = await DiffAsync(f, sha, true, d.IgnoresSpace); }
+                catch (GitException) { }   // the file was deleted in the meantime
+            }
+            await Task.Run(() => s.Color(d.Lines, whole != null && whole.Whole ? whole.Lines : null));
+        }
+
         static FileDiff ParseDiff(string raw, bool whole, bool ignoreSpace)
         {
             var d = new FileDiff { Whole = whole, IgnoresSpace = ignoreSpace };

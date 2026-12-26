@@ -113,30 +113,40 @@ namespace Twigline
         }
     }
 
-    /// <summary>Shows a diff line in a TextBlock, with a stronger background for the changed words.</summary>
+    /// <summary>Shows a line in a TextBlock, with colored code and a stronger background for the changed words.</summary>
     public static class DiffText
     {
-        // Half transparent, so that they also work on a selected line
-        static readonly Brush AddB = Palette.Brush("#6048D080"), DelB = Palette.Brush("#70FF6B78");
-
-        public static readonly DependencyProperty LineProperty = DependencyProperty.RegisterAttached("Line", typeof(DiffLine), typeof(DiffText), new PropertyMetadata(null, Changed));
-        public static DiffLine GetLine(DependencyObject o) { return (DiffLine)o.GetValue(LineProperty); }
-        public static void SetLine(DependencyObject o, DiffLine value) { o.SetValue(LineProperty, value); }
+        public static readonly DependencyProperty LineProperty = DependencyProperty.RegisterAttached("Line", typeof(CodeLine), typeof(DiffText), new PropertyMetadata(null, Changed));
+        public static CodeLine GetLine(DependencyObject o) { return (CodeLine)o.GetValue(LineProperty); }
+        public static void SetLine(DependencyObject o, CodeLine value) { o.SetValue(LineProperty, value); }
 
         static void Changed(DependencyObject o, DependencyPropertyChangedEventArgs e)
         {
             var box = (TextBlock)o;
-            var l = e.NewValue as DiffLine;
+            var l = e.NewValue as CodeLine;
             if (e.OldValue != null) box.Inlines.Clear();   // the row is used again for another line
-            if (l == null || l.Marks == null || l.Marks.Count == 0) { box.Text = l == null ? "" : l.Text; return; }
-            int prefix = l.Source == null ? 1 : 0, pos = 0;   // the split view has no +/- at the start
-            foreach (Mark m in l.Marks)
+            int marks = l == null || l.Marks == null ? 0 : l.Marks.Count, tokens = l == null || l.Tokens == null ? 0 : l.Tokens.Count;
+            if (marks + tokens == 0) { box.Text = l == null ? "" : l.Text; return; }
+            for (int pos = 0, m = 0, t = 0; pos < l.Text.Length; )
             {
-                box.Inlines.Add(new Run(l.Text.Substring(pos, m.Start + prefix - pos)));
-                pos = m.Start + prefix + m.Length;
-                box.Inlines.Add(new Run(l.Text.Substring(m.Start + prefix, m.Length)) { Background = l.Kind == '+' ? AddB : DelB });
+                while (m < marks && l.Marks[m].Start + l.Marks[m].Length + l.Prefix <= pos) m++;
+                while (t < tokens && l.Tokens[t].Start + l.Tokens[t].Length + l.Prefix <= pos) t++;
+                int end = l.Text.Length;
+                bool mark = m < marks && Reaches(l.Marks[m].Start + l.Prefix, l.Marks[m].Length, pos, ref end);
+                bool token = !mark && t < tokens && Reaches(l.Tokens[t].Start + l.Prefix, l.Tokens[t].Length, pos, ref end);
+                var run = new Run(l.Text.Substring(pos, end - pos));
+                if (mark) run.Background = l.MarkBack;   // changed words keep the plain color, which is the easiest to read there
+                if (token) run.Foreground = Syntax.BrushOf(l.Tokens[t].Ink);
+                box.Inlines.Add(run);
+                pos = end;
             }
-            box.Inlines.Add(new Run(l.Text.Substring(pos)));
+        }
+
+        // Whether a part covers the position; moves the end to where the part begins or ends.
+        static bool Reaches(int start, int length, int pos, ref int end)
+        {
+            end = Math.Min(end, start > pos ? start : start + length);
+            return start <= pos;
         }
     }
 }

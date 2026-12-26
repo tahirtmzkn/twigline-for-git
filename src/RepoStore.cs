@@ -86,6 +86,13 @@ namespace Twigline
             set { Set("filetree", value ? "on" : "off"); }
         }
 
+        /// <summary>How the two versions of an image are shown.</summary>
+        public static ImageMode ImageMode
+        {
+            get { ImageMode m; return Enum.TryParse(Get("imagediff"), true, out m) && Enum.IsDefined(typeof(ImageMode), m) ? m : ImageMode.SideBySide; }
+            set { Set("imagediff", value.ToString().ToLowerInvariant()); }
+        }
+
         public static bool AutoFetch
         {
             get { return Get("autofetch") != "off"; }

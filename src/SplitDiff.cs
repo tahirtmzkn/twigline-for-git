@@ -44,7 +44,7 @@ namespace Twigline
             }
             Flush();
             int chars = Left.Concat(Right).Select(l => Columns(l.Text)).DefaultIfEmpty(0).Max();
-            Width = 46 + 24 + chars * 7.2;   // line number + padding + Consolas at size 13
+            Width = 54 + 20 + chars * 7.2;   // line number + padding + Consolas at size 13
         }
 
         // Pairs removed lines with added lines; the shorter side is padded with empty rows.
@@ -62,7 +62,7 @@ namespace Twigline
         static DiffLine Side(DiffLine l, string no)
         {
             bool prefixed = l.Kind == '+' || l.Kind == '-' || l.Kind == ' ';
-            return new DiffLine { Source = l, Kind = l.Kind, OldNo = no, Marks = l.Marks, Text = prefixed && l.Text.Length > 0 ? l.Text.Substring(1) : l.Text };
+            return new DiffLine { Source = l, Kind = l.Kind, OldNo = no, Marks = l.Marks, Tokens = l.Tokens, Text = prefixed && l.Text.Length > 0 ? l.Text.Substring(1) : l.Text };
         }
 
         static int Columns(string s)

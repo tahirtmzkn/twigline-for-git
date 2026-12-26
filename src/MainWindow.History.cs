@@ -61,7 +61,9 @@ namespace Twigline
         {
             HistoryPanel.Visibility = Vis(historyOn);
             BlameList.Visibility = Vis(blameOn);
-            DiffBody.Visibility = ModeBar.Visibility = Vis(!blameOn);
+            ModeBar.Visibility = Vis(!blameOn);
+            DiffBody.Visibility = LineModes.Visibility = ChangeBar.Visibility = Vis(!blameOn && images == null);
+            ImageBody.Visibility = ImageModes.Visibility = ImageText.Visibility = Vis(!blameOn && images != null);
             HistoryBtn.Background = (Brush)(historyOn ? FindResource("Sel") : Brushes.Transparent);
             BlameBtn.Background = (Brush)(blameOn ? FindResource("Sel") : Brushes.Transparent);
             bool can = diffFile != null && HasHistory(diffFile, diffSha);
@@ -173,6 +175,7 @@ namespace Twigline
             Stop(ref blameCancel);
             CancellationTokenSource c = blameCancel = new CancellationTokenSource();
             diff = null;
+            images = null;
             DiffList.ItemsSource = LeftList.ItemsSource = RightList.ItemsSource = null;
             ClearPicks();
             if (!same) { blame = null; BlameList.ItemsSource = null; }

@@ -53,6 +53,10 @@
     <Compile Include="src\GitRepo.Compare.cs" />
     <Compile Include="src\MainWindow.Diff.cs" />
     <Compile Include="src\WordDiff.cs" />
+    <Compile Include="src\Syntax.cs" />
+    <Compile Include="src\ImageDiff.cs" />
+    <Compile Include="src\GitRepo.Images.cs" />
+    <Compile Include="src\MainWindow.Images.cs" />
     <Compile Include="src\MainWindow.Solo.cs" />
     <Compile Include="src\MainWindow.Labels.cs" />
     <Compile Include="src\MainWindow.Messages.cs" />

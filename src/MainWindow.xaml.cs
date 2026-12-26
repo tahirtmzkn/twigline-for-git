@@ -586,10 +586,14 @@ namespace Twigline
             }
             try
             {
+                if (ImageVersion.IsImage(f.Path) && await ShowImagesAsync(f, sha, same, run)) return;
                 FileDiff d = await repo.DiffAsync(f, sha, Settings.WholeFile, ignoreSpace);
                 if (diffFile != f || run != diffRun || blameOn || (same && diff != null && diff.SameAs(d))) return;   // keep the selected lines if nothing changed
-                DiffTitle.Text = f.Tip + (f.Range != null ? "   " + f.Range.Text : sha != null ? "   @ " + sha.Substring(0, 7) : f.Staged ? "   (staged)" : "   (unstaged)");
+                await repo.ColorAsync(d, f, sha);
+                if (diffFile != f || run != diffRun || blameOn) return;
+                ShowDiffTitle(f, sha);
                 diff = d;
+                images = null;
                 DiffPanel.Visibility = Visibility.Visible;
                 UpdateFileView();
                 RenderDiff(!same);
@@ -600,6 +604,11 @@ namespace Twigline
                 CloseDiff();
                 if (sha != null || !busy) ShowError(ex.Message);   // a running operation can delete the file in the meantime
             }
+        }
+
+        void ShowDiffTitle(FileItem f, string sha)
+        {
+            DiffTitle.Text = f.Tip + (f.Range != null ? "   " + f.Range.Text : sha != null ? "   @ " + sha.Substring(0, 7) : f.Staged ? "   (staged)" : "   (unstaged)");
         }
 
         void RenderDiff(bool toTop)
@@ -671,6 +680,8 @@ namespace Twigline
             diffFile = null;
             DiffPanel.Visibility = Visibility.Collapsed;
             diff = null;
+            images = null;
+            ImageView.Show(null, ImageMode.SideBySide);
             ResetFileView();
             DiffList.ItemsSource = LeftList.ItemsSource = RightList.ItemsSource = null;
             updating = true;

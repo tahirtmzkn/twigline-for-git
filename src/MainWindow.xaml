@@ -81,9 +81,11 @@
           <DataTemplate>
             <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19" MinWidth="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}">
               <Border Width="3" Background="{Binding Strip}"/>
-              <TextBlock Text="{Binding OldNo}" Width="43" TextAlignment="Right" Foreground="{StaticResource Dim}" Opacity="0.7"/>
+              <Border Width="51" Background="{Binding NoBack}">
+                <TextBlock Text="{Binding OldNo}" Width="43" HorizontalAlignment="Left" TextAlignment="Right" Foreground="{Binding NoFore}"/>
+              </Border>
               <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HunkTpl}" Visibility="{Binding HunkVis}" Focusable="False"/>
-              <TextBlock g:DiffText.Line="{Binding}" Margin="12,0" Foreground="{Binding Fore}"/>
+              <TextBlock g:DiffText.Line="{Binding}" Margin="8,0,12,0" Foreground="{Binding Fore}"/>
             </StackPanel>
           </DataTemplate>
         </Setter.Value>
@@ -356,20 +358,28 @@
         </Border>
         <Border x:Name="ModeBar" DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,1">
           <DockPanel Height="28">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,3,8,3">
+            <StackPanel x:Name="ImageModes" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,3,8,3" Visibility="Collapsed">
+              <Button Content="Side by side" Tag="{x:Static g:ImageMode.SideBySide}" FontSize="11" Padding="8,0" Click="ImageMode_Click" ToolTip="Show both images next to each other"/>
+              <Button Content="Swipe" Tag="{x:Static g:ImageMode.Swipe}" FontSize="11" Padding="8,0" Click="ImageMode_Click" ToolTip="Put one image over the other and drag the line between them"/>
+              <Button Content="Fade" Tag="{x:Static g:ImageMode.Fade}" FontSize="11" Padding="8,0" Click="ImageMode_Click" ToolTip="Put one image over the other and blend them"/>
+            </StackPanel>
+            <StackPanel x:Name="LineModes" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,3,8,3">
               <Button x:Name="WholeBtn" Content="Whole file" FontSize="11" Padding="8,0" Click="Whole_Click" ToolTip="Show the file from the first to the last line instead of only the changes"/>
               <Button x:Name="SpaceBtn" Content="Ignore spaces" FontSize="11" Padding="8,0" Click="Space_Click" ToolTip="Hide changes in spaces and tabs. Lines cannot be staged while this is on."/>
               <Border Width="1" Background="{StaticResource Line}" Margin="6,3"/>
               <Button x:Name="UnifiedBtn" Content="Unified" FontSize="11" Padding="8,0" Click="DiffMode_Click" ToolTip="Show old and new lines in one column"/>
               <Button x:Name="SplitBtn" Content="Split" FontSize="11" Padding="8,0" Click="DiffMode_Click" ToolTipService.ShowOnDisabled="True"/>
             </StackPanel>
-            <Button x:Name="PrevChangeBtn" Click="PrevChange_Click" Margin="6,3,0,3" Padding="6,0" ToolTip="Previous change (Shift+F7)" AutomationProperties.Name="Previous change">
-              <TextBlock Style="{StaticResource Icon}" Text="&#xE70E;" FontSize="10"/>
-            </Button>
-            <Button x:Name="NextChangeBtn" Click="NextChange_Click" Margin="0,3" Padding="6,0" ToolTip="Next change (F7)" AutomationProperties.Name="Next change">
-              <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="10"/>
-            </Button>
-            <TextBlock x:Name="ChangeText" Margin="6,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <StackPanel x:Name="ChangeBar" DockPanel.Dock="Left" Orientation="Horizontal">
+              <Button x:Name="PrevChangeBtn" Click="PrevChange_Click" Margin="6,3,0,3" Padding="6,0" ToolTip="Previous change (Shift+F7)" AutomationProperties.Name="Previous change">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE70E;" FontSize="10"/>
+              </Button>
+              <Button x:Name="NextChangeBtn" Click="NextChange_Click" Margin="0,3" Padding="6,0" ToolTip="Next change (F7)" AutomationProperties.Name="Next change">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="10"/>
+              </Button>
+              <TextBlock x:Name="ChangeText" Margin="6,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+            </StackPanel>
+            <TextBlock x:Name="ImageText" Margin="12,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
           </DockPanel>
         </Border>
         <Grid>
@@ -387,11 +397,18 @@
                   </DockPanel>
                 </Border>
                 <TextBlock Text="{Binding No}" Width="46" TextAlignment="Right" Foreground="{StaticResource Dim}" Opacity="0.7"/>
-                <TextBlock Text="{Binding Text}" Margin="12,0"/>
+                <TextBlock g:DiffText.Line="{Binding}" Margin="12,0"/>
               </StackPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+        <Grid x:Name="ImageBody" Visibility="Collapsed">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="22"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <TextBlock x:Name="ImageLeftTitle" Margin="12,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="ImageRightTitle" Grid.Column="1" Margin="12,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <g:ImageCompare x:Name="ImageView" Grid.Row="1" Grid.ColumnSpan="2"/>
+        </Grid>
         <Grid x:Name="DiffBody">
         <ListBox x:Name="DiffList" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                  PreviewMouseLeftButtonDown="Diff_MouseDown" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
@@ -400,10 +417,14 @@
             <DataTemplate>
               <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19">
                 <Border Width="3" Background="{Binding Strip}"/>
-                <TextBlock Text="{Binding OldNo}" Width="43" TextAlignment="Right" Foreground="{StaticResource Dim}" Opacity="0.7"/>
-                <TextBlock Text="{Binding NewNo}" Width="46" TextAlignment="Right" Foreground="{StaticResource Dim}" Opacity="0.7"/>
+                <Border Width="97" Background="{Binding NoBack}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding OldNo}" Width="43" TextAlignment="Right" Foreground="{Binding NoFore}"/>
+                    <TextBlock Text="{Binding NewNo}" Width="46" TextAlignment="Right" Foreground="{Binding NoFore}"/>
+                  </StackPanel>
+                </Border>
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HunkTpl}" Visibility="{Binding HunkVis}" Focusable="False"/>
-                <TextBlock g:DiffText.Line="{Binding}" Margin="12,0" Foreground="{Binding Fore}"/>
+                <TextBlock g:DiffText.Line="{Binding}" Margin="8,0,12,0" Foreground="{Binding Fore}"/>
               </StackPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>

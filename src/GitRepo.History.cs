@@ -26,12 +26,11 @@ namespace Twigline
         public bool IsLocal { get { return Sha.Trim('0') == ""; } }   // changes that are not committed yet
     }
 
-    public class BlameLine
+    public class BlameLine : CodeLine
     {
         public BlameCommit Commit;
         public bool First;                     // starts a block of lines from the same commit
         public string No { get; set; }
-        public string Text { get; set; }
         public string Author { get { return !First ? "" : Commit.IsLocal ? "Not committed yet" : Commit.Author; } }
         public string DateText { get { return !First || Commit.IsLocal ? "" : Commit.Date.ToString("d MMM yyyy"); } }
         public Brush Color { get { return Commit.Color; } }
@@ -79,7 +78,13 @@ namespace Twigline
             GitResult r = await GitRunner.RunBytesAsync(Root, ct, a);
             string raw = Need(r);
             if (raw.IndexOf('\0') >= 0) throw new GitException("Blame is not available for binary files.");
-            return await Task.Run(() => ParseBlame(raw));
+            return await Task.Run(() =>
+            {
+                List<BlameLine> lines = ParseBlame(raw);
+                Syntax s = Syntax.Of(path);
+                if (s != null) s.Color(lines);
+                return lines;
+            });
         }
 
         static List<BlameLine> ParseBlame(string raw)
