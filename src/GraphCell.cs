@@ -69,7 +69,7 @@ namespace Twigline
 
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, h));   // the mouse is also noticed next to a thin line
             if (faded) dc.PushOpacity(FadedLine);
-            if (row.Refs.Count > 0) dc.DrawLine(Link[row.Column % n], new Point(0, mid), new Point(cx, mid));
+            if (row.MainLabel != null) dc.DrawLine(Link[row.MainLabel.Color], new Point(0, mid), new Point(cx, mid));
             if (faded) dc.Pop();
 
             if (on != null)

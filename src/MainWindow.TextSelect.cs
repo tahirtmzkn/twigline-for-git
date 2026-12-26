@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -139,6 +140,15 @@ namespace Twigline
             if (textColumn == null) return "";
             var parts = textColumn.Where(l => l.Selected != null).Select(l => l.Text.Substring(l.Selected.Value.Start, Math.Min(l.Text.Length - l.Selected.Value.Start, l.Selected.Value.Length)));
             return string.Join("\r\n", parts);
+        }
+
+        /// <summary>A click next to the lines ends the selection. Buttons still act on it, and scrolling keeps it.</summary>
+        void Main_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (diff == null || Context<DiffLine>(e.OriginalSource) != null) return;
+            for (var d = e.OriginalSource as DependencyObject; d is Visual; d = VisualTreeHelper.GetParent(d))
+                if (d is ButtonBase || d is ScrollBar || d is Thumb || d is TextBoxBase) return;
+            if (textColumn != null || PickBar.Visibility == Visibility.Visible) ClearPicks();
         }
 
         void BeginTextDrag()

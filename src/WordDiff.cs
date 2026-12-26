@@ -125,7 +125,21 @@ namespace Twigline
         public static Mark? GetSelection(DependencyObject o) { return (Mark?)o.GetValue(SelectionProperty); }
         public static void SetSelection(DependencyObject o, Mark? value) { o.SetValue(SelectionProperty, value); }
 
-        static readonly Brush SelectedB = Palette.Brush("#2C5A86");
+        static readonly SolidColorBrush SelectedB = Palette.Brush("#484C9BE8");
+        static readonly Dictionary<Brush, Brush> selectedMarks = new Dictionary<Brush, Brush>();
+
+        /// <summary>The selection over the background of a changed word.</summary>
+        static Brush OverMark(Brush mark)
+        {
+            Brush b;
+            if (selectedMarks.TryGetValue(mark, out b)) return b;
+            Color low = ((SolidColorBrush)mark).Color, top = SelectedB.Color;
+            double t = top.A / 255.0, u = low.A / 255.0 * (1 - t), a = t + u;
+            Func<byte, byte, byte> mix = (x, y) => (byte)Math.Round((x * t + y * u) / a);
+            b = new SolidColorBrush(Color.FromArgb((byte)Math.Round(a * 255), mix(top.R, low.R), mix(top.G, low.G), mix(top.B, low.B)));
+            b.Freeze();
+            return selectedMarks[mark] = b;
+        }
 
         static void Changed(DependencyObject o, DependencyPropertyChangedEventArgs e)
         {
@@ -145,7 +159,7 @@ namespace Twigline
                 bool token = !mark && t < tokens && Reaches(l.Tokens[t].Start + l.Prefix, l.Tokens[t].Length, pos, ref end);
                 bool chosen = sel.Start + sel.Length > pos && Reaches(sel.Start, sel.Length, pos, ref end);
                 var run = new Run(l.Text.Substring(pos, end - pos));
-                if (chosen) run.Background = SelectedB;
+                if (chosen) run.Background = mark ? OverMark(l.MarkBack) : SelectedB;
                 else if (mark) run.Background = l.MarkBack;
                 if (token) run.Foreground = Syntax.BrushOf(l.Tokens[t].Ink);
                 box.Inlines.Add(run);

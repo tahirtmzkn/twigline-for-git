@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,15 +8,57 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Twigline
 {
     /// <summary>An open repository.</summary>
-    public class RepoTab
+    public class RepoTab : INotifyPropertyChanged
     {
+        public event PropertyChangedEventHandler PropertyChanged;
+
         public string Path { get; set; }
         public string Text { get; set; }
         public bool IsCurrent { get; set; }
+
+        double shift;
+        /// <summary>How far the tab is from its place while a tab is dragged.</summary>
+        public double Shift
+        {
+            get { return shift; }
+            set
+            {
+                if (shift == value) return;
+                shift = value;
+                var h = PropertyChanged;
+                if (h != null) h(this, new PropertyChangedEventArgs("Shift"));
+            }
+        }
+    }
+
+    /// <summary>A tab that is moved with the mouse.</summary>
+    class TabDrag
+    {
+        public List<RepoTab> Tabs;
+        public double[] Left, Width;
+        public int From, To;
+        public double Start;
+        public bool Moving;
+
+        /// <summary>Puts the tab under the mouse and makes room for it between the other ones.</summary>
+        public void MoveTo(double x)
+        {
+            double w = Width[From], left = Math.Max(0, Math.Min(Left[From] + x - Start, Left.Last() + Width.Last() - w));
+            To = From;
+            for (int i = 0; i < Tabs.Count; i++)
+            {
+                double middle = Left[i] + Width[i] / 2;
+                bool before = i < From && left < middle, after = i > From && left + w > middle;
+                if (before) To--;
+                if (after) To++;
+                Tabs[i].Shift = i == From ? left - Left[From] : before ? w : after ? -w : 0;
+            }
+        }
     }
 
     /// <summary>Lays out tabs from left to right. They get narrower when there is not enough room.</summary>
@@ -48,6 +91,7 @@ namespace Twigline
     public partial class MainWindow
     {
         List<string> tabs;
+        TabDrag tabDrag;
 
         static bool SamePath(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
 
@@ -66,6 +110,7 @@ namespace Twigline
 
         void ShowTabs()
         {
+            EndTabDrag();
             Func<string, string> name = p => Path.GetFileName(p.TrimEnd('\\'));
             Tabs.ItemsSource = tabs.Select(p => new RepoTab
             {
@@ -92,6 +137,78 @@ namespace Twigline
         async void Tab_MouseUp(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton == MouseButton.Middle) await CloseTabAsync(Context<RepoTab>(sender).Path);
+        }
+
+        void Tabs_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            var tab = Context<RepoTab>(e.OriginalSource);
+            if (tab != null && !busy && !OnClose(e.OriginalSource)) StartTabDrag(tab, e.GetPosition(Tabs).X);
+        }
+
+        static bool OnClose(object source)
+        {
+            var d = source as DependencyObject;
+            while (d is Visual && !(d is Button)) d = VisualTreeHelper.GetParent(d);
+            return d is Button && ((Button)d).Name != "TabBtn";
+        }
+
+        void StartTabDrag(RepoTab tab, double x)
+        {
+            var all = (List<RepoTab>)Tabs.ItemsSource;
+            List<FrameworkElement> boxes = all.Select(t => (FrameworkElement)Tabs.ItemContainerGenerator.ContainerFromItem(t)).ToList();
+            int i = all.IndexOf(tab);
+            tabDrag = new TabDrag
+            {
+                Tabs = all, From = i, To = i, Start = x,
+                Left = boxes.Select(b => b.TranslatePoint(new Point(), Tabs).X).ToArray(), Width = boxes.Select(b => b.ActualWidth).ToArray()
+            };
+        }
+
+        void Tabs_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (tabDrag == null) return;
+            if (e.LeftButton != MouseButtonState.Pressed) { EndTabDrag(); return; }
+            double x = e.GetPosition(Tabs).X;
+            if (!tabDrag.Moving && Math.Abs(x - tabDrag.Start) < SystemParameters.MinimumHorizontalDragDistance * 1.5) return;
+            if (!tabDrag.Moving) Tabs.CaptureMouse();
+            DragTab(x);
+        }
+
+        void DragTab(double x)
+        {
+            tabDrag.Moving = true;
+            Panel.SetZIndex((UIElement)Tabs.ItemContainerGenerator.ContainerFromIndex(tabDrag.From), 1);
+            tabDrag.MoveTo(x);
+        }
+
+        void Tabs_MouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (tabDrag != null && tabDrag.Moving) e.Handled = true;
+            DropTab();
+        }
+
+        void DropTab()
+        {
+            TabDrag d = tabDrag;
+            EndTabDrag();
+            if (d == null || d.To == d.From) return;
+            string path = tabs[d.From];
+            tabs.RemoveAt(d.From);
+            tabs.Insert(d.To, path);
+            SaveTabs();
+        }
+
+        void Tabs_LostCapture(object sender, MouseEventArgs e) { if (e.OriginalSource == Tabs) EndTabDrag(); }
+
+        void EndTabDrag()
+        {
+            TabDrag d = tabDrag;
+            tabDrag = null;
+            if (d == null || !d.Moving) return;
+            foreach (RepoTab t in d.Tabs) t.Shift = 0;
+            var box = (UIElement)Tabs.ItemContainerGenerator.ContainerFromIndex(d.From);
+            if (box != null) Panel.SetZIndex(box, 0);
+            Tabs.ReleaseMouseCapture();
         }
 
         /// <summary>A closed repository can be opened again with the + next to the tabs.</summary>

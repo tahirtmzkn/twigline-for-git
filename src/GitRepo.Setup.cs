@@ -11,6 +11,14 @@ namespace Twigline
     // Getting a new repository: clone and init
     public partial class GitRepo
     {
+        /// <summary>Returns owner/name if a remote repository is on GitHub, else null. The remote named origin comes first.</summary>
+        public async Task<string> GitHubSlugAsync()
+        {
+            GitResult r = await GitRunner.RunAsync(Root, "config", "--get-regexp", @"^remote\..*\.url$");
+            return r.Out.Split('\n').OrderByDescending(l => l.StartsWith("remote.origin.url ")).Select(l => l.Substring(l.IndexOf(' ') + 1))
+                .Select(Avatars.SlugOf).FirstOrDefault(s => s != null);
+        }
+
         /// <summary>Adds the https:// that is easily left out of a web address.</summary>
         public static string CloneUrl(string text)
         {

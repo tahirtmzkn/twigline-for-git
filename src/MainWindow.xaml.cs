@@ -174,6 +174,7 @@ namespace Twigline
                 if (first || old.LaneCount != s.LaneCount)
                     GraphCol.Width = new GridLength(Math.Min(GraphCell.Pad * 2 + Math.Max(1, s.LaneCount - 1) * GraphCell.LaneW, 300));
                 RefreshSide();
+                Task pictures = ShowAvatarsAsync();
                 ShowSolo();
                 if (compare == null) ShowSelectedCommit();
                 RefreshSearch();
@@ -261,7 +262,7 @@ namespace Twigline
             bool ready = repo != null && snap != null && !busy;
             PullBtn.IsEnabled = PushBtn.IsEnabled = BranchBtn.IsEnabled = RefreshBtn.IsEnabled = ready;
             SearchBtn.IsEnabled = repo != null && snap != null;
-            AddRepoBtn.IsEnabled = ProfileBtn.IsEnabled = !busy;   // the profile must not change during an operation
+            TabAddBtn.IsEnabled = ProfileBtn.IsEnabled = !busy;   // the profile must not change during an operation
             RepoStatus st = snap == null ? null : snap.Status;
             bool dirty = ready && st.Staged.Count + st.Unstaged.Count > 0;
             PullMenuBtn.IsEnabled = ready;

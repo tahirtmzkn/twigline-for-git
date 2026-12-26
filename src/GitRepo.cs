@@ -137,6 +137,7 @@ namespace Twigline
             InsertStashes(rows, s.Stashes);
             s.LaneCount = GraphLayout.Compute(rows);
             foreach (CommitRow r in rows) r.BuildLabels();
+            LabelColors.Assign(rows);
             s.Rows = rows;
         }
 

@@ -88,6 +88,7 @@ namespace Twigline
                 BeginTextDrag();
                 return;
             }
+            if (!CanPick) ClearPicks();
             if (!CanPick || busy) return;
             PickRow(row, ctrl, shift);
             if (!ctrl && !shift) dragRow = row;

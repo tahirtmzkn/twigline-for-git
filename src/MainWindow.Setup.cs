@@ -14,12 +14,6 @@ namespace Twigline
     {
         // ---------- Open / clone / create ----------
 
-        void AddRepo_Click(object sender, RoutedEventArgs e)
-        {
-            var m = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = PlacementMode.Bottom };
-            AddRepoItems(m);
-            m.IsOpen = true;
-        }
 
         void AddRepoItems(ContextMenu m)
         {
@@ -97,7 +91,7 @@ namespace Twigline
         {
             const double message = 260;
             var cols = new[] { ShaCol, AuthorCol, DateCol };
-            var widths = new double[] { 64, 112, 92 };
+            var widths = new double[] { 64, 112 + HAvatar.Width, 92 };
             double room = Header.ActualWidth - HRef.ActualWidth - HGraph.ActualWidth;
             for (int i = 0; i < cols.Length; i++)
                 cols[i].Width = new GridLength(room - widths.Skip(i).Sum() >= message ? widths[i] : 0);

@@ -76,6 +76,7 @@
       <Setter Property="FontFamily" Value="Consolas"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="Focusable" Value="False"/>
+      <Setter Property="ItemContainerStyle" Value="{StaticResource CodeRow}"/>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Visible"/>
       <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Visible"/>
       <Setter Property="ItemTemplate">
@@ -96,23 +97,24 @@
   </Window.Resources>
 
   <Grid>
-  <DockPanel x:Name="Main">
-    <Border DockPanel.Dock="Top" Height="32" Background="{StaticResource Bg}">
+  <DockPanel x:Name="Main" PreviewMouseLeftButtonDown="Main_MouseDown">
+    <Border DockPanel.Dock="Top" Height="34" Background="{StaticResource Bg}">
     <DockPanel HorizontalAlignment="Left">
-      <Button x:Name="TabAddBtn" DockPanel.Dock="Right" Padding="8,5" Margin="4,3" Click="TabAdd_Click" ToolTip="Open another repository" AutomationProperties.Name="Open another repository">
+      <Button x:Name="TabAddBtn" DockPanel.Dock="Right" Padding="8,5" Margin="4,3" Click="TabAdd_Click" ToolTip="Open, clone or create a repository" AutomationProperties.Name="Add repository">
         <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="11"/>
       </Button>
-      <ItemsControl x:Name="Tabs" Focusable="False">
+      <ItemsControl x:Name="Tabs" Focusable="False" PreviewMouseLeftButtonDown="Tabs_MouseDown" PreviewMouseMove="Tabs_MouseMove" PreviewMouseLeftButtonUp="Tabs_MouseUp" LostMouseCapture="Tabs_LostCapture">
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><g:TabStrip/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Grid MouseUp="Tab_MouseUp" ToolTip="{Binding Path}">
+            <Grid MouseUp="Tab_MouseUp" ToolTip="{Binding Path}" Background="{StaticResource Bg}">
+              <Grid.RenderTransform><TranslateTransform X="{Binding Shift}"/></Grid.RenderTransform>
               <Button x:Name="TabBtn" Click="Tab_Click" AutomationProperties.Name="{Binding Text}">
                 <Button.Template>
                   <ControlTemplate TargetType="Button">
-                    <Border x:Name="B" Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+                    <Border x:Name="B" Background="{StaticResource Panel}" CornerRadius="8,8,0,0" Margin="4,4,0,0">
                       <DockPanel>
-                        <Border x:Name="Top" DockPanel.Dock="Top" Height="2" Background="Transparent"/>
+                        <Border x:Name="Top" DockPanel.Dock="Top" Height="2" Margin="9,0" CornerRadius="1" Background="Transparent"/>
                         <DockPanel Margin="12,0,30,2">
                           <TextBlock x:Name="Pic" Style="{StaticResource Icon}" Text="&#xE8F1;" FontSize="12" Margin="0,0,8,0" Foreground="{StaticResource Dim}"/>
                           <TextBlock x:Name="Name" Text="{Binding Text}" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -132,7 +134,7 @@
                   </ControlTemplate>
                 </Button.Template>
               </Button>
-              <Button HorizontalAlignment="Right" VerticalAlignment="Center" Padding="5" Margin="0,0,6,0" Click="TabClose_Click" ToolTip="Close tab (open it again with the + next to the tabs)" AutomationProperties.Name="Close tab">
+              <Button HorizontalAlignment="Right" VerticalAlignment="Center" Padding="5" Margin="0,4,5,0" Click="TabClose_Click" ToolTip="Close tab (open it again with the + next to the tabs)" AutomationProperties.Name="Close tab">
                 <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="8" Foreground="{StaticResource Dim}"/>
               </Button>
             </Grid>
@@ -146,12 +148,7 @@
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <DockPanel HorizontalAlignment="Left">
-          <Button x:Name="AddRepoBtn" Background="{StaticResource Green}" Click="AddRepo_Click" ToolTip="Open, clone or create a repository">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="12" Margin="0,0,7,0"/><TextBlock Text="Add Repo"/>
-            </StackPanel>
-          </Button>
-          <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+          <StackPanel Margin="4,0,0,0" VerticalAlignment="Center">
             <TextBlock x:Name="RepoName" FontWeight="SemiBold" Text="No repository selected" TextTrimming="CharacterEllipsis"/>
             <TextBlock x:Name="BranchName" Foreground="{StaticResource Dim}" FontSize="11" TextTrimming="CharacterEllipsis"/>
           </StackPanel>
@@ -218,16 +215,17 @@
     </Border>
 
 
-    <Grid>
+    <Grid Margin="6">
       <Grid.ColumnDefinitions>
         <ColumnDefinition x:Name="SideCol" Width="240" MinWidth="140"/>
-        <ColumnDefinition Width="4"/>
+        <ColumnDefinition Width="6"/>
         <ColumnDefinition Width="*" MinWidth="300"/>
-        <ColumnDefinition Width="4"/>
+        <ColumnDefinition Width="6"/>
         <ColumnDefinition x:Name="RightCol" Width="350" MinWidth="240"/>
       </Grid.ColumnDefinitions>
 
-      <ListBox x:Name="Side" Background="{StaticResource Panel}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+      <g:Card>
+      <ListBox x:Name="Side" Padding="0,3" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                PreviewMouseLeftButtonUp="Side_Click" MouseDoubleClick="Side_DoubleClick" KeyDown="Side_KeyDown" ContextMenuOpening="Side_ContextMenuOpening">
         <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
         <ListBox.ItemTemplate>
@@ -266,11 +264,14 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+      </g:Card>
 
-      <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch"/>
+      <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
 
       <!-- Center: commit graph -->
-      <DockPanel x:Name="GraphPanel" Grid.Column="2">
+      <g:Card Grid.Column="2" Background="{StaticResource Bg}">
+      <Grid>
+      <DockPanel x:Name="GraphPanel">
         <Border x:Name="SearchBar" DockPanel.Dock="Top" Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="8,5" Visibility="Collapsed">
           <DockPanel>
             <Button DockPanel.Dock="Right" Click="SearchClose_Click" Padding="7" ToolTip="Close search (Esc)" AutomationProperties.Name="Close search">
@@ -303,6 +304,7 @@
           <Border x:Name="HRef"><TextBlock Text="BRANCH / TAG" Margin="10,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
           <Border x:Name="HGraph" Grid.Column="1"><TextBlock Text="GRAPH" Margin="8,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
           <TextBlock Grid.Column="2" Text="COMMIT MESSAGE" Margin="8,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+          <Border x:Name="HAvatar" Grid.Column="3" Width="0" HorizontalAlignment="Left"/>
           <Border x:Name="HAuthor" Grid.Column="3"><TextBlock Text="AUTHOR" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
           <Border x:Name="HDate" Grid.Column="4"><TextBlock Text="DATE" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
           <Border x:Name="HSha" Grid.Column="5"><TextBlock Text="SHA" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/></Border>
@@ -320,30 +322,38 @@
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
+                  <Border x:Name="ComparedMark" Grid.ColumnSpan="6" Margin="3,0" CornerRadius="6" Background="{StaticResource Sel}" Visibility="Collapsed"/>
                   <!-- No background: only the labels react to the mouse, not the empty space next to them -->
                   <Grid Width="{Binding ActualWidth, ElementName=HRef}" ToolTip="{Binding RefsTip}" MouseEnter="Refs_MouseEnter" MouseLeave="Refs_MouseLeave" PreviewMouseDown="Refs_MouseDown">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Border x:Name="Chip" Opacity="{Binding TextOpacity}" MouseLeftButtonDown="Chip_MouseDown" Margin="6,4,0,4" CornerRadius="4" BorderThickness="1" Padding="6,0" HorizontalAlignment="Right"
+                    <Border x:Name="Chip" Opacity="{Binding TextOpacity}" MouseLeftButtonDown="Chip_MouseDown" Margin="6,4,0,4" CornerRadius="7" BorderThickness="1" Padding="6,0" HorizontalAlignment="Right"
                             Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}">
                       <DockPanel>
                         <TextBlock Style="{StaticResource Icon}" Text="{Binding MainLabel.Glyph}" FontSize="11" Margin="0,0,5,0"/>
                         <TextBlock Text="{Binding MainLabel.Text}" FontWeight="{Binding MainLabel.Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                       </DockPanel>
                     </Border>
-                    <Border x:Name="More" Grid.Column="1" Opacity="{Binding TextOpacity}" Margin="3,6,3,6" Padding="4,0" CornerRadius="3" Background="{StaticResource Line}">
+                    <Border x:Name="More" Grid.Column="1" Opacity="{Binding TextOpacity}" Margin="3,6,3,6" Padding="5,0" CornerRadius="6" Background="{StaticResource Line}">
                       <TextBlock Text="{Binding MoreText}" FontSize="11" VerticalAlignment="Center"/>
                     </Border>
                   </Grid>
                   <g:GraphCell Grid.Column="1" Row="{Binding}" Highlight="{Binding Highlight}" MouseMove="Graph_MouseMove" MouseLeave="Graph_MouseLeave" Width="{Binding ActualWidth, ElementName=HGraph}"/>
                   <TextBlock x:Name="Msg" Grid.Column="2" Text="{Binding Subject}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Grid.Column="3" Text="{Binding Author}" Width="{Binding ActualWidth, ElementName=HAuthor}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" Padding="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  <DockPanel Grid.Column="3" Width="{Binding ActualWidth, ElementName=HAuthor}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}">
+                    <Border Width="{Binding ActualWidth, ElementName=HAvatar}">
+                      <Ellipse Width="18" Height="18" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality">
+                        <Ellipse.Fill><ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill"/></Ellipse.Fill>
+                      </Ellipse>
+                    </Border>
+                    <TextBlock Text="{Binding Author}" Foreground="{StaticResource Dim}" Padding="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  </DockPanel>
                   <TextBlock Grid.Column="4" Text="{Binding DateText}" Width="{Binding ActualWidth, ElementName=HDate}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
                   <TextBlock Grid.Column="5" Text="{Binding ShortSha}" Width="{Binding ActualWidth, ElementName=HSha}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" FontFamily="Consolas" VerticalAlignment="Center"/>
                 </Grid>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding MainLabel}" Value="{x:Null}"><Setter TargetName="Chip" Property="Visibility" Value="Collapsed"/></DataTrigger>
                   <DataTrigger Binding="{Binding MoreText}" Value="{x:Null}"><Setter TargetName="More" Property="Visibility" Value="Collapsed"/></DataTrigger>
-                  <DataTrigger Binding="{Binding Compared}" Value="True"><Setter TargetName="CommitRowGrid" Property="Background" Value="{StaticResource Sel}"/></DataTrigger>
+                  <DataTrigger Binding="{Binding Compared}" Value="True"><Setter TargetName="ComparedMark" Property="Visibility" Value="Visible"/></DataTrigger>
                   <DataTrigger Binding="{Binding IsWip}" Value="True">
                     <Setter TargetName="Msg" Property="FontStyle" Value="Italic"/>
                     <Setter TargetName="Msg" Property="Foreground" Value="{StaticResource Dim}"/>
@@ -365,7 +375,7 @@
       </DockPanel>
 
       <!-- Center: file diff (opens over the graph) -->
-      <DockPanel x:Name="DiffPanel" Grid.Column="2" Background="{StaticResource Bg}" Visibility="Collapsed">
+      <DockPanel x:Name="DiffPanel" Background="{StaticResource Bg}" Visibility="Collapsed">
         <DockPanel DockPanel.Dock="Top" Background="{StaticResource Panel}" Height="34">
           <Button x:Name="DiffClose" DockPanel.Dock="Right" Click="DiffClose_Click" Margin="4" ToolTip="Back to graph (Esc)">
             <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="11"/>
@@ -454,7 +464,7 @@
           <g:ImageCompare x:Name="ImageView" Grid.Row="1" Grid.ColumnSpan="2"/>
         </Grid>
         <Grid x:Name="DiffBody" Focusable="True" FocusVisualStyle="{x:Null}" PreviewMouseLeftButtonUp="Diff_MouseUp">
-        <ListBox x:Name="DiffList" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+        <ListBox x:Name="DiffList" ItemContainerStyle="{StaticResource CodeRow}" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                  PreviewMouseLeftButtonDown="Diff_MouseDown" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
           <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           <ListBox.ItemTemplate>
@@ -491,11 +501,15 @@
         </Grid>
         </Grid>
       </DockPanel>
+      </Grid>
+      </g:Card>
 
-      <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch"/>
+      <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="Transparent"/>
 
       <!-- Right: staging + commit -->
-      <Grid x:Name="WipPanel" Grid.Column="4" Background="{StaticResource Panel}" Visibility="Collapsed">
+      <g:Card Grid.Column="4">
+      <Grid>
+      <Grid x:Name="WipPanel" Background="{StaticResource Panel}" Visibility="Collapsed">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="60"/><RowDefinition Height="4"/><RowDefinition Height="*" MinHeight="60"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -548,7 +562,7 @@
       </Grid>
 
       <!-- Right: commit details -->
-      <DockPanel x:Name="DetailPanel" Grid.Column="4" Background="{StaticResource Panel}" Visibility="Collapsed">
+      <DockPanel x:Name="DetailPanel" Background="{StaticResource Panel}" Visibility="Collapsed">
         <StackPanel x:Name="CompareInfo" DockPanel.Dock="Top" Margin="12,8,12,12" Visibility="Collapsed">
           <DockPanel>
             <Button DockPanel.Dock="Right" Click="CompareClose_Click" Padding="7" ToolTip="Stop comparing (Esc)" AutomationProperties.Name="Stop comparing">
@@ -559,7 +573,7 @@
             </Button>
             <TextBlock Text="Compare" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
           </DockPanel>
-          <Border Background="{StaticResource Bg}" CornerRadius="3" Padding="10,8" Margin="0,6,0,0">
+          <Border Background="{StaticResource Bg}" CornerRadius="6" Padding="10,8" Margin="0,6,0,0">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
               <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
@@ -594,12 +608,14 @@
           <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
         </ListBox>
       </DockPanel>
+      </Grid>
+      </g:Card>
     </Grid>
   </DockPanel>
 
   <!-- Every branch and tag of a commit; opens over its label in the graph -->
   <Popup x:Name="LabelPopup" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
-    <Border x:Name="LabelBox" Background="{StaticResource Panel}" BorderThickness="1" CornerRadius="5" Padding="4,3" MaxWidth="520" TextBlock.Foreground="{StaticResource Fg}">
+    <Border x:Name="LabelBox" Background="{StaticResource Panel}" BorderThickness="1" CornerRadius="8" Padding="4,3" MaxWidth="520" TextBlock.Foreground="{StaticResource Fg}">
       <DockPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="Double-click to check out, right-click for more" FontSize="11" Foreground="{StaticResource Dim}" Margin="4,4,4,2"/>
         <ListBox x:Name="LabelList" MaxHeight="300" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" PreviewMouseLeftButtonDown="LabelList_MouseDown"
@@ -607,7 +623,7 @@
           <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           <ListBox.ItemTemplate>
             <DataTemplate>
-              <Border x:Name="Item" Margin="0,1" CornerRadius="4" BorderThickness="1" Padding="6,2" Background="{Binding Back}" BorderBrush="Transparent">
+              <Border x:Name="Item" Margin="0,1" CornerRadius="6" BorderThickness="1" Padding="6,2" Background="{Binding Back}" BorderBrush="Transparent">
                 <DockPanel>
                   <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="11" Margin="0,0,6,0"/>
                   <TextBlock DockPanel.Dock="Right" Text="{Binding Extra}" FontSize="11" Foreground="{StaticResource Dim}" Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -628,7 +644,7 @@
   <ItemsControl x:Name="MessageList" Width="400" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,34" Focusable="False">
     <ItemsControl.ItemTemplate>
       <DataTemplate>
-        <Border Margin="0,6,0,0" CornerRadius="5" BorderThickness="1" Background="{StaticResource Bar}" BorderBrush="{Binding Color}">
+        <Border Margin="0,6,0,0" CornerRadius="8" BorderThickness="1" Background="{StaticResource Bar}" BorderBrush="{Binding Color}">
           <DockPanel Margin="10,7,6,7">
             <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" Foreground="{Binding Color}" FontSize="14" VerticalAlignment="Top" Margin="0,3,8,0"/>
             <Button DockPanel.Dock="Right" Click="MessageClose_Click" VerticalAlignment="Top" Padding="6" ToolTip="Close" AutomationProperties.Name="Close message">

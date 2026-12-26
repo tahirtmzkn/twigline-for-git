@@ -45,6 +45,7 @@ namespace Twigline
     public class RefLabel
     {
         public GitRef Ref;
+        public int Color;
         public string Text { get; set; }
         public string Glyph { get; set; }
         public FontWeight Weight { get; set; }
@@ -126,6 +127,19 @@ namespace Twigline
                 h(this, new PropertyChangedEventArgs("TextOpacity"));
             }
         }
+        ImageSource avatar;
+        /// <summary>The profile picture of the author; null if there is none.</summary>
+        public ImageSource Avatar
+        {
+            get { return avatar; }
+            set
+            {
+                if (avatar == value) return;
+                avatar = value;
+                var h = PropertyChanged;
+                if (h != null) h(this, new PropertyChangedEventArgs("Avatar"));
+            }
+        }
         bool compared;
         /// <summary>true for the version that is compared with the selected one.</summary>
         public bool Compared
@@ -163,19 +177,16 @@ namespace Twigline
         public string MoreText { get; private set; }
         public string RefsTip { get; private set; }
 
-        /// <summary>Called once the graph column is known; the label color comes from the lane.</summary>
+        /// <summary>LabelColors sets the colors.</summary>
         public void BuildLabels()
         {
             if (Refs.Count == 0) return;
-            int c = Column % Palette.Lane.Length;
             Labels = Refs.OrderByDescending(r => r.IsHead).ThenBy(r => r.Kind).ThenBy(r => r.Name).Select(r => new RefLabel
             {
                 Ref = r,
                 Text = r.Name,
                 Glyph = GlyphOf(r),
-                Weight = r.IsHead ? FontWeights.Bold : FontWeights.Normal,
-                Back = Palette.LaneDim[c],
-                Edge = Palette.Lane[c]
+                Weight = r.IsHead ? FontWeights.Bold : FontWeights.Normal
             }).ToList();
             MainLabel = Labels[0];
             // Several labels open as a list instead of a tip
@@ -252,8 +263,8 @@ namespace Twigline
 
         static readonly Brush AddB = Palette.Brush("#223D2C"), DelB = Palette.Brush("#472529"), HunkB = Palette.Brush("#25303F"), FillB = Palette.Brush("#15171D");
         static readonly Brush TextF = Palette.Brush("#D5D8DF"), HunkF = Palette.Brush("#7FA6D8"), MetaF = Palette.Brush("#8A90A0");
-        static readonly Brush AddPickedB = Palette.Brush("#29503A"), DelPickedB = Palette.Brush("#5C2F35");
-        static readonly Brush NoF = Palette.Brush("#B38A90A0"), PickedB = Palette.Brush("#1C6E8C");
+        static readonly Brush AddPickedB = Palette.Brush("#264533"), DelPickedB = Palette.Brush("#4E292E");
+        static readonly Brush NoF = Palette.Brush("#B38A90A0"), PickedB = Palette.Brush("#2A5268");
         // Half transparent, so that they also work on a selected line
         static readonly Brush AddMarkB = Palette.Brush("#6048D080"), DelMarkB = Palette.Brush("#70FF6B78");
 
