@@ -102,7 +102,7 @@ namespace Twigline
         void ShowDiffOptions()
         {
             SpaceBtn.Background = (Brush)(ignoreSpace ? FindResource("Sel") : Brushes.Transparent);
-            WholeBtn.Background = (Brush)(Settings.WholeFile ? FindResource("Sel") : Brushes.Transparent);
+            WholeBtn.Background = (Brush)(WholeFile ? FindResource("Sel") : Brushes.Transparent);
         }
 
         async void Space_Click(object sender, RoutedEventArgs e)
@@ -113,14 +113,34 @@ namespace Twigline
 
         async void Whole_Click(object sender, RoutedEventArgs e)
         {
-            Settings.WholeFile = !Settings.WholeFile;
+            WholeFile = !WholeFile;
             await ReloadDiffAsync();
+        }
+
+        /// <summary>Files with merge conflicts are always shown in the unified view.</summary>
+        bool SplitChosen { get { return Settings.SplitDiff && (diffFile == null || diffFile.Conflict == null); } }
+
+        /// <summary>Whether the current view shows the whole file. Each view remembers its own choice.</summary>
+        bool WholeFile
+        {
+            get { return SplitChosen ? Settings.WholeSplit : Settings.WholeUnified; }
+            set { if (SplitChosen) Settings.WholeSplit = value; else Settings.WholeUnified = value; }
         }
 
         static int LineNo(DiffLine l)
         {
             int n;
             return int.TryParse(l.NewNo ?? (l.Source == null ? null : l.Source.NewNo), out n) ? n : 0;
+        }
+
+        /// <summary>Shift and the mouse wheel move the code to the left and right.</summary>
+        void Code_MouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (Keyboard.Modifiers != ModifierKeys.Shift) return;
+            ScrollViewer sv = FindScroll((ListBox)sender);
+            if (sv == null) return;
+            e.Handled = true;
+            sv.ScrollToHorizontalOffset(sv.HorizontalOffset - e.Delta * 0.75);
         }
 
         /// <summary>Loads the diff again with other options and keeps the lines on screen in place.</summary>

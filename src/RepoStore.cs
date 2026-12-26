@@ -72,11 +72,18 @@ namespace Twigline
             set { Set("diff", value ? "split" : "unified"); }
         }
 
-        /// <summary>Shows files from the first to the last line instead of only the changes.</summary>
-        public static bool WholeFile
+        /// <summary>Shows files from the first to the last line instead of only the changes, in the unified view.</summary>
+        public static bool WholeUnified
         {
             get { return Get("wholefile") == "on"; }
             set { Set("wholefile", value ? "on" : "off"); }
+        }
+
+        /// <summary>The same for the split view, which shows the whole file unless the user turns it off.</summary>
+        public static bool WholeSplit
+        {
+            get { return Get("wholesplit") != "off"; }
+            set { Set("wholesplit", value ? "on" : "off"); }
         }
 
         /// <summary>Shows changed files in a folder tree instead of a plain list.</summary>

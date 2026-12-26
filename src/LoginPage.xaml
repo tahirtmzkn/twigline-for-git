@@ -32,14 +32,16 @@
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE70F;" FontSize="12"/>
                   </Button>
                   <Button Grid.Column="2" Click="Delete_Click" Padding="9" ToolTip="Delete profile" AutomationProperties.Name="Delete profile">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="12"/>
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="12" Foreground="{StaticResource RemovedText}"/>
                   </Button>
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <CheckBox x:Name="Remember" Content="Keep me signed in on this computer" Margin="0,8,0,0"/>
-          <Button x:Name="NewBtn" Content="+  New profile" BorderBrush="{StaticResource Line}" Margin="0,16,0,0" Padding="10,8" Click="New_Click"/>
+          <Button x:Name="NewBtn" BorderBrush="{StaticResource Line}" Margin="0,16,0,0" Padding="10,8" Click="New_Click" AutomationProperties.Name="New profile">
+            <TextBlock><Run Text="+" Foreground="{StaticResource AddedText}"/><Run Text="  New profile"/></TextBlock>
+          </Button>
         </StackPanel>
 
         <!-- Adding / editing a profile -->

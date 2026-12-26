@@ -583,7 +583,7 @@ namespace Twigline
             try
             {
                 if (ImageVersion.IsImage(f.Path) && await ShowImagesAsync(f, sha, same, run)) return;
-                FileDiff d = await repo.DiffAsync(f, sha, Settings.WholeFile, ignoreSpace);
+                FileDiff d = await repo.DiffAsync(f, sha, WholeFile, ignoreSpace);
                 if (diffFile != f || run != diffRun || blameOn || (same && diff != null && diff.SameAs(d))) return;   // keep the selected lines if nothing changed
                 await repo.ColorAsync(d, f, sha);
                 if (diffFile != f || run != diffRun || blameOn) return;
@@ -646,10 +646,12 @@ namespace Twigline
             if (diff.Whole) ScrollToFirstChange();
         }
 
-        void DiffMode_Click(object sender, RoutedEventArgs e)
+        async void DiffMode_Click(object sender, RoutedEventArgs e)
         {
+            bool whole = WholeFile;
             Settings.SplitDiff = sender == SplitBtn;
-            if (diff != null) RenderDiff(true);   // null: it is being loaded
+            if (WholeFile != whole) await ReloadDiffAsync();
+            else if (diff != null) RenderDiff(true);   // null: it is being loaded
         }
 
         // Scrolls the other side to the same position.

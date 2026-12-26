@@ -6,8 +6,6 @@
         WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}" Foreground="{StaticResource Fg}"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <Window.Resources>
-    <SolidColorBrush x:Key="AddedText" Color="#5FBF5A"/>
-    <SolidColorBrush x:Key="RemovedText" Color="#E0555A"/>
     <!-- A file, without buttons -->
     <DataTemplate x:Key="CommitFileTpl">
       <DockPanel Height="26" ToolTip="{Binding Tip}" Background="Transparent">
@@ -49,7 +47,7 @@
         <ContentControl Content="{Binding}" Focusable="False" ContentTemplateSelector="{StaticResource PlainRows}"/>
         <StackPanel x:Name="Act" Grid.Column="1" Orientation="Horizontal" Visibility="Collapsed">
           <Button Padding="5,1" Margin="0,0,3,0" Click="DiscardFile_Click" ToolTip="Discard changes" AutomationProperties.Name="Discard">
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="11"/>
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="11" Foreground="{StaticResource RemovedText}"/>
           </Button>
           <Button Content="{Binding ActionText}" Padding="8,1" Margin="0,0,4,0" FontSize="11"
                   Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" Click="FileAction_Click"/>
@@ -101,7 +99,7 @@
     <Border DockPanel.Dock="Top" Height="34" Background="{StaticResource Bg}">
     <DockPanel HorizontalAlignment="Left">
       <Button x:Name="TabAddBtn" DockPanel.Dock="Right" Padding="8,5" Margin="4,3" Click="TabAdd_Click" ToolTip="Open, clone or create a repository" AutomationProperties.Name="Add repository">
-        <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="11"/>
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="11" Foreground="{StaticResource AddedText}"/>
       </Button>
       <ItemsControl x:Name="Tabs" Focusable="False" PreviewMouseLeftButtonDown="Tabs_MouseDown" PreviewMouseMove="Tabs_MouseMove" PreviewMouseLeftButtonUp="Tabs_MouseUp" LostMouseCapture="Tabs_LostCapture">
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><g:TabStrip/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -135,7 +133,7 @@
                 </Button.Template>
               </Button>
               <Button HorizontalAlignment="Right" VerticalAlignment="Center" Padding="5" Margin="0,4,5,0" Click="TabClose_Click" ToolTip="Close tab (open it again with the + next to the tabs)" AutomationProperties.Name="Close tab">
-                <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="8" Foreground="{StaticResource Dim}"/>
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="8" Foreground="{StaticResource RemovedText}"/>
               </Button>
             </Grid>
           </DataTemplate>
@@ -243,7 +241,7 @@
               <TextBlock Grid.Column="2" Text="{Binding Text}" FontSize="{Binding Size}" FontWeight="{Binding Weight}" Foreground="{Binding Fore}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
               <TextBlock Grid.Column="3" Text="{Binding Extra}" FontSize="11" Foreground="{StaticResource Dim}" Margin="6,0,8,0" MaxWidth="90" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
               <Button Grid.Column="4" Visibility="{Binding AddVis}" Padding="5" Margin="0,0,4,0" Click="SideAdd_Click" ToolTip="Add">
-                <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="10"/>
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="10" Foreground="{StaticResource AddedText}"/>
               </Button>
 
             </Grid>
@@ -275,7 +273,7 @@
         <Border x:Name="SearchBar" DockPanel.Dock="Top" Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="8,5" Visibility="Collapsed">
           <DockPanel>
             <Button DockPanel.Dock="Right" Click="SearchClose_Click" Padding="7" ToolTip="Close search (Esc)" AutomationProperties.Name="Close search">
-              <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="10"/>
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="10" Foreground="{StaticResource RemovedText}"/>
             </Button>
             <Button x:Name="SearchNextBtn" DockPanel.Dock="Right" Click="SearchNext_Click" Padding="7" ToolTip="Next match (Enter)" AutomationProperties.Name="Next match">
               <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="10"/>
@@ -386,7 +384,7 @@
       <DockPanel x:Name="DiffPanel" Background="{StaticResource Bg}" Visibility="Collapsed">
         <DockPanel DockPanel.Dock="Top" Background="{StaticResource Panel}" Height="34">
           <Button x:Name="DiffClose" DockPanel.Dock="Right" Click="DiffClose_Click" Margin="4" ToolTip="Back to graph (Esc)">
-            <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="11"/>
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="11" Foreground="{StaticResource RemovedText}"/>
           </Button>
           <StackPanel x:Name="PickBar" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,5,4,5" Visibility="Collapsed">
             <TextBlock x:Name="PickText" FontSize="11" Foreground="{StaticResource Dim}" Margin="0,0,8,0" VerticalAlignment="Center"/>
@@ -445,7 +443,7 @@
           </DockPanel>
         </Border>
         <Grid>
-        <ListBox x:Name="BlameList" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" Visibility="Collapsed"
+        <ListBox x:Name="BlameList" PreviewMouseWheel="Code_MouseWheel" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" Visibility="Collapsed"
                  MouseDoubleClick="Blame_DoubleClick" ContextMenuOpening="Blame_ContextMenuOpening">
           <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           <ListBox.ItemTemplate>
@@ -472,7 +470,7 @@
           <g:ImageCompare x:Name="ImageView" Grid.Row="1" Grid.ColumnSpan="2"/>
         </Grid>
         <Grid x:Name="DiffBody" Focusable="True" FocusVisualStyle="{x:Null}" PreviewMouseLeftButtonUp="Diff_MouseUp">
-        <ListBox x:Name="DiffList" ItemContainerStyle="{StaticResource CodeRow}" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+        <ListBox x:Name="DiffList" PreviewMouseWheel="Code_MouseWheel" ItemContainerStyle="{StaticResource CodeRow}" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                  PreviewMouseLeftButtonDown="Diff_MouseDown" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
           <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           <ListBox.ItemTemplate>
@@ -497,11 +495,11 @@
           <TextBlock x:Name="LeftTitle" Margin="12,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
           <TextBlock x:Name="RightTitle" Grid.Column="2" Margin="12,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
           <Border Grid.Column="1" Grid.RowSpan="2" Background="{StaticResource Line}"/>
-          <ListBox x:Name="LeftList" Grid.Row="1" Style="{StaticResource SideList}" ScrollViewer.ScrollChanged="Split_ScrollChanged"
+          <ListBox x:Name="LeftList" PreviewMouseWheel="Code_MouseWheel" Grid.Row="1" Style="{StaticResource SideList}" ScrollViewer.ScrollChanged="Split_ScrollChanged"
                    PreviewMouseLeftButtonDown="Diff_MouseDown" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
             <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           </ListBox>
-          <ListBox x:Name="RightList" Grid.Row="1" Grid.Column="2" Style="{StaticResource SideList}" ScrollViewer.ScrollChanged="Split_ScrollChanged"
+          <ListBox x:Name="RightList" PreviewMouseWheel="Code_MouseWheel" Grid.Row="1" Grid.Column="2" Style="{StaticResource SideList}" ScrollViewer.ScrollChanged="Split_ScrollChanged"
                    PreviewMouseLeftButtonDown="Diff_MouseDown" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
             <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           </ListBox>
@@ -535,7 +533,7 @@
           <DockPanel DockPanel.Dock="Top" Height="32" Background="{StaticResource Bar}">
             <Button x:Name="StageAllBtn" DockPanel.Dock="Right" Content="Stage All" FontSize="11" Padding="8,2" Margin="4" BorderBrush="{StaticResource Green}" Click="StageAll_Click"/>
             <Button x:Name="DiscardAllBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4,4,0,4" Click="DiscardAll_Click" ToolTip="Discard all changes" AutomationProperties.Name="Discard all changes">
-              <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="12"/>
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="12" Foreground="{StaticResource RemovedText}"/>
             </Button>
             <Button x:Name="FileTreeBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4,4,0,4" Click="FileTree_Click" AutomationProperties.Name="Folder tree">
               <Path Style="{StaticResource TreeIcon}"/>
@@ -574,7 +572,7 @@
         <StackPanel x:Name="CompareInfo" DockPanel.Dock="Top" Margin="12,8,12,12" Visibility="Collapsed">
           <DockPanel>
             <Button DockPanel.Dock="Right" Click="CompareClose_Click" Padding="7" ToolTip="Stop comparing (Esc)" AutomationProperties.Name="Stop comparing">
-              <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="10"/>
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="10" Foreground="{StaticResource RemovedText}"/>
             </Button>
             <Button x:Name="CompareSwap" DockPanel.Dock="Right" Click="CompareSwap_Click" Padding="7" Margin="0,0,2,0" ToolTip="Swap From and To" AutomationProperties.Name="Swap From and To">
               <TextBlock Style="{StaticResource Icon}" Text="&#xE8CB;" FontSize="12"/>
@@ -656,7 +654,7 @@
           <DockPanel Margin="10,7,6,7">
             <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" Foreground="{Binding Color}" FontSize="14" VerticalAlignment="Top" Margin="0,3,8,0"/>
             <Button DockPanel.Dock="Right" Click="MessageClose_Click" VerticalAlignment="Top" Padding="6" ToolTip="Close" AutomationProperties.Name="Close message">
-              <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="9"/>
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="9" Foreground="{StaticResource RemovedText}"/>
             </Button>
             <StackPanel>
               <TextBox Text="{Binding Title, Mode=OneTime}" IsReadOnly="True" Background="Transparent" BorderThickness="0" Padding="0,1" TextWrapping="Wrap" MaxHeight="90" VerticalScrollBarVisibility="Auto"/>

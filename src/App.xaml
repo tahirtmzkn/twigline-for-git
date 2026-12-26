@@ -12,6 +12,8 @@
     <SolidColorBrush x:Key="Sel" Color="#344258"/>
     <SolidColorBrush x:Key="Accent" Color="#2BB6D6"/>
     <SolidColorBrush x:Key="Green" Color="#2E8B57"/>
+    <SolidColorBrush x:Key="AddedText" Color="#5FBF5A"/>
+    <SolidColorBrush x:Key="RemovedText" Color="#E0555A"/>
     <!-- The corner where the scroll bars meet uses this system color -->
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#1C1E26"/>
 
