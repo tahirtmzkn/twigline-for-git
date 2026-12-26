@@ -153,7 +153,7 @@ namespace Twigline
         void GoToCommitOrTell(string sha)
         {
             if (snap.Rows.Any(x => x.Sha == sha)) GoToCommit(sha);
-            else StatusText.Text = "Commit " + sha.Substring(0, 7) + " is older than the commits in the graph.";
+            else TellMissing(sha);
         }
 
         // ---------- Blame ----------

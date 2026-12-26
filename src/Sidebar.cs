@@ -33,6 +33,8 @@ namespace Twigline
         public FontWeight Weight { get { return Kind == NodeKind.Section || IsCurrent ? FontWeights.SemiBold : FontWeights.Normal; } }
         public double Size { get { return Kind == NodeKind.Section ? 11 : 13; } }
         public Visibility AddVis { get; set; }
+        public bool CanSolo { get { return Kind == NodeKind.Ref; } }
+        public bool IsSolo { get { return Ref != null && Ref.Solo; } }
         public Visibility RemoveVis { get { return Kind == NodeKind.Repo ? Visibility.Visible : Visibility.Collapsed; } }
 
         public SideNode() { AddVis = Visibility.Collapsed; }

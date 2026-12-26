@@ -265,7 +265,12 @@ namespace Twigline
 
         public async Task ResetAsync(string sha, string mode) { Need(await GitRunner.RunAsync(Root, "reset", "-q", "--" + mode, sha)); }
         public async Task AmendAsync(string message) { await WithTempFileAsync(message, async tmp => Need(await GitRunner.RunAsync(Root, "commit", "--amend", "-F", tmp))); }
-        public async Task RenameBranchAsync(string old, string name) { Need(await GitRunner.RunAsync(Root, "branch", "-m", old, name)); }
+        public async Task RenameBranchAsync(string old, string name)
+        {
+            Need(await GitRunner.RunAsync(Root, "branch", "-m", old, name));
+            int i = Solo.IndexOf("refs/heads/" + old);
+            if (i >= 0) Solo[i] = "refs/heads/" + name;
+        }
 
         /// <summary>false: the branch has commits that exist nowhere else, so it was not deleted.</summary>
         public async Task<bool> DeleteBranchAsync(string name, bool force)

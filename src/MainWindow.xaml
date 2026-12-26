@@ -172,8 +172,11 @@
             <Grid Height="26" ToolTip="{Binding Tip}" Background="Transparent">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
+              <Button x:Name="SoloBtn" Grid.Column="6" Visibility="Collapsed" Padding="5" Margin="0,0,4,0" Click="Solo_Click" ToolTip="Solo: show only the branches with this mark in the graph" AutomationProperties.Name="Solo">
+                <TextBlock x:Name="SoloIcon" Style="{StaticResource Icon}" Text="&#xE7B3;" FontSize="12" Foreground="{StaticResource Dim}"/>
+              </Button>
               <TextBlock Style="{StaticResource Icon}" Text="{Binding Chevron}" FontSize="9" Width="14" Margin="{Binding Indent}" Foreground="{StaticResource Dim}"/>
               <TextBlock Grid.Column="1" Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="12" Margin="0,0,6,0" Foreground="{Binding Fore}"/>
               <TextBlock Grid.Column="2" Text="{Binding Text}" FontSize="{Binding Size}" FontWeight="{Binding Weight}" Foreground="{Binding Fore}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -185,6 +188,20 @@
                 <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="8" Foreground="{StaticResource Dim}"/>
               </Button>
             </Grid>
+            <DataTemplate.Triggers>
+              <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                  <Condition Binding="{Binding CanSolo}" Value="True"/>
+                  <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"/>
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="SoloBtn" Property="Visibility" Value="Visible"/>
+              </MultiDataTrigger>
+              <DataTrigger Binding="{Binding IsSolo}" Value="True">
+                <Setter TargetName="SoloBtn" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="SoloBtn" Property="ToolTip" Value="Remove this branch from solo"/>
+                <Setter TargetName="SoloIcon" Property="Foreground" Value="{StaticResource Accent}"/>
+              </DataTrigger>
+            </DataTemplate.Triggers>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
@@ -207,6 +224,13 @@
             <TextBlock x:Name="SearchCount" DockPanel.Dock="Right" MinWidth="70" TextAlignment="Right" Margin="10,0,6,0" FontSize="12" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
             <TextBox x:Name="SearchBox" TextChanged="SearchBox_TextChanged" AutomationProperties.Name="Search commits"
                      ToolTip="Searches messages, authors, branches, tags and commit SHAs. With several words, all of them must match."/>
+          </DockPanel>
+        </Border>
+        <Border x:Name="SoloBar" DockPanel.Dock="Top" Background="#1F3A47" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="10,4" Visibility="Collapsed">
+          <DockPanel>
+            <Button x:Name="SoloClose" DockPanel.Dock="Right" Content="Show all" FontSize="11" Padding="10,2" Margin="8,0,0,0" BorderBrush="{StaticResource Dim}" Click="SoloClose_Click"/>
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE7B3;" FontSize="12" Margin="0,0,8,0" Foreground="{StaticResource Accent}"/>
+            <TextBlock x:Name="SoloText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
           </DockPanel>
         </Border>
         <Grid x:Name="Header" DockPanel.Dock="Top" Height="26" Background="{StaticResource Panel}" Margin="0,0,12,0">

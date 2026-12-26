@@ -256,6 +256,8 @@ namespace Twigline
             }
             AddCompareItems(m, r);
             AddLine(m);
+            AddSoloItems(m, r);
+            AddLine(m);
             if (r.Kind == RefKind.Tag)
             {
                 AddItem(m, "Push tag " + r.Name, () => PushTagAsync(r));
@@ -294,6 +296,7 @@ namespace Twigline
             }
             foreach (GitRef t in row.Refs.Where(x => x.Kind == RefKind.Tag).OrderBy(x => x.Name))
                 AddRefItems(AddItem(m, "Tag " + t.Name, (Func<Task>)null), t);
+            foreach (GitRef r in row.Refs.Where(x => x.IsHead)) AddSoloItems(m, r);
             AddItem(m, "Checkout this commit (detached HEAD)", () => CheckoutCommitAsync(row.Sha, what));
             AddLine(m);
             AddItem(m, "Create branch here…", () => CreateBranchAsync(row.Sha, what + " (" + row.Subject + ")"));

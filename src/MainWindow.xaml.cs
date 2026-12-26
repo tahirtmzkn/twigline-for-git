@@ -84,6 +84,7 @@ namespace Twigline
             await RunAsync("Opening repository…", null, async ct =>
             {
                 GitRepo r = await GitRepo.OpenAsync(path);
+                r.Solo = SoloOf(r);
                 Snapshot s = await r.LoadAsync(null);
                 SaveDraft();
                 CloseDiff();
@@ -161,6 +162,7 @@ namespace Twigline
                 if (first || old.LaneCount != s.LaneCount)
                     GraphCol.Width = new GridLength(Math.Min(GraphCell.Pad * 2 + Math.Max(1, s.LaneCount - 1) * GraphCell.LaneW, 300));
                 RefreshSide();
+                ShowSolo();
                 if (compare == null) ShowSelectedCommit();
                 RefreshSearch();
             }
@@ -446,7 +448,7 @@ namespace Twigline
         void GoToCommit(string sha)
         {
             CommitRow r = snap.Rows.FirstOrDefault(x => x.Sha == sha);
-            if (r == null) return;
+            if (r == null) { TellMissing(sha); return; }
             CloseDiff();
             if (compare != null && Commits.SelectedItem == r) StopCompare();
             Commits.SelectedItem = r;

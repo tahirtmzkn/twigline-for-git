@@ -131,7 +131,7 @@ namespace Twigline
             if (!SearchOpen) return;
             int i = hits.IndexOf(Commits.SelectedItem as CommitRow);
             SearchCount.Text = SearchBox.Text.Trim() == "" ? "" : hits.Count == 0 ? "No matches" : i < 0 ? hits.Count + " found" : (i + 1) + " of " + hits.Count;
-            SearchCount.ToolTip = snap.Truncated ? "Only the newest " + GitRepo.MaxCommits + " commits are searched" : null;
+            SearchCount.ToolTip = repo.Solo.Count > 0 ? "Only the commits shown by solo are searched" : snap.Truncated ? "Only the newest " + GitRepo.MaxCommits + " commits are searched" : null;
             SearchPrevBtn.IsEnabled = SearchNextBtn.IsEnabled = hits.Count > 0;
         }
 

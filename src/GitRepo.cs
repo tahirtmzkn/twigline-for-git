@@ -44,6 +44,10 @@ namespace Twigline
         public readonly string Root;
         readonly string gitDir;
 
+        /// <summary>Full names of the branches and tags the graph is limited to; empty: show everything.</summary>
+        public List<string> Solo = new List<string>();
+        string[] tips;   // where the commits of the graph start
+
         GitRepo(string root, string gitDir) { Root = root; this.gitDir = gitDir; }
 
         public string Name { get { return Path.GetFileName(Root.TrimEnd('\\')); } }
@@ -84,12 +88,16 @@ namespace Twigline
             };
             ReadOperation(s.Status);
             s.Status.Raw += s.Status.Op + s.Status.OpText;
-            s.Signature = s.Status.Head + "|" + s.Status.Branch + "|" + refsRaw + "|" + wtRaw + "|" + stashRaw;
+            foreach (GitRef r in s.Refs) r.Solo = Solo.Contains(r.FullName);
+            Solo.RemoveAll(n => !s.Refs.Any(r => r.FullName == n));   // deleted branches
+            s.Signature = s.Status.Head + "|" + s.Status.Branch + "|" + refsRaw + "|" + wtRaw + "|" + stashRaw + "|" + string.Join(" ", Solo);
             if (s.Signature == oldSignature) return s;
 
-            string log = Need(await GitRunner.RunAsync(Root, "log", "--exclude=refs/stash", "--all", "--topo-order", "-z",
+            string[] solo = s.Refs.Where(r => r.Solo).Select(r => r.Sha).Distinct().ToArray();
+            tips = solo.Length == 0 ? new[] { "--exclude=refs/stash", "--all" } : solo;
+            string log = Need(await GitRunner.RunAsync(Root, new[] { "log", "--topo-order", "-z",
                 "--no-show-signature", "-n", (MaxCommits + 1).ToString(),
-                "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%s"));
+                "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%s" }.Concat(tips).Concat(new[] { "--" }).ToArray()));
             await Task.Run(() => BuildRows(s, log));
             return s;
         }
@@ -122,6 +130,8 @@ namespace Twigline
                     Refs = refs[f[0]].ToList()
                 });
             }
+            // Without this the line of the WIP row would run to the bottom, looking for a commit that is hidden
+            if (s.Refs.Any(r => r.Solo) && !rows.Any(r => r.IsHead)) rows[0].Parents = new string[0];
             InsertStashes(rows, s.Stashes);
             s.LaneCount = GraphLayout.Compute(rows);
             foreach (CommitRow r in rows) r.BuildLabels();
@@ -313,8 +323,8 @@ namespace Twigline
         /// <summary>The full message of every commit in the graph, by SHA.</summary>
         public async Task<Dictionary<string, string>> MessagesAsync()
         {
-            string raw = Need(await GitRunner.RunAsync(Root, "log", "--exclude=refs/stash", "--all", "--topo-order", "-z",
-                "--no-show-signature", "-n", MaxCommits.ToString(), "--format=%H%x1f%B"));
+            string raw = Need(await GitRunner.RunAsync(Root, new[] { "log", "--topo-order", "-z",
+                "--no-show-signature", "-n", MaxCommits.ToString(), "--format=%H%x1f%B" }.Concat(tips).Concat(new[] { "--" }).ToArray()));
             return raw.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries).Select(r => r.Split(new[] { '\x1f' }, 2))
                 .Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
         }
@@ -431,6 +441,7 @@ namespace Twigline
                 if (!all.Any(x => x.Kind == RefKind.Local && x.Name == local))
                 {
                     Need(await GitRunner.RunAsync(Root, "switch", "-c", local, "--track", name));
+                    AddToSolo(local);
                     return local;
                 }
                 name = local;
@@ -447,6 +458,13 @@ namespace Twigline
             var a = checkout ? new List<string> { "switch", "-c", name } : new List<string> { "branch", name };
             if (sha != null) a.Add(sha);
             Need(await GitRunner.RunAsync(Root, a.ToArray()));
+            if (checkout) AddToSolo(name);
+        }
+
+        /// <summary>A branch that was just created and checked out must not be hidden, or its new commits would not show up.</summary>
+        void AddToSolo(string branch)
+        {
+            if (Solo.Count > 0 && !Solo.Contains("refs/heads/" + branch)) Solo.Add("refs/heads/" + branch);
         }
 
         /// <summary>Summary of the git check-ref-format rules; returns an error text or null.</summary>

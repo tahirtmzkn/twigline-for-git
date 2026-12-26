@@ -30,6 +30,8 @@ namespace Twigline
         public string Sha;
         public bool IsHead;
         public int Ahead, Behind;
+        public bool Solo;          // the graph shows only this branch and other ones with this mark
+        public string FullName { get { return (Kind == RefKind.Local ? "refs/heads/" : Kind == RefKind.Remote ? "refs/remotes/" : "refs/tags/") + Name; } }
     }
 
     public class Worktree
