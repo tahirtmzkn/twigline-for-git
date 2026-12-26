@@ -61,18 +61,19 @@ namespace Twigline
             var list = (ListBox)sender;
             ContextMenu m = list.ContextMenu;
             m.Items.Clear();
-            var f = Context<FileItem>(e.OriginalSource);
+            var folder = Context<FolderRow>(e.OriginalSource);
+            var f = folder != null ? folder.Files[0] : Context<FileItem>(e.OriginalSource);
             if (f == null || busy) { e.Handled = true; return; }
             if (list == DetailFiles)
             {
+                if (folder != null) { AddItem(m, "Copy folder path", () => Copy(folder.Path)); AddTreeItems(m, list); return; }
                 AddHistoryItems(m, f, ShaOf(f));
                 AddLine(m);
                 AddItem(m, "Copy file path", () => Copy(f.Path));
                 return;
             }
-            var sel = list.SelectedItems.Cast<FileItem>().ToList();
-            if (!sel.Contains(f)) sel = new List<FileItem> { f };
-            string n = sel.Count == 1 ? "" : " " + sel.Count + " files";
+            List<FileItem> sel = FilesFor((object)folder ?? f);
+            string n = sel.Count == 1 && folder == null ? "" : " " + Files(sel.Count);
 
             if (sel.All(x => x.Code == 'U'))
             {
@@ -86,9 +87,17 @@ namespace Twigline
                 AddItem(m, "Discard changes" + (n == "" ? "" : " in" + n) + "…", () => DiscardAsync(sel), !sel.Any(x => x.Code == 'U'));
                 AddItem(m, "Stash" + (n == "" ? " file" : n), () => StashAsync(sel), snap.Status.Head != null && !snap.Status.HasConflicts);
                 AddLine(m);
-                AddIgnoreItems(m, sel, f);
+                if (folder == null) AddIgnoreItems(m, sel, f);
+                else if (sel.All(IsNew)) AddIgnoreFolder(m, folder.Path);
             }
             AddLine(m);
+            if (folder != null)
+            {
+                AddItem(m, "Show in folder", () => ShowInFolder(new FileItem { Path = folder.Path }));
+                AddItem(m, "Copy folder path", () => Copy(repo.FullPath(folder.Path)));
+                AddTreeItems(m, list);
+                return;
+            }
             AddHistoryItems(m, f, null);
             AddLine(m);
             AddItem(m, "Open file", () => OpenFile(f), File.Exists(repo.FullPath(f.Path)));
@@ -96,9 +105,16 @@ namespace Twigline
             AddItem(m, "Copy file path", () => Copy(repo.FullPath(f.Path)));
         }
 
+        static bool IsNew(FileItem f) { return f.Code == '?' || (f.Staged && f.Code == 'A'); }
+
+        void AddIgnoreFolder(ItemsControl m, string dir)
+        {
+            AddItem(m, "Ignore folder " + dir + "/", () => IgnoreAsync(new[] { "/" + GitRepo.IgnorePattern(dir) + "/" }, NewFiles(x => x.Path.StartsWith(dir + "/")), false));
+        }
+
         void AddIgnoreItems(ContextMenu m, List<FileItem> sel, FileItem f)
         {
-            bool allNew = sel.All(x => x.Code == '?' || (x.Staged && x.Code == 'A'));
+            bool allNew = sel.All(IsNew);
             MenuItem ig = AddItem(m, "Ignore", (Func<Task>)null);
             if (allNew)
                 AddItem(ig, sel.Count == 1 ? "Ignore " + f.Name : "Ignore " + sel.Count + " files",
@@ -108,8 +124,7 @@ namespace Twigline
             string ext = Path.GetExtension(f.Name);
             if (ext.Length > 1)
                 AddItem(ig, "Ignore all " + ext + " files", () => IgnoreAsync(new[] { "*" + GitRepo.IgnorePattern(ext) }, NewFiles(x => Path.GetExtension(x.Name) == ext), false));
-            if (f.Dir != "")
-                AddItem(ig, "Ignore folder " + f.Dir + "/", () => IgnoreAsync(new[] { "/" + GitRepo.IgnorePattern(f.Dir) + "/" }, NewFiles(x => x.Path.StartsWith(f.Dir + "/")), false));
+            if (f.Dir != "") AddIgnoreFolder(ig, f.Dir);
         }
 
         // For broad rules, so that staged new files also leave the list
@@ -142,9 +157,7 @@ namespace Twigline
 
         async void DiscardFile_Click(object sender, RoutedEventArgs e)
         {
-            var f = Context<FileItem>(sender);
-            var sel = (f.Staged ? StagedList : UnstagedList).SelectedItems.Cast<FileItem>().ToList();
-            await DiscardAsync(sel.Contains(f) ? sel : new List<FileItem> { f });
+            await DiscardAsync(FilesFor(((FrameworkElement)sender).DataContext));
         }
 
         async void DiscardAll_Click(object sender, RoutedEventArgs e)

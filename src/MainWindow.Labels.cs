@@ -20,12 +20,20 @@ namespace Twigline
         void Refs_MouseEnter(object sender, MouseEventArgs e)
         {
             var cell = (FrameworkElement)sender;
-            if (((CommitRow)cell.DataContext).MoreText == null || LabelPopup.IsOpen) return;
+            var row = (CommitRow)cell.DataContext;
+            if (LabelPopup.IsOpen) return;
+            if (row.MainLabel != null) AskHighlight(Lines.FromLabel(row));
+            if (row.MoreText == null) return;
             labelCell = cell;
             StartLabelTimer(OpenDelay);
         }
 
-        void Refs_MouseLeave(object sender, MouseEventArgs e) { if (!LabelPopup.IsOpen) HideLabels(); }
+        void Refs_MouseLeave(object sender, MouseEventArgs e)
+        {
+            if (LabelPopup.IsOpen) return;
+            HideLabels();
+            AskHighlight(null);
+        }
 
         // A list that opens between the two clicks of a double-click would swallow the second one
         void Refs_MouseDown(object sender, MouseButtonEventArgs e) { HideLabels(); }
@@ -70,6 +78,7 @@ namespace Twigline
         void HideLabels()
         {
             if (labelTimer != null) labelTimer.Stop();
+            if (LabelPopup.IsOpen) AskHighlight(null);
             LabelPopup.IsOpen = false;
         }
 

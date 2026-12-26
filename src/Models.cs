@@ -60,6 +60,9 @@ namespace Twigline
         public int From, To;
         public SegKind Kind;
         public bool Dashed;
+        public CommitRow Child;    // the line runs from this commit…
+        public string Parent;      // …down to this one
+        public bool First;         // to its first parent; false for the lines of a merge
     }
 
     public class CommitRow : INotifyPropertyChanged
@@ -77,6 +80,7 @@ namespace Twigline
         public List<GitRef> Refs = new List<GitRef>();
 
         public int Column;
+        public CommitRow LineTop;  // the newest commit on the line this one is on
         public List<Seg> Segs = new List<Seg>();
 
         string subject;
@@ -107,6 +111,21 @@ namespace Twigline
                 if (h != null) h(this, new PropertyChangedEventArgs("TextOpacity"));
             }
         }
+        Highlight highlight;
+        /// <summary>The branch the mouse is on; null: nothing is faded because of it.</summary>
+        public Highlight Highlight
+        {
+            get { return highlight; }
+            set
+            {
+                if (highlight == value) return;
+                highlight = value;
+                var h = PropertyChanged;
+                if (h == null) return;
+                h(this, new PropertyChangedEventArgs("Highlight"));
+                h(this, new PropertyChangedEventArgs("TextOpacity"));
+            }
+        }
         bool compared;
         /// <summary>true for the version that is compared with the selected one.</summary>
         public bool Compared
@@ -120,7 +139,7 @@ namespace Twigline
                 if (h != null) h(this, new PropertyChangedEventArgs("Compared"));
             }
         }
-        public double TextOpacity { get { return faded ? 0.35 : 1; } }
+        public double TextOpacity { get { return faded || (highlight != null && !highlight.Has(this)) ? 0.35 : 1; } }
 
         public string ShortSha { get { return IsWip ? "" : Sha.Substring(0, 7); } }
         /// <summary>Short for the list: the time for this year, the year for older commits. RowTip has both.</summary>
@@ -171,7 +190,7 @@ namespace Twigline
         }
     }
 
-    public class FileItem
+    public class FileItem : FileRow
     {
         public string Path;
         public string OldPath;     // old path of a renamed file
@@ -180,12 +199,19 @@ namespace Twigline
         public string Conflict;    // git's XY code for a conflict: UU, DU, UD…
         public DiffRange Range;    // set in a comparison of two versions
         public string Sha;         // set when the diff must be read from another commit (untracked files in a stash)
+        public bool InTree;        // the row above it shows the folder
+
+        int added = -1, removed = -1;
+        public override int Added { get { return added; } }
+        public override int Removed { get { return removed; } }
+        public void SetCount(int plus, int minus) { added = plus; removed = minus; Refresh(); }
 
         public string Name { get { return System.IO.Path.GetFileName(Path.TrimEnd('/')); } }
         public string Dir
         {
             get { int i = Path.TrimEnd('/').LastIndexOf('/'); return i < 0 ? "" : Path.Substring(0, i); }
         }
+        public string DirText { get { return InTree ? "" : Dir; } }
         public string Tip { get { return OldPath == null ? Path : OldPath + "  →  " + Path; } }
         public string Badge { get { return Code == '?' ? "+" : Code == 'U' ? "!" : Code.ToString(); } }
         public Brush BadgeBrush

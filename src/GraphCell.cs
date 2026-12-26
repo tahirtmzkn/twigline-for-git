@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
@@ -9,7 +10,7 @@ namespace Twigline
     public class GraphCell : FrameworkElement
     {
         public const double LaneW = 24, Pad = 16;
-        const double R = 10, Corner = 8;
+        const double R = 10, Corner = 8, FadedLine = 0.2, FadedNode = 0.3;
 
         public static readonly DependencyProperty RowProperty = DependencyProperty.Register(
             "Row", typeof(CommitRow), typeof(GraphCell),
@@ -19,6 +20,16 @@ namespace Twigline
         {
             get { return (CommitRow)GetValue(RowProperty); }
             set { SetValue(RowProperty, value); }
+        }
+
+        public static readonly DependencyProperty HighlightProperty = DependencyProperty.Register(
+            "Highlight", typeof(Highlight), typeof(GraphCell),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public Highlight Highlight
+        {
+            get { return (Highlight)GetValue(HighlightProperty); }
+            set { SetValue(HighlightProperty, value); }
         }
 
         static readonly Pen[] Solid = Palette.Lane.Select(b => MakePen(b, 2, false)).ToArray();
@@ -40,16 +51,49 @@ namespace Twigline
 
         static double X(int lane) { return Pad + lane * LaneW; }
 
+        /// <returns>The lane at this position; -1 between two lanes.</returns>
+        public static int LaneAt(double x)
+        {
+            int lane = (int)Math.Round((x - Pad) / LaneW);
+            return lane >= 0 && Math.Abs(x - X(lane)) <= R ? lane : -1;
+        }
+
         protected override void OnRender(DrawingContext dc)
         {
             CommitRow row = Row;
             if (row == null) return;
             double h = ActualHeight, mid = h / 2, cx = X(row.Column);
             int n = Palette.Lane.Length;
+            Highlight on = Highlight;
+            bool faded = on != null && !on.Has(row);
 
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, h));   // the mouse is also noticed next to a thin line
+            if (faded) dc.PushOpacity(FadedLine);
             if (row.Refs.Count > 0) dc.DrawLine(Link[row.Column % n], new Point(0, mid), new Point(cx, mid));
+            if (faded) dc.Pop();
 
-            foreach (Seg s in row.Segs)
+            if (on != null)
+            {
+                dc.PushOpacity(FadedLine);
+                DrawLines(dc, row, s => !on.Has(s));
+                dc.Pop();
+            }
+            DrawLines(dc, row, s => on == null || on.Has(s));
+
+            if (faded)
+            {
+                dc.DrawEllipse(Bg, null, new Point(cx, mid), row.Parents.Length > 1 ? 5.5 : R, row.Parents.Length > 1 ? 5.5 : R);   // hides the lines below
+                dc.PushOpacity(FadedNode);
+            }
+            DrawNode(dc, row, new Point(cx, mid));
+            if (faded) dc.Pop();
+        }
+
+        void DrawLines(DrawingContext dc, CommitRow row, Func<Seg, bool> which)
+        {
+            double h = ActualHeight, mid = h / 2, cx = X(row.Column);
+            int n = Palette.Lane.Length;
+            foreach (Seg s in row.Segs.Where(which))
             {
                 int lane = s.Kind == SegKind.Out ? s.To : s.From;
                 Pen pen = (s.Dashed ? Dashed : Solid)[lane % n];
@@ -62,9 +106,13 @@ namespace Twigline
                     else dc.DrawGeometry(null, pen, Elbow(x, end, cx, mid));
                 }
             }
+        }
 
+        static void DrawNode(DrawingContext dc, CommitRow row, Point c)
+        {
+            double cx = c.X, mid = c.Y;
+            int n = Palette.Lane.Length;
             Brush fill = Palette.Lane[row.Column % n];
-            var c = new Point(cx, mid);
             if (row.IsWip) dc.DrawEllipse(Bg, Dashed[row.Column % n], c, R - 1, R - 1);
             else if (row.Stash != null)
             {

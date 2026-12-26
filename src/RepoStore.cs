@@ -79,6 +79,13 @@ namespace Twigline
             set { Set("wholefile", value ? "on" : "off"); }
         }
 
+        /// <summary>Shows changed files in a folder tree instead of a plain list.</summary>
+        public static bool FileTree
+        {
+            get { return Get("filetree") == "on"; }
+            set { Set("filetree", value ? "on" : "off"); }
+        }
+
         public static bool AutoFetch
         {
             get { return Get("autofetch") != "off"; }

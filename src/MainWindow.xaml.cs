@@ -48,7 +48,8 @@ namespace Twigline
             if (profiles.Remembered != null) Loaded += (s, e) => SignIn(profiles.Remembered);
             else ShowLogin();
             MessageList.ItemsSource = messages;
-            Deactivated += (s, e) => HideLabels();
+            ShowTreeButtons();
+            Deactivated += (s, e) => { HideLabels(); AskHighlight(null); };
             Activated += async (s, e) => { await PollAsync(); await RefreshWipDiffAsync(); };
             timer.Tick += async (s, e) => { if (IsActive) { await PollAsync(); await AutoFetchAsync(); } };
             timer.Start();
@@ -95,6 +96,7 @@ namespace Twigline
                 repo = r;
                 snap = null;
                 detailSha = null;
+                foreach (ListBox l in new[] { UnstagedList, StagedList, DetailFiles }) ClearFiles(l);
                 filledMessage = null;
                 nextAutoFetch = DateTime.MinValue;
                 autoFetchFailed = false;
@@ -153,6 +155,7 @@ namespace Twigline
             if (newRows)
             {
                 HideLabels();
+                ForgetHighlight();
                 var sel = Commits.SelectedItem as CommitRow;
                 string keep = first || sel == null ? "" : sel.Sha;
                 ScrollViewer sv = FindScroll(Commits);
@@ -174,15 +177,14 @@ namespace Twigline
 
             if (newStatus)
             {
-                updating = true;
-                UnstagedList.ItemsSource = st.Unstaged;
-                StagedList.ItemsSource = st.Staged;
-                updating = false;
+                ShowFiles(UnstagedList, st.Unstaged);
+                ShowFiles(StagedList, st.Staged);
                 UnstagedTitle.Text = "Unstaged Files (" + st.Unstaged.Count + ")";
                 StagedTitle.Text = "Staged Files (" + st.Staged.Count + ")";
                 ShowOperation(st, first ? null : old.Status);
                 SyncWipDiff();
             }
+            if (newStatus || old.Status.Stamp != st.Stamp) { Task count = CountWipAsync(); }
             if (compare != null && (newRows || (newStatus && compare.To.IsWip))) RefreshCompare();
 
             RepoName.Text = repo.Name;
@@ -211,6 +213,7 @@ namespace Twigline
             CancelBtn.Visibility = Vis(cancellable);
             onlyInfo = false;
             HideLabels();
+            if (wipCount != null) wipCount.Cancel();   // git must not read files that are about to change
             UpdateButtons();
             string error = null;
             try
@@ -240,6 +243,7 @@ namespace Twigline
             CancelBtn.Visibility = Visibility.Collapsed;
             busy = false;
             UpdateButtons();
+            if (wipCount != null && wipCount.IsCancellationRequested) { Task count = CountWipAsync(); }
             return error == null;
         }
 
@@ -533,7 +537,7 @@ namespace Twigline
             DetailDate.Text = row.Date.ToString("d MMMM yyyy HH:mm");
             DetailSha.Text = "commit " + row.Sha + (row.Parents.Length == 0 ? "" : "\nparent " + string.Join(", ", row.Parents.Select(p => p.Substring(0, 7))));
             DetailFilesTitle.Text = "Changed files";
-            DetailFiles.ItemsSource = null;
+            ClearFiles(DetailFiles);
             try
             {
                 Task<string> msg = repo.CommitMessageAsync(row.Sha);
@@ -541,8 +545,9 @@ namespace Twigline
                 await Task.WhenAll(msg, files);
                 if (detailSha != row.Sha) return;   // another commit was selected in the meantime
                 DetailMessage.Text = msg.Result;
-                DetailFiles.ItemsSource = files.Result;
+                ShowFiles(DetailFiles, files.Result);
                 DetailFilesTitle.Text = "Changed files (" + files.Result.Count + ")";
+                await CountLinesAsync(true, row.Sha);
             }
             catch (GitException ex) { ShowError(ex.Message); }
         }
@@ -552,7 +557,7 @@ namespace Twigline
         async void Files_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             var lb = (ListBox)sender;
-            if (updating || lb.SelectedItems.Count != 1) return;
+            if (updating || lb.SelectedItems.Count != 1 || lb.SelectedItem is FolderRow) return;
             updating = true;
             foreach (ListBox other in new[] { UnstagedList, StagedList, DetailFiles })
                 if (other != lb) other.UnselectAll();
@@ -658,7 +663,7 @@ namespace Twigline
             if (diffFile == null || diffSha != null) return;
             FileItem f = (diffFile.Staged ? snap.Status.Staged : snap.Status.Unstaged).FirstOrDefault(x => x.Path == diffFile.Path);
             if (f == null) CloseDiff();
-            else (f.Staged ? StagedList : UnstagedList).SelectedItem = f;   // the selection event reloads the diff
+            else SelectFile(f.Staged ? StagedList : UnstagedList, f, null);
         }
 
         void CloseDiff()
@@ -681,9 +686,7 @@ namespace Twigline
 
         async void FileAction_Click(object sender, RoutedEventArgs e)
         {
-            var f = (FileItem)((FrameworkElement)sender).DataContext;
-            var sel = (f.Staged ? StagedList : UnstagedList).SelectedItems.Cast<FileItem>().ToList();
-            await ToggleStageAsync(sel.Contains(f) ? sel : new List<FileItem> { f });
+            await ToggleStageAsync(FilesFor(((FrameworkElement)sender).DataContext));
         }
 
         async void Files_DoubleClick(object sender, MouseButtonEventArgs e)

@@ -20,6 +20,7 @@ namespace Twigline
         public List<FileItem> Unstaged = new List<FileItem>();
         public RepoOp Op;
         public string OpText = "";
+        public string Stamp;           // sizes and times of the unstaged files
         public bool HasConflicts { get { return Unstaged.Any(f => f.Code == 'U'); } }
     }
 
@@ -88,6 +89,7 @@ namespace Twigline
             };
             ReadOperation(s.Status);
             s.Status.Raw += s.Status.Op + s.Status.OpText;
+            s.Status.Stamp = await Task.Run(() => StampOf(s.Status.Unstaged));
             foreach (GitRef r in s.Refs) r.Solo = Solo.Contains(r.FullName);
             Solo.RemoveAll(n => !s.Refs.Any(r => r.FullName == n));   // deleted branches
             s.Signature = s.Status.Head + "|" + s.Status.Branch + "|" + refsRaw + "|" + wtRaw + "|" + stashRaw + "|" + string.Join(" ", Solo);

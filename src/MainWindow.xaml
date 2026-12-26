@@ -6,15 +6,46 @@
         WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}" Foreground="{StaticResource Fg}"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <Window.Resources>
+    <SolidColorBrush x:Key="AddedText" Color="#5FBF5A"/>
+    <SolidColorBrush x:Key="RemovedText" Color="#E0555A"/>
+    <!-- A file, without buttons -->
+    <DataTemplate x:Key="CommitFileTpl">
+      <DockPanel Height="26" ToolTip="{Binding Tip}" Background="Transparent">
+        <Border DockPanel.Dock="Left" Padding="{Binding Indent}"/>
+        <TextBlock Text="{Binding Badge}" Width="26" Foreground="{Binding BadgeBrush}" FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center"/>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,6,0">
+          <TextBlock Text="{Binding AddedText}" Foreground="{StaticResource AddedText}" FontSize="11" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding RemovedText}" Foreground="{StaticResource RemovedText}" FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Text="{Binding DirText}" Foreground="{StaticResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="CommitFolderTpl">
+      <DockPanel Height="26" ToolTip="{Binding Tip}" Background="Transparent">
+        <Border DockPanel.Dock="Left" Padding="{Binding Indent}"/>
+        <TextBlock Style="{StaticResource Icon}" Text="{Binding Chevron}" Width="20" FontSize="8" TextAlignment="Center" Foreground="{StaticResource Dim}"/>
+        <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="13" Margin="0,0,6,0" Foreground="{StaticResource Dim}"/>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,6,0" Visibility="{Binding SumVis}">
+          <TextBlock Text="{Binding AddedText}" Foreground="{StaticResource AddedText}" FontSize="11" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding RemovedText}" Foreground="{StaticResource RemovedText}" FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Text="{Binding CountText}" Foreground="{StaticResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center"/>
+      </DockPanel>
+    </DataTemplate>
+    <g:FileRowTemplates x:Key="PlainRows" File="{StaticResource CommitFileTpl}" Folder="{StaticResource CommitFolderTpl}"/>
+    <Style x:Key="TreeIcon" TargetType="Path">
+      <Setter Property="Data" Value="M0.5,1.5 H8 M3.5,1.5 V10.5 M3.5,6 H11.5 M3.5,10.5 H11.5"/>
+      <Setter Property="Stroke" Value="{StaticResource Fg}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <!-- The same rows in the working tree lists, with buttons while the mouse is on them -->
     <DataTemplate x:Key="FileTpl">
-      <Grid Height="26" ToolTip="{Binding Tip}" Background="Transparent">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="26"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
-        <TextBlock Text="{Binding Badge}" Foreground="{Binding BadgeBrush}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center"/>
-        <TextBlock Grid.Column="2" Text="{Binding Dir}" Foreground="{StaticResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-        <StackPanel x:Name="Act" Grid.Column="3" Orientation="Horizontal" Visibility="Hidden">
+      <Grid Height="26" Background="Transparent">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <ContentControl Content="{Binding}" Focusable="False" ContentTemplateSelector="{StaticResource PlainRows}"/>
+        <StackPanel x:Name="Act" Grid.Column="1" Orientation="Horizontal" Visibility="Collapsed">
           <Button Padding="5,1" Margin="0,0,3,0" Click="DiscardFile_Click" ToolTip="Discard changes" AutomationProperties.Name="Discard">
             <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="11"/>
           </Button>
@@ -30,13 +61,6 @@
           <Setter TargetName="Act" Property="Visibility" Value="Visible"/>
         </DataTrigger>
       </DataTemplate.Triggers>
-    </DataTemplate>
-    <DataTemplate x:Key="CommitFileTpl">
-      <DockPanel Height="26" ToolTip="{Binding Tip}">
-        <TextBlock Text="{Binding Badge}" Width="26" Foreground="{Binding BadgeBrush}" FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center"/>
-        <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
-        <TextBlock Text="{Binding Dir}" Foreground="{StaticResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-      </DockPanel>
     </DataTemplate>
     <!-- Buttons next to a @@ line of a working tree diff -->
     <DataTemplate x:Key="HunkTpl">
@@ -264,7 +288,7 @@
                       <TextBlock Text="{Binding MoreText}" FontSize="11" VerticalAlignment="Center"/>
                     </Border>
                   </Grid>
-                  <g:GraphCell Grid.Column="1" Row="{Binding}" Width="{Binding ActualWidth, ElementName=HGraph}"/>
+                  <g:GraphCell Grid.Column="1" Row="{Binding}" Highlight="{Binding Highlight}" MouseMove="Graph_MouseMove" MouseLeave="Graph_MouseLeave" Width="{Binding ActualWidth, ElementName=HGraph}"/>
                   <TextBlock x:Name="Msg" Grid.Column="2" Text="{Binding Subject}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   <TextBlock Grid.Column="3" Text="{Binding Author}" Width="{Binding ActualWidth, ElementName=HAuthor}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" Padding="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   <TextBlock Grid.Column="4" Text="{Binding DateText}" Width="{Binding ActualWidth, ElementName=HDate}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
@@ -426,10 +450,13 @@
             <Button x:Name="DiscardAllBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4,4,0,4" Click="DiscardAll_Click" ToolTip="Discard all changes" AutomationProperties.Name="Discard all changes">
               <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="12"/>
             </Button>
+            <Button x:Name="FileTreeBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4,4,0,4" Click="FileTree_Click" AutomationProperties.Name="Folder tree">
+              <Path Style="{StaticResource TreeIcon}"/>
+            </Button>
             <TextBlock x:Name="UnstagedTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
           </DockPanel>
           <ListBox x:Name="UnstagedList" SelectionMode="Extended" ItemTemplate="{StaticResource FileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                   SelectionChanged="Files_SelectionChanged" MouseDoubleClick="Files_DoubleClick" ContextMenuOpening="Files_ContextMenuOpening">
+                   PreviewMouseLeftButtonDown="Files_MouseDown" PreviewKeyDown="Files_KeyDown" SelectionChanged="Files_SelectionChanged" MouseDoubleClick="Files_DoubleClick" ContextMenuOpening="Files_ContextMenuOpening">
             <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           </ListBox>
         </DockPanel>
@@ -440,7 +467,7 @@
             <TextBlock x:Name="StagedTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
           </DockPanel>
           <ListBox x:Name="StagedList" SelectionMode="Extended" ItemTemplate="{StaticResource FileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                   SelectionChanged="Files_SelectionChanged" MouseDoubleClick="Files_DoubleClick" ContextMenuOpening="Files_ContextMenuOpening">
+                   PreviewMouseLeftButtonDown="Files_MouseDown" PreviewKeyDown="Files_KeyDown" SelectionChanged="Files_SelectionChanged" MouseDoubleClick="Files_DoubleClick" ContextMenuOpening="Files_ContextMenuOpening">
             <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           </ListBox>
         </DockPanel>
@@ -490,9 +517,15 @@
           <TextBox x:Name="DetailSha" IsReadOnly="True" BorderThickness="0" Background="Transparent" Foreground="{StaticResource Dim}" FontFamily="Consolas" FontSize="12" Padding="0" Margin="-2,8,0,0" TextWrapping="Wrap"/>
         </StackPanel>
         <Border DockPanel.Dock="Top" Background="{StaticResource Bar}" Height="30">
-          <TextBlock x:Name="DetailFilesTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          <DockPanel>
+            <Button x:Name="DetailTreeBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4" Click="FileTree_Click" AutomationProperties.Name="Folder tree">
+              <Path Style="{StaticResource TreeIcon}"/>
+            </Button>
+            <TextBlock x:Name="DetailFilesTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          </DockPanel>
         </Border>
-        <ListBox x:Name="DetailFiles" ItemTemplate="{StaticResource CommitFileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Files_SelectionChanged" ContextMenuOpening="Files_ContextMenuOpening">
+        <ListBox x:Name="DetailFiles" ItemTemplateSelector="{StaticResource PlainRows}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 PreviewMouseLeftButtonDown="Files_MouseDown" PreviewKeyDown="Files_KeyDown" SelectionChanged="Files_SelectionChanged" ContextMenuOpening="Files_ContextMenuOpening">
           <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
         </ListBox>
       </DockPanel>

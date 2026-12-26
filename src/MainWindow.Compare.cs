@@ -81,7 +81,7 @@ namespace Twigline
             updating = false;
             Commits.ScrollIntoView(Commits.SelectedItem);
             ShowSearchCount();
-            DetailFiles.ItemsSource = null;
+            ClearFiles(DetailFiles);
             DetailFilesTitle.Text = "Changed files";
             CompareRelation.Text = "";
             CompareSince.Visibility = Visibility.Collapsed;
@@ -170,22 +170,21 @@ namespace Twigline
 
         async void ShowCompareFiles(List<FileItem> files, DiffRange range)
         {
-            var old = DetailFiles.ItemsSource as List<FileItem>;
+            List<FileItem> old = FilesOf(DetailFiles);
             bool same = old != null && DiffRange.Same(range, compare.Range) && old.Select(f => f.Code + f.Tip).SequenceEqual(files.Select(f => f.Code + f.Tip));
             FileItem open = diffFile != null && diffFile.Range != null && !historyOn ? diffFile : null;
             compare.Range = range;
             DetailFilesTitle.Text = files.Count == 0 ? "No differences" : "Changed files (" + files.Count + ")";
             if (!same)
             {
-                updating = true;
-                DetailFiles.ItemsSource = files;
-                updating = false;
+                ShowFiles(DetailFiles, files);
             }
+            Task count = CountLinesAsync(true, null);
             if (open == null) return;
             if (same) { if (range.ToDisk) await ShowDiffAsync(open, diffSha); return; }
             FileItem now = files.FirstOrDefault(f => f.Path == open.Path);
             if (now == null) CloseDiff();
-            else DetailFiles.SelectedItem = now;   // the selection event loads the diff
+            else SelectFile(DetailFiles, now, ShaOf(now));
         }
 
         async void CompareSwap_Click(object sender, RoutedEventArgs e)
