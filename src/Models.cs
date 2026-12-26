@@ -50,6 +50,7 @@ namespace Twigline
         public FontWeight Weight { get; set; }
         public Brush Back { get; set; }
         public Brush Edge { get; set; }
+        public string Extra { get { return ((Ref.Ahead > 0 ? "↑" + Ref.Ahead + " " : "") + (Ref.Behind > 0 ? "↓" + Ref.Behind : "")).Trim(); } }
     }
 
     public enum SegKind { Pass, In, Out }
@@ -139,6 +140,7 @@ namespace Twigline
         }
 
         public RefLabel MainLabel { get; private set; }
+        public List<RefLabel> Labels { get; private set; }   // the main label and the ones behind "+3"
         public string MoreText { get; private set; }
         public string RefsTip { get; private set; }
 
@@ -146,20 +148,20 @@ namespace Twigline
         public void BuildLabels()
         {
             if (Refs.Count == 0) return;
-            var sorted = Refs.OrderByDescending(r => r.IsHead).ThenBy(r => r.Kind).ThenBy(r => r.Name).ToList();
-            GitRef m = sorted[0];
             int c = Column % Palette.Lane.Length;
-            MainLabel = new RefLabel
+            Labels = Refs.OrderByDescending(r => r.IsHead).ThenBy(r => r.Kind).ThenBy(r => r.Name).Select(r => new RefLabel
             {
-                Ref = m,
-                Text = m.Name,
-                Glyph = GlyphOf(m),
-                Weight = m.IsHead ? FontWeights.Bold : FontWeights.Normal,
+                Ref = r,
+                Text = r.Name,
+                Glyph = GlyphOf(r),
+                Weight = r.IsHead ? FontWeights.Bold : FontWeights.Normal,
                 Back = Palette.LaneDim[c],
                 Edge = Palette.Lane[c]
-            };
-            if (sorted.Count > 1) MoreText = "+" + (sorted.Count - 1);
-            RefsTip = string.Join("\n", sorted.Select(r => r.Name)) + "\nDouble-click to check out " + m.Name;
+            }).ToList();
+            MainLabel = Labels[0];
+            // Several labels open as a list instead of a tip
+            if (Labels.Count > 1) MoreText = "+" + (Labels.Count - 1);
+            else RefsTip = MainLabel.Text + (MainLabel.Ref.IsHead ? "" : "\nDouble-click to check out");
         }
 
         static string GlyphOf(GitRef r)

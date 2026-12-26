@@ -47,6 +47,8 @@ namespace Twigline
             Login.SignedIn += SignIn;
             if (profiles.Remembered != null) Loaded += (s, e) => SignIn(profiles.Remembered);
             else ShowLogin();
+            MessageList.ItemsSource = messages;
+            Deactivated += (s, e) => HideLabels();
             Activated += async (s, e) => { await PollAsync(); await RefreshWipDiffAsync(); };
             timer.Tick += async (s, e) => { if (IsActive) { await PollAsync(); await AutoFetchAsync(); } };
             timer.Start();
@@ -116,8 +118,9 @@ namespace Twigline
         async Task PollAsync()
         {
             if (repo == null || busy || reloading) return;
-            try { await ReloadAsync(false); }
-            catch (GitException ex) { ShowError(ex.Message); }
+            const string source = "poll";
+            try { await ReloadAsync(false); ForgetErrors(source); }
+            catch (GitException ex) { ShowError(ex.Message, source); }
         }
 
         async Task ReloadAsync(bool force)
@@ -148,6 +151,7 @@ namespace Twigline
 
             if (newRows)
             {
+                HideLabels();
                 var sel = Commits.SelectedItem as CommitRow;
                 string keep = first || sel == null ? "" : sel.Sha;
                 ScrollViewer sv = FindScroll(Commits);
@@ -192,8 +196,9 @@ namespace Twigline
             UpdateButtons();
         }
 
-        /// <summary>Every operation that changes the repository goes through here: one at a time, error bar, then refresh.</summary>
-        async Task<bool> RunAsync(string text, string done, Func<CancellationToken, Task> action, bool cancellable = false, bool reload = false)
+        /// <summary>Every operation that changes the repository goes through here: one at a time, then refresh and a message.</summary>
+        /// <param name="quiet">Report success in the status bar only.</param>
+        async Task<bool> RunAsync(string text, string done, Func<CancellationToken, Task> action, bool cancellable = false, bool reload = false, bool quiet = false)
         {
             if (busy) return false;
             busy = true;
@@ -203,7 +208,8 @@ namespace Twigline
             Progress.IsIndeterminate = true;
             Progress.Visibility = Visibility.Visible;
             CancelBtn.Visibility = Vis(cancellable);
-            ErrorBar.Visibility = Visibility.Collapsed;
+            onlyInfo = false;
+            HideLabels();
             UpdateButtons();
             string error = null;
             try
@@ -221,7 +227,10 @@ namespace Twigline
                 try { await ReloadAsync(false); }
                 catch (GitException ex) { error = error ?? ex.Message; }
             }
-            if (error != null) { ShowError(error); StatusText.Text = before; }
+            if (error == null) ForgetErrors(text);
+            if (error != null && cancel.IsCancellationRequested) Tell(error);
+            else if (error != null) { ShowError(error, text); StatusText.Text = before; }
+            else if (result != null && reload && !quiet) Tell(result, onlyInfo ? MessageKind.Info : MessageKind.Done);
             else if (result != null) StatusText.Text = result;
             else if (StatusText.Text == text) StatusText.Text = before;
 
@@ -233,15 +242,9 @@ namespace Twigline
             return error == null;
         }
 
-        Task<bool> GitOp(string text, string done, Func<CancellationToken, Task> action, bool cancellable = false)
+        Task<bool> GitOp(string text, string done, Func<CancellationToken, Task> action, bool cancellable = false, bool quiet = false)
         {
-            return RunAsync(text, done, action, cancellable, true);
-        }
-
-        void ShowError(string m)
-        {
-            ErrorText.Text = m;
-            ErrorBar.Visibility = Visibility.Visible;
+            return RunAsync(text, done, action, cancellable, true, quiet);
         }
 
         void UpdateButtons()
@@ -309,7 +312,7 @@ namespace Twigline
                 {
                     remote = await repo.DefaultRemoteAsync();
                     if (!InputDialog.Confirm(this, "Push", "\"" + st.Branch + "\" is not tracked on the remote yet. Push it as " + remote + "/" + st.Branch + "?", "Push"))
-                    { StatusText.Text = "Push cancelled."; return; }
+                    { StatusText.Text = "Push cancelled."; onlyInfo = true; return; }
                 }
                 string error = null;
                 try { await repo.PushAsync(remote, st.Branch, ct); }
@@ -330,7 +333,7 @@ namespace Twigline
         }
 
         void Cancel_Click(object sender, RoutedEventArgs e) { cancel.Cancel(); }
-        void ErrorClose_Click(object sender, RoutedEventArgs e) { ErrorBar.Visibility = Visibility.Collapsed; }
+
 
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
@@ -677,20 +680,20 @@ namespace Twigline
         {
             if (busy || !ConfirmMarkers(files)) return Task.FromResult(0);
             return files[0].Staged
-                ? GitOp("Unstaging…", Files(files.Count) + " unstaged.", ct => repo.UnstageAsync(files))
-                : GitOp("Staging…", Files(files.Count) + " staged.", ct => repo.StageAsync(files));
+                ? GitOp("Unstaging…", Files(files.Count) + " unstaged.", ct => repo.UnstageAsync(files), quiet: true)
+                : GitOp("Staging…", Files(files.Count) + " staged.", ct => repo.StageAsync(files), quiet: true);
         }
 
         async void StageAll_Click(object sender, RoutedEventArgs e)
         {
             if (!ConfirmMarkers(snap.Status.Unstaged)) return;
-            await GitOp("Staging…", "All changes staged.", ct => repo.StageAllAsync());
+            await GitOp("Staging…", "All changes staged.", ct => repo.StageAllAsync(), quiet: true);
         }
 
         async void UnstageAll_Click(object sender, RoutedEventArgs e)
         {
             var all = snap.Status.Staged.ToList();
-            await GitOp("Unstaging…", "All files unstaged.", ct => repo.UnstageAsync(all));
+            await GitOp("Unstaging…", "All files unstaged.", ct => repo.UnstageAsync(all), quiet: true);
         }
 
         void Summary_TextChanged(object sender, TextChangedEventArgs e) { UpdateButtons(); }

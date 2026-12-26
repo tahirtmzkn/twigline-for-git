@@ -144,15 +144,6 @@
       </DockPanel>
     </Border>
 
-    <!-- Error bar -->
-    <Border x:Name="ErrorBar" DockPanel.Dock="Top" Background="#5A2A30" Padding="10,6" Visibility="Collapsed">
-      <DockPanel>
-        <Button x:Name="ErrorClose" DockPanel.Dock="Right" Click="ErrorClose_Click" VerticalAlignment="Top" Padding="6" ToolTip="Close">
-          <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="10"/>
-        </Button>
-        <TextBox x:Name="ErrorText" IsReadOnly="True" Background="Transparent" BorderThickness="0" TextWrapping="Wrap" MaxHeight="130" VerticalScrollBarVisibility="Auto"/>
-      </DockPanel>
-    </Border>
 
     <Grid>
       <Grid.ColumnDefinitions>
@@ -249,7 +240,7 @@
           <GridSplitter Grid.Column="1" Width="3" HorizontalAlignment="Right"/>
         </Grid>
         <Grid>
-          <ListBox x:Name="Commits" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible" SelectionChanged="Commits_SelectionChanged"
+          <ListBox x:Name="Commits" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible" SelectionChanged="Commits_SelectionChanged" ScrollViewer.ScrollChanged="Commits_ScrollChanged"
                    PreviewMouseLeftButtonDown="Commits_MouseDown" ContextMenuOpening="Commits_ContextMenuOpening">
             <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
             <ListBox.ItemTemplate>
@@ -259,7 +250,8 @@
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
-                  <Grid Width="{Binding ActualWidth, ElementName=HRef}" ToolTip="{Binding RefsTip}">
+                  <!-- No background: only the labels react to the mouse, not the empty space next to them -->
+                  <Grid Width="{Binding ActualWidth, ElementName=HRef}" ToolTip="{Binding RefsTip}" MouseEnter="Refs_MouseEnter" MouseLeave="Refs_MouseLeave" PreviewMouseDown="Refs_MouseDown">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Border x:Name="Chip" Opacity="{Binding TextOpacity}" MouseLeftButtonDown="Chip_MouseDown" Margin="6,4,0,4" CornerRadius="4" BorderThickness="1" Padding="6,0" HorizontalAlignment="Right"
                             Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}">
@@ -268,7 +260,9 @@
                         <TextBlock Text="{Binding MainLabel.Text}" FontWeight="{Binding MainLabel.Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                       </DockPanel>
                     </Border>
-                    <TextBlock Grid.Column="1" Text="{Binding MoreText}" FontSize="11" Foreground="{StaticResource Dim}" Margin="4,0" VerticalAlignment="Center"/>
+                    <Border x:Name="More" Grid.Column="1" Opacity="{Binding TextOpacity}" Margin="3,6,3,6" Padding="4,0" CornerRadius="3" Background="{StaticResource Line}">
+                      <TextBlock Text="{Binding MoreText}" FontSize="11" VerticalAlignment="Center"/>
+                    </Border>
                   </Grid>
                   <g:GraphCell Grid.Column="1" Row="{Binding}" Width="{Binding ActualWidth, ElementName=HGraph}"/>
                   <TextBlock x:Name="Msg" Grid.Column="2" Text="{Binding Subject}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -278,6 +272,7 @@
                 </Grid>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding MainLabel}" Value="{x:Null}"><Setter TargetName="Chip" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                  <DataTrigger Binding="{Binding MoreText}" Value="{x:Null}"><Setter TargetName="More" Property="Visibility" Value="Collapsed"/></DataTrigger>
                   <DataTrigger Binding="{Binding Compared}" Value="True"><Setter TargetName="CommitRowGrid" Property="Background" Value="{StaticResource Sel}"/></DataTrigger>
                   <DataTrigger Binding="{Binding IsWip}" Value="True">
                     <Setter TargetName="Msg" Property="FontStyle" Value="Italic"/>
@@ -503,6 +498,55 @@
       </DockPanel>
     </Grid>
   </DockPanel>
+
+  <!-- Every branch and tag of a commit; opens over its label in the graph -->
+  <Popup x:Name="LabelPopup" Placement="Relative" AllowsTransparency="True" StaysOpen="True">
+    <Border x:Name="LabelBox" Background="{StaticResource Panel}" BorderThickness="1" CornerRadius="5" Padding="4,3" MaxWidth="520" TextBlock.Foreground="{StaticResource Fg}">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="Double-click to check out, right-click for more" FontSize="11" Foreground="{StaticResource Dim}" Margin="4,4,4,2"/>
+        <ListBox x:Name="LabelList" MaxHeight="300" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" PreviewMouseLeftButtonDown="LabelList_MouseDown"
+                 PreviewMouseWheel="LabelList_MouseWheel" ContextMenuOpening="LabelList_ContextMenuOpening">
+          <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Border x:Name="Item" Margin="0,1" CornerRadius="4" BorderThickness="1" Padding="6,2" Background="{Binding Back}" BorderBrush="Transparent">
+                <DockPanel>
+                  <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="11" Margin="0,0,6,0"/>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Extra}" FontSize="11" Foreground="{StaticResource Dim}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="{Binding Text}" FontWeight="{Binding Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+              </Border>
+              <DataTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Item" Property="BorderBrush" Value="{Binding Edge}"/></Trigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+  </Popup>
+
+  <!-- Messages -->
+  <ItemsControl x:Name="MessageList" Width="400" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,34" Focusable="False">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate>
+        <Border Margin="0,6,0,0" CornerRadius="5" BorderThickness="1" Background="{StaticResource Bar}" BorderBrush="{Binding Color}">
+          <DockPanel Margin="10,7,6,7">
+            <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" Foreground="{Binding Color}" FontSize="14" VerticalAlignment="Top" Margin="0,3,8,0"/>
+            <Button DockPanel.Dock="Right" Click="MessageClose_Click" VerticalAlignment="Top" Padding="6" ToolTip="Close" AutomationProperties.Name="Close message">
+              <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="9"/>
+            </Button>
+            <StackPanel>
+              <TextBox Text="{Binding Title, Mode=OneTime}" IsReadOnly="True" Background="Transparent" BorderThickness="0" Padding="0,1" TextWrapping="Wrap" MaxHeight="90" VerticalScrollBarVisibility="Auto"/>
+              <TextBox Text="{Binding Details, Mode=OneTime}" Visibility="{Binding DetailsVis}" IsReadOnly="True" Background="Transparent" BorderThickness="0" Padding="0,1" Margin="0,3,0,0" FontSize="12"
+                       Foreground="{StaticResource Dim}" TextWrapping="Wrap" MaxHeight="120" VerticalScrollBarVisibility="Auto"/>
+              <Button Content="OK" Visibility="{Binding OkVis}" Click="MessageClose_Click" HorizontalAlignment="Right" FontSize="12" Padding="16,2" Margin="0,6,4,1" BorderBrush="{StaticResource Dim}"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
   <g:LoginPage x:Name="Login" Visibility="Collapsed"/>
   </Grid>
 </Window>

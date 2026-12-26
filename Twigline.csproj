@@ -54,6 +54,8 @@
     <Compile Include="src\MainWindow.Diff.cs" />
     <Compile Include="src\WordDiff.cs" />
     <Compile Include="src\MainWindow.Solo.cs" />
+    <Compile Include="src\MainWindow.Labels.cs" />
+    <Compile Include="src\MainWindow.Messages.cs" />
     <Compile Include="src\GitRepo.Setup.cs" />
     <Compile Include="src\Models.cs" />
     <Compile Include="src\GraphLayout.cs" />

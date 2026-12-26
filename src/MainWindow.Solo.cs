@@ -74,7 +74,7 @@ namespace Twigline
         /// <summary>Explains why a commit cannot be selected.</summary>
         void TellMissing(string sha)
         {
-            StatusText.Text = "Commit " + sha.Substring(0, 7) + (repo.Solo.Count > 0 ? " is hidden by solo. Choose \"Show all\" above the graph to see it." : " is older than the commits in the graph.");
+            Tell("Commit " + sha.Substring(0, 7) + (repo.Solo.Count > 0 ? " is hidden by solo. Choose \"Show all\" above the graph to see it." : " is older than the commits in the graph."));
         }
     }
 }

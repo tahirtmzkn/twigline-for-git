@@ -146,7 +146,7 @@ namespace Twigline
                 + "\"? The current version of the file is put in the Recycle Bin first.", "Discard", true)) return;
             string done = act == LineAction.Stage ? " staged." : act == LineAction.Unstage ? " unstaged." : " discarded.";
             await GitOp(act == LineAction.Stage ? "Staging…" : act == LineAction.Unstage ? "Unstaging…" : "Discarding…", n + done,
-                ct => repo.ApplyLinesAsync(f, d, lines, act));
+                ct => repo.ApplyLinesAsync(f, d, lines, act), quiet: act != LineAction.Discard);
             await RefreshWipDiffAsync();
         }
 

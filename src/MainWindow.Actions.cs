@@ -47,7 +47,7 @@ namespace Twigline
 
         void Copy(string text)
         {
-            try { Clipboard.SetDataObject(text, true); StatusText.Text = "Copied: " + text; }
+            try { Clipboard.SetDataObject(text, true); Tell("Copied: " + text); }
             catch (System.Runtime.InteropServices.ExternalException) { ShowError("The clipboard is in use by another program. Try again."); }
         }
 
@@ -229,19 +229,22 @@ namespace Twigline
             m.Items.Clear();
             if (n != null && !busy)
             {
-                if (n.Kind == NodeKind.Ref)
-                {
-                    AddItem(m, n.Ref.IsHead ? n.Ref.Name + " is checked out" : "Checkout " + n.Ref.Name, () => CheckoutAsync(n.Ref), !n.Ref.IsHead);
-                    AddItem(m, "Create branch from " + n.Ref.Name + "…", () => CreateBranchAsync(n.Ref.Sha, n.Ref.Name));
-                    AddRefItems(m, n.Ref);
-                    AddLine(m);
-                    AddItem(m, "Copy name", () => Copy(n.Ref.Name));
-                }
+                if (n.Kind == NodeKind.Ref) AddBranchItems(m, n.Ref);
                 else if (n.Kind == NodeKind.Stash) AddStashItems(m, n.Stash);
                 else if (n.Key == Sidebar.Local) AddItem(m, "Create branch…", () => CreateBranchAtHeadAsync());
                 else if (n.Key == Sidebar.Tags) AddItem(m, "Create tag…", () => CreateTagAtHeadAsync());
             }
             if (m.Items.Count == 0) e.Handled = true;   // do not open an empty menu
+        }
+
+        /// <summary>The whole menu of a branch or tag in the sidebar and in the label list.</summary>
+        void AddBranchItems(ItemsControl m, GitRef r)
+        {
+            AddItem(m, r.IsHead ? r.Name + " is checked out" : "Checkout " + r.Name, () => CheckoutAsync(r), !r.IsHead);
+            AddItem(m, "Create branch from " + r.Name + "…", () => CreateBranchAsync(r.Sha, r.Name));
+            AddRefItems(m, r);
+            AddLine(m);
+            AddItem(m, "Copy name", () => Copy(r.Name));
         }
 
         /// <summary>The merge/rebase/rename/push/delete items for a branch or tag.</summary>
@@ -349,7 +352,7 @@ namespace Twigline
                 else if (!await repo.DeleteBranchAsync(r.Name, false))
                 {
                     if (!InputDialog.Confirm(this, "Branch is not merged", "\"" + r.Name + "\" has commits that are not merged into the current branch or its remote. If you delete it, only Undo can bring them back, until you close Twigline.", "Delete anyway", true))
-                    { StatusText.Text = "Branch was not deleted."; return; }
+                    { StatusText.Text = "Branch was not deleted."; onlyInfo = true; return; }
                     await repo.DeleteBranchAsync(r.Name, true);
                 }
                 StatusText.Text = "Deleted " + r.Name + ".";
