@@ -8,7 +8,7 @@ See your branches, merges and stashes as a graph, review changes side by side, c
 
 ![Side-by-side diff with two lines selected for staging](docs/diff.png)
 
-> **Beta (0.2.0).** Discard, reset and force push can remove work. Try the app on a repository that has a backup first.
+> **Beta (0.3.0).** Discard, reset and force push can remove work. Try the app on a repository that has a backup first.
 
 ## Requirements
 
@@ -57,7 +57,7 @@ Profiles, the repository list and your settings are saved per Windows user in `%
 - **Force push**: offered when a normal push is rejected after a rebase, amend or reset. It is refused if the remote has commits your branch never had.
 - **Create a branch**: the **Branch** button or the `+` next to LOCAL starts it at the current commit. Right-click any commit, branch or tag to start it there. The branch menu also renames and deletes.
 - **Tags**: right-click a commit, or use the `+` next to TAGS for the current one. A tag with a message also stores your name and the date. Right-click a tag to push or delete it; a new tag stays on your computer until you push it. Pushing and deleting on the server use `origin`, or the first remote if there is no `origin`.
-- **Checkout**: double-click a branch in the list or its label in the graph, or use the right-click menu. Checking out a remote branch creates a local one that tracks it.
+- **Checkout**: double-click a branch in the list or its label in the graph, or use the right-click menu. Checking out a remote branch creates a local one that tracks it. If uncommitted changes are in the way, **Stash and check out** in the error message puts them aside first; **Pop** brings them back.
 - **Working trees**: `+` creates one, double-click opens it.
 - **Messages**: results show up in the lower left corner for a few seconds. Errors stay there until you close them or the same action works.
 - **Layout**: the size and position of the window and the widths of the panels are kept for the next start.
