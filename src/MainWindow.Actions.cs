@@ -41,8 +41,16 @@ namespace Twigline
 
         static T Context<T>(object source) where T : class
         {
-            var d = source as FrameworkElement;
+            var d = VisualOf(source) as FrameworkElement;
             return d == null ? null : d.DataContext as T;
+        }
+
+        /// <summary>Text with several colors consists of parts that are not visuals. For such a part this returns the text box it is in.</summary>
+        static DependencyObject VisualOf(object source)
+        {
+            var d = source as DependencyObject;
+            while (d is FrameworkContentElement) d = ((FrameworkContentElement)d).Parent;
+            return d;
         }
 
         /// <param name="note">Shown in the status bar instead of a message with the text.</param>

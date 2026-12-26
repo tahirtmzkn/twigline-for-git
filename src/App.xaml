@@ -229,6 +229,7 @@
           <ControlTemplate TargetType="MenuItem">
             <Border x:Name="B" Background="Transparent" CornerRadius="5" Padding="10,6">
               <DockPanel>
+                <TextBlock x:Name="Tick" DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="11" Width="20" Foreground="Transparent" Visibility="Collapsed"/>
                 <TextBlock x:Name="Arrow" DockPanel.Dock="Right" Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="8" Margin="16,0,0,0" Visibility="Collapsed"/>
                 <ContentPresenter ContentSource="Header"/>
                 <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right"
@@ -238,6 +239,8 @@
               </DockPanel>
             </Border>
             <ControlTemplate.Triggers>
+              <Trigger Property="IsCheckable" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Foreground" Value="{StaticResource Accent}"/></Trigger>
               <Trigger Property="HasItems" Value="True"><Setter TargetName="Arrow" Property="Visibility" Value="Visible"/></Trigger>
               <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Sel}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
@@ -249,6 +252,24 @@
     <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
       <Setter Property="Template">
         <Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Margin="0,4" Background="{StaticResource Line}"/></ControlTemplate></Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="ColumnGrip" TargetType="Thumb">
+      <Setter Property="Width" Value="9"/>
+      <Setter Property="Cursor" Value="SizeWE"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Thumb">
+            <Border Background="Transparent"><Border x:Name="L" Width="1" Margin="0,5" Background="#4A5062"/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="L" Property="Width" Value="3"/>
+                <Setter TargetName="L" Property="Background" Value="{StaticResource Accent}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
       </Setter>
     </Style>
 

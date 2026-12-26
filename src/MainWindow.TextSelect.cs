@@ -31,7 +31,7 @@ namespace Twigline
 
         static bool InNumbers(object source)
         {
-            for (var d = source as DependencyObject; d is Visual && !(d is ListBoxItem); d = VisualTreeHelper.GetParent(d))
+            for (DependencyObject d = VisualOf(source); d is Visual && !(d is ListBoxItem); d = VisualTreeHelper.GetParent(d))
                 if (d is FrameworkElement && (((FrameworkElement)d).Tag as string) == "numbers") return true;
             return false;
         }
@@ -146,7 +146,7 @@ namespace Twigline
         void Main_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (diff == null || Context<DiffLine>(e.OriginalSource) != null) return;
-            for (var d = e.OriginalSource as DependencyObject; d is Visual; d = VisualTreeHelper.GetParent(d))
+            for (DependencyObject d = VisualOf(e.OriginalSource); d is Visual; d = VisualTreeHelper.GetParent(d))
                 if (d is ButtonBase || d is ScrollBar || d is Thumb || d is TextBoxBase) return;
             if (textColumn != null || PickBar.Visibility == Visibility.Visible) ClearPicks();
         }

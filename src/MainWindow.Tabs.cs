@@ -147,7 +147,7 @@ namespace Twigline
 
         static bool OnClose(object source)
         {
-            var d = source as DependencyObject;
+            DependencyObject d = VisualOf(source);
             while (d is Visual && !(d is Button)) d = VisualTreeHelper.GetParent(d);
             return d is Button && ((Button)d).Name != "TabBtn";
         }

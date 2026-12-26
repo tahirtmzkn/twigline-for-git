@@ -36,10 +36,9 @@ namespace Twigline
         {
             InitializeComponent();
             Native.DarkTitleBar(this);
+            LoadColumns();
             RestoreLayout();
             Header.SizeChanged += (s, e) => FitColumns();
-            HRef.SizeChanged += (s, e) => FitColumns();
-            HGraph.SizeChanged += (s, e) => FitColumns();
             Closing += (s, e) => SaveLayout();
             RefreshSide();
             LoadTabs();
@@ -172,7 +171,7 @@ namespace Twigline
                 updating = false;
                 if (sv != null) sv.ScrollToVerticalOffset(off);
                 if (first || old.LaneCount != s.LaneCount)
-                    GraphCol.Width = new GridLength(Math.Min(GraphCell.Pad * 2 + Math.Max(1, s.LaneCount - 1) * GraphCell.LaneW, 300));
+                    FitGraphColumn();
                 RefreshSide();
                 Task pictures = ShowAvatarsAsync();
                 ShowSolo();
@@ -484,7 +483,7 @@ namespace Twigline
 
         static bool InButton(object o)
         {
-            for (var d = o as DependencyObject; d is Visual; d = VisualTreeHelper.GetParent(d))
+            for (DependencyObject d = VisualOf(o); d is Visual; d = VisualTreeHelper.GetParent(d))
                 if (d is Button) return true;
             return false;
         }

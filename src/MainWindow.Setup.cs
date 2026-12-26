@@ -86,16 +86,6 @@ namespace Twigline
             return v;
         }
 
-        /// <summary>Hides the SHA, then the author, then the date while the commit message would get too little room.</summary>
-        void FitColumns()
-        {
-            const double message = 260;
-            var cols = new[] { ShaCol, AuthorCol, DateCol };
-            var widths = new double[] { 64, 112 + HAvatar.Width, 92 };
-            double room = Header.ActualWidth - HRef.ActualWidth - HGraph.ActualWidth;
-            for (int i = 0; i < cols.Length; i++)
-                cols[i].Width = new GridLength(room - widths.Skip(i).Sum() >= message ? widths[i] : 0);
-        }
 
         void SaveLayout()
         {
@@ -104,7 +94,7 @@ namespace Twigline
             try
             {
                 Settings.Set("window", Pack(r.Left, r.Top, r.Width, r.Height, WindowState == WindowState.Maximized ? 1 : 0));
-                Settings.Set("panels", Pack(SideCol.ActualWidth, RightCol.ActualWidth, RefCol.ActualWidth));
+                Settings.Set("panels", Pack(SideCol.ActualWidth, RightCol.ActualWidth, ColumnOf(RefKey).Width));
             }
             catch (IOException) { }   // not worth an error while closing
             catch (UnauthorizedAccessException) { }
@@ -117,7 +107,7 @@ namespace Twigline
             {
                 SideCol.Width = new GridLength(Math.Max(SideCol.MinWidth, Math.Min(p[0], 700)));
                 RightCol.Width = new GridLength(Math.Max(RightCol.MinWidth, Math.Min(p[1], 900)));
-                RefCol.Width = new GridLength(Math.Max(RefCol.MinWidth, Math.Min(p[2], 500)));
+                ColumnOf(RefKey).Width = Math.Max(ColumnOf(RefKey).Min, Math.Min(p[2], 500));
             }
             if (w == null) return;
             Width = Math.Max(MinWidth, w[2]);
