@@ -94,8 +94,10 @@ namespace Twigline
             try
             {
                 bool stash = snap.Stashes.Any(s => s.Sha == sha);   // a stash is a merge of internal commits; begin at the commit below it
+                bool disk = sha == null || sha == DiffRange.WorkingTree;
                 string path = (sha == null || stash) && f.Code == 'R' ? f.OldPath : f.Path;
-                List<HistoryRow> rows = await repo.FileHistoryAsync(path, sha == null ? "HEAD" : stash ? sha + "^" : sha, c.Token);
+                string start = f.Range != null && f.Code == 'D' ? f.Range.From : disk ? "HEAD" : stash ? sha + "^" : sha;
+                List<HistoryRow> rows = await repo.FileHistoryAsync(path, start, c.Token);
                 if (c.IsCancellationRequested) return;
                 HistoryTitle.Text = "History of " + f.Name + "   •   " + (rows.Count == GitRepo.MaxHistory ? "the newest " : "") + rows.Count + (rows.Count == 1 ? " commit" : " commits");
                 updating = true;
@@ -132,8 +134,20 @@ namespace Twigline
             ContextMenu m = HistoryList.ContextMenu;
             m.Items.Clear();
             if (r == null) { e.Handled = true; return; }
+            AddItem(m, "Compare with working tree", () => ShowDiffAsync(VersusDisk(r), DiffRange.WorkingTree), System.IO.File.Exists(repo.FullPath(baseFile.Path)));
+            AddLine(m);
             AddItem(m, "Show commit in graph", () => GoToCommitOrTell(r.Commit.Sha));
             AddItem(m, "Copy commit SHA", () => Copy(r.Commit.Sha));
+        }
+
+        FileItem VersusDisk(HistoryRow r)
+        {
+            bool renamed = r.File.Path != baseFile.Path;
+            return new FileItem
+            {
+                Path = baseFile.Path, OldPath = renamed ? r.File.Path : null, Code = renamed ? 'R' : 'M',
+                Range = new DiffRange { From = r.Commit.Sha, To = DiffRange.WorkingTree }
+            };
         }
 
         void GoToCommitOrTell(string sha)
@@ -162,13 +176,14 @@ namespace Twigline
             DiffList.ItemsSource = LeftList.ItemsSource = RightList.ItemsSource = null;
             ClearPicks();
             if (!same) { blame = null; BlameList.ItemsSource = null; }
-            DiffTitle.Text = f.Tip + (sha == null ? "" : "   @ " + sha.Substring(0, 7));
+            bool disk = sha == null || sha == DiffRange.WorkingTree;
+            DiffTitle.Text = f.Tip + (disk ? "" : "   @ " + sha.Substring(0, 7));
             DiffPanel.Visibility = Visibility.Visible;
             UpdateFileView();
             try
             {
                 // A deleted file is shown as it was before
-                string rev = f.Code != 'D' ? sha : sha == null ? "HEAD" : sha + "^";
+                string rev = f.Code != 'D' ? disk ? null : sha : f.Range != null ? f.Range.From : disk ? "HEAD" : sha + "^";
                 List<BlameLine> b = await repo.BlameAsync(f.Path, rev, c.Token);
                 if (c.IsCancellationRequested) return null;
                 if (blame != null && blame.Select(l => l.Commit.Sha + l.Text).SequenceEqual(b.Select(l => l.Commit.Sha + l.Text))) return null;   // keep the scroll position

@@ -21,7 +21,7 @@ namespace Twigline
 
         void AddHunkButtons(List<DiffLine> lines)
         {
-            if (!CanPick) return;
+            if (!CanPick || diff.Whole) return;   // the whole file is a single hunk
             foreach (DiffLine l in lines.Where(x => x.Kind == '@'))
             {
                 l.HunkText = StageAction + " hunk";
@@ -111,6 +111,7 @@ namespace Twigline
             if (row < 0 || !CanPick || busy) { e.Handled = true; return; }
             var line = Context<DiffLine>(e.OriginalSource);
             if (!IsPicked(row)) { ClearPicks(); PickRow(row, false, false); }
+            if (diff.Whole && PickedLines().Count == 0) { e.Handled = true; return; }
 
             List<DiffLine> picked = PickedLines(), hunk = diff.HunkOf(line.Source ?? DiffColumns().Select(c => c[row].Source ?? c[row]).First(diff.Lines.Contains));
             LineAction act = StageAction;
@@ -120,8 +121,8 @@ namespace Twigline
                 if (!diffFile.Staged) AddItem(m, "Discard " + LineCount(picked.Count) + "…", () => ApplyLinesAsync(picked, LineAction.Discard));
                 AddLine(m);
             }
-            AddItem(m, act + " hunk", () => ApplyLinesAsync(hunk, act));
-            if (!diffFile.Staged) AddItem(m, "Discard hunk…", () => ApplyLinesAsync(hunk, LineAction.Discard));
+            if (!diff.Whole) AddItem(m, act + " hunk", () => ApplyLinesAsync(hunk, act));
+            if (!diff.Whole && !diffFile.Staged) AddItem(m, "Discard hunk…", () => ApplyLinesAsync(hunk, LineAction.Discard));
         }
 
         async void PickStage_Click(object sender, RoutedEventArgs e) { await ApplyLinesAsync(PickedLines(), StageAction); }
@@ -132,7 +133,7 @@ namespace Twigline
         List<DiffLine> HunkOf(object button)
         {
             var head = Context<DiffLine>(button);
-            return diff.HunkOf(head.Source ?? head);
+            return diff == null ? new List<DiffLine>() : diff.HunkOf(head.Source ?? head);   // null: the diff is being loaded again
         }
 
         async Task ApplyLinesAsync(List<DiffLine> lines, LineAction act)
@@ -149,10 +150,11 @@ namespace Twigline
             await RefreshWipDiffAsync();
         }
 
-        /// <summary>Reloads an open working tree diff. Edits to a file that is already listed as changed do not show up in the status.</summary>
+        /// <summary>Reloads an open working tree diff or comparison. Edits to a file that is already listed as changed do not show up in the status.</summary>
         async Task RefreshWipDiffAsync()
         {
-            if (diffFile != null && diffSha == null && !busy) await ShowDiffAsync(diffFile, null);
+            if (compare != null && compare.To.IsWip && !busy) await LoadCompareAsync();
+            else if (diffFile != null && diffSha == null && !busy) await ShowDiffAsync(diffFile, null);
         }
     }
 }

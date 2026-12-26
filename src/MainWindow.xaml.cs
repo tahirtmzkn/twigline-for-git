@@ -27,6 +27,7 @@ namespace Twigline
         string detailSha;           // commit shown in the right panel
         FileItem diffFile;
         string diffSha;
+        int diffRun;                // counts loads, so that a slow old one does not replace a newer one
         FileDiff diff;
         readonly string startPath;
 
@@ -87,6 +88,7 @@ namespace Twigline
                 SaveDraft();
                 CloseDiff();
                 CloseSearch();
+                EndCompare();
                 repo = r;
                 snap = null;
                 detailSha = null;
@@ -152,12 +154,14 @@ namespace Twigline
                 updating = true;
                 Commits.ItemsSource = s.Rows;
                 Commits.SelectedItem = s.Rows.FirstOrDefault(r => r.Sha == keep) ?? s.Rows[0];
+                RestoreCompare();
+                if (compare != null && Commits.SelectedItem != compare.From && Commits.SelectedItem != compare.To) Commits.SelectedItem = compare.To;
                 updating = false;
                 if (sv != null) sv.ScrollToVerticalOffset(off);
                 if (first || old.LaneCount != s.LaneCount)
                     GraphCol.Width = new GridLength(Math.Min(GraphCell.Pad * 2 + Math.Max(1, s.LaneCount - 1) * GraphCell.LaneW, 300));
                 RefreshSide();
-                ShowSelectedCommit();
+                if (compare == null) ShowSelectedCommit();
                 RefreshSearch();
             }
 
@@ -172,6 +176,7 @@ namespace Twigline
                 ShowOperation(st, first ? null : old.Status);
                 SyncWipDiff();
             }
+            if (compare != null && (newRows || (newStatus && compare.To.IsWip))) RefreshCompare();
 
             RepoName.Text = repo.Name;
             RepoName.ToolTip = repo.Root;
@@ -335,7 +340,9 @@ namespace Twigline
                 if (PickBar.Visibility == Visibility.Visible) ClearPicks(); else CloseDiff();
                 e.Handled = true;
             }
+            else if (ChangeKey(e.Key)) e.Handled = true;
             else if (SearchKey(e.Key) || UndoKey(e.Key)) e.Handled = true;
+            else if (e.Key == Key.Escape && compare != null) { StopCompare(); e.Handled = true; }
             base.OnPreviewKeyDown(e);
         }
 
@@ -441,6 +448,7 @@ namespace Twigline
             CommitRow r = snap.Rows.FirstOrDefault(x => x.Sha == sha);
             if (r == null) return;
             CloseDiff();
+            if (compare != null && Commits.SelectedItem == r) StopCompare();
             Commits.SelectedItem = r;
             Commits.ScrollIntoView(r);
         }
@@ -481,6 +489,7 @@ namespace Twigline
         void Commits_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (updating) return;
+            EndCompare();
             ShowSelectedCommit();
             ShowSearchCount();
         }
@@ -491,6 +500,8 @@ namespace Twigline
             if (row == null) return;
             WipPanel.Visibility = Vis(row.IsWip);
             DetailPanel.Visibility = Vis(!row.IsWip);
+            CompareInfo.Visibility = Visibility.Collapsed;
+            DetailInfo.Visibility = Visibility.Visible;
             if (row.IsWip) { detailSha = null; return; }
             if (row.Sha == detailSha) return;
 
@@ -525,17 +536,18 @@ namespace Twigline
                 if (other != lb) other.UnselectAll();
             updating = false;
             var f = (FileItem)lb.SelectedItem;
-            string sha = lb == DetailFiles ? f.Sha ?? detailSha : null;
+            string sha = lb == DetailFiles ? ShaOf(f) : null;
             if (!IsShown(f, sha)) ResetFileView();
             await ShowDiffAsync(f, sha);
         }
 
-        bool IsShown(FileItem f, string sha) { return diffFile != null && diffFile.Path == f.Path && diffFile.Staged == f.Staged && diffSha == sha; }
+        bool IsShown(FileItem f, string sha) { return diffFile != null && diffFile.Path == f.Path && diffFile.Staged == f.Staged && diffSha == sha && DiffRange.Same(diffFile.Range, f.Range); }
 
-        /// <param name="sha">null for changes in the working tree.</param>
+        /// <param name="sha">null for changes in the working tree; in a comparison the version it ends at.</param>
         async Task ShowDiffAsync(FileItem f, string sha)
         {
             bool same = IsShown(f, sha);
+            int run = ++diffRun;
             diffFile = f;
             diffSha = sha;
             if (blameOn)
@@ -547,9 +559,9 @@ namespace Twigline
             }
             try
             {
-                FileDiff d = await repo.DiffAsync(f, sha);
-                if (diffFile != f || blameOn || (same && diff != null && diff.SameAs(d))) return;   // keep the selected lines if nothing changed
-                DiffTitle.Text = f.Tip + (sha != null ? "   @ " + sha.Substring(0, 7) : f.Staged ? "   (staged)" : "   (unstaged)");
+                FileDiff d = await repo.DiffAsync(f, sha, Settings.WholeFile, ignoreSpace);
+                if (diffFile != f || run != diffRun || blameOn || (same && diff != null && diff.SameAs(d))) return;   // keep the selected lines if nothing changed
+                DiffTitle.Text = f.Tip + (f.Range != null ? "   " + f.Range.Text : sha != null ? "   @ " + sha.Substring(0, 7) : f.Staged ? "   (staged)" : "   (unstaged)");
                 diff = d;
                 DiffPanel.Visibility = Visibility.Visible;
                 UpdateFileView();
@@ -557,7 +569,7 @@ namespace Twigline
             }
             catch (GitException ex)
             {
-                if (diffFile != f) return;
+                if (diffFile != f || run != diffRun) return;
                 CloseDiff();
                 if (sha != null || !busy) ShowError(ex.Message);   // a running operation can delete the file in the meantime
             }
@@ -591,18 +603,21 @@ namespace Twigline
                 LeftList.ItemsSource = RightList.ItemsSource = null;
             }
             ClearPicks();
+            ResetChanges();
+            ShowDiffOptions();
             if (!toTop) return;
             foreach (ListBox l in new[] { DiffList, LeftList, RightList })
             {
                 ScrollViewer sv = FindScroll(l);
                 if (sv != null) { sv.ScrollToTop(); sv.ScrollToLeftEnd(); }
             }
+            if (diff.Whole) ScrollToFirstChange();
         }
 
         void DiffMode_Click(object sender, RoutedEventArgs e)
         {
             Settings.SplitDiff = sender == SplitBtn;
-            RenderDiff(true);
+            if (diff != null) RenderDiff(true);   // null: it is being loaded
         }
 
         // Scrolls the other side to the same position.

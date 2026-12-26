@@ -213,6 +213,11 @@ namespace Twigline
         {
             string raw = Need(await GitRunner.RunAsync(Root, "show", "--diff-merges=first-parent", "--no-show-signature",
                 "--name-status", "-M", "-z", "--format=", sha));
+            return ParseNameStatus(raw);
+        }
+
+        static List<FileItem> ParseNameStatus(string raw)
+        {
             var list = new List<FileItem>();
             string[] t = raw.Split('\0');
             for (int i = 0; i + 1 < t.Length; )
@@ -228,33 +233,43 @@ namespace Twigline
         }
 
         /// <param name="sha">null for changes in the working tree (staged/unstaged).</param>
+        /// <param name="whole">Shows the whole file. A file that is too long for this is shown as usual.</param>
         /// <param name="plain">Ignores text converters, which show something else than the real content of the file.</param>
-        public async Task<FileDiff> DiffAsync(FileItem f, string sha, bool plain = false)
+        public async Task<FileDiff> DiffAsync(FileItem f, string sha, bool whole = false, bool ignoreSpace = false, bool plain = false)
         {
             var a = new List<string>();
-            if (sha != null) a.AddRange(new[] { "show", "--diff-merges=first-parent", "--no-show-signature", "--format=", "-M", "--no-ext-diff", sha });
-            else if (f.Code == '?') a.AddRange(new[] { "diff", "--no-ext-diff", "--no-index" });
+            bool added = f.Code == '?' && (sha == null || f.Range != null);
+            if (added) a.AddRange(new[] { "diff", "--no-ext-diff", "--no-index" });
+            else if (f.Range != null)
+            {
+                a.AddRange(new[] { "diff", "--no-ext-diff", "-M", f.Range.From });
+                if (!f.Range.ToDisk) a.Add(f.Range.To);
+            }
+            else if (sha != null) a.AddRange(new[] { "show", "--diff-merges=first-parent", "--no-show-signature", "--format=", "-M", "--no-ext-diff", sha });
             else
             {
                 a.AddRange(new[] { "diff", "--no-ext-diff", "-M" });
                 if (f.Staged) a.Add("--cached");
             }
-            if (sha == null) a.AddRange(new[] { "--src-prefix=a/", "--dst-prefix=b/" });   // the user can turn the prefixes off
-            if (plain) a.Add("--no-textconv");
+            if (sha == null) a.InsertRange(1, new[] { "--src-prefix=a/", "--dst-prefix=b/" });   // the user can turn the prefixes off
+            if (plain) a.Insert(1, "--no-textconv");
+            if (ignoreSpace) a.Insert(1, "-w");
+            if (whole) a.Insert(1, "-U1000000");
             a.Add("--");
-            if (sha == null && f.Code == '?') a.Add("/dev/null");
+            if (added) a.Add("/dev/null");
             if (f.OldPath != null) a.Add(f.OldPath);
             a.Add(f.Path);
 
             GitResult r = await GitRunner.RunBytesAsync(Root, a.ToArray());
             // --no-index returns 1 when it finds a difference
-            if (!r.Ok && !(f.Code == '?' && r.ExitCode == 1 && r.Out != "")) throw new GitException(r.Message);
-            return await Task.Run(() => ParseDiff(r.Out));
+            if (!r.Ok && !(added && r.ExitCode == 1 && r.Out != "")) throw new GitException(r.Message);
+            FileDiff d = await Task.Run(() => ParseDiff(r.Out, whole, ignoreSpace));
+            return whole && d.Truncated ? await DiffAsync(f, sha, false, ignoreSpace, plain) : d;
         }
 
-        static FileDiff ParseDiff(string raw)
+        static FileDiff ParseDiff(string raw, bool whole, bool ignoreSpace)
         {
-            var d = new FileDiff();
+            var d = new FileDiff { Whole = whole, IgnoresSpace = ignoreSpace };
             List<DiffLine> list = d.Lines;
             int o = 0, n = 0;
             bool body = false;
@@ -290,7 +305,8 @@ namespace Twigline
                 else if (l.StartsWith("\\")) list.Add(new DiffLine { Kind = 'm', Text = l, Raw = l0 });
                 else list.Add(new DiffLine { Kind = ' ', OldNo = (o++).ToString(), NewNo = (n++).ToString(), Text = l, Raw = l0 });
             }
-            if (list.Count == 0) list.Add(new DiffLine { Kind = 'm', Text = "No text changes to show." });
+            if (list.Count == 0) list.Add(new DiffLine { Kind = 'm', Text = ignoreSpace ? "No changes other than spaces." : "No text changes to show." });
+            WordDiff.MarkLines(list, ignoreSpace);
             return d;
         }
 

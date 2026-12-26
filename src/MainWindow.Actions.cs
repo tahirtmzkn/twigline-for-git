@@ -65,7 +65,7 @@ namespace Twigline
             if (f == null || busy) { e.Handled = true; return; }
             if (list == DetailFiles)
             {
-                AddHistoryItems(m, f, f.Sha ?? detailSha);
+                AddHistoryItems(m, f, ShaOf(f));
                 AddLine(m);
                 AddItem(m, "Copy file path", () => Copy(f.Path));
                 return;
@@ -254,6 +254,7 @@ namespace Twigline
                 AddItem(m, "Merge " + r.Name + " into " + (Current ?? "HEAD"), () => MergeAsync(r.Name), idle);
                 AddItem(m, "Rebase " + (Current ?? "HEAD") + " onto " + r.Name, () => RebaseAsync(r.Name, r.Name), idle);
             }
+            AddCompareItems(m, r);
             AddLine(m);
             if (r.Kind == RefKind.Tag)
             {
@@ -304,6 +305,8 @@ namespace Twigline
             AddItem(reset, "Soft – keep all changes staged", () => ResetAsync(row, "soft"));
             AddItem(reset, "Mixed – keep changes, unstage them", () => ResetAsync(row, "mixed"));
             AddItem(reset, "Hard – discard all changes…", () => ResetAsync(row, "hard"));
+            AddLine(m);
+            AddCompareItems(m, row);
             AddLine(m);
             AddItem(m, "Copy commit SHA", () => Copy(row.Sha));
         }

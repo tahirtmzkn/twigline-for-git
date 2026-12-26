@@ -128,8 +128,8 @@ namespace Twigline
         /// <param name="shown">The diff on screen; nothing is done if the file no longer matches it.</param>
         public async Task ApplyLinesAsync(FileItem f, FileDiff shown, IEnumerable<DiffLine> selection, LineAction act)
         {
-            if (!(await DiffAsync(f, null, true)).SameAs(shown))
-                throw new GitException((await DiffAsync(f, null)).SameAs(shown)
+            if (!(await DiffAsync(f, null, shown.Whole, false, true)).SameAs(shown))
+                throw new GitException((await DiffAsync(f, null, shown.Whole)).SameAs(shown)
                     ? "This file is shown through a text converter, so single lines cannot be used. Stage or discard the whole file."
                     : "The file changed after this diff was loaded. The diff has been refreshed; select the lines again.");
 

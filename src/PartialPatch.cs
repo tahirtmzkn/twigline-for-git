@@ -15,11 +15,13 @@ namespace Twigline
         public string OldName, NewName, NewFile, DeletedFile;
         public int Files;
         public bool Truncated, Special;   // Special: a submodule or a symbolic link
+        public bool Whole;                // shows the file from the first to the last line
+        public bool IgnoresSpace;         // some changes are not shown, so the lines cannot be used for a patch
 
         /// <summary>Whether single lines can be staged. Conflict diffs (@@@) and binary files cannot be split.</summary>
         public bool CanPick
         {
-            get { return Files == 1 && !Truncated && !Special && OldName != null && NewName != null && Lines.Any(l => l.Kind == '@') && SplitDiff.CanSplit(Lines); }
+            get { return Files == 1 && !Truncated && !Special && !IgnoresSpace && OldName != null && NewName != null && Lines.Any(l => l.Kind == '@') && SplitDiff.CanSplit(Lines); }
         }
 
         public bool SameAs(FileDiff o) { return Lines.Select(l => l.Raw).SequenceEqual(o.Lines.Select(l => l.Raw)); }

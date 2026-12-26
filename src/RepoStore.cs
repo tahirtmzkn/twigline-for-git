@@ -72,6 +72,13 @@ namespace Twigline
             set { Set("diff", value ? "split" : "unified"); }
         }
 
+        /// <summary>Shows files from the first to the last line instead of only the changes.</summary>
+        public static bool WholeFile
+        {
+            get { return Get("wholefile") == "on"; }
+            set { Set("wholefile", value ? "on" : "off"); }
+        }
+
         public static bool AutoFetch
         {
             get { return Get("autofetch") != "off"; }

@@ -104,6 +104,19 @@ namespace Twigline
                 if (h != null) h(this, new PropertyChangedEventArgs("TextOpacity"));
             }
         }
+        bool compared;
+        /// <summary>true for the version that is compared with the selected one.</summary>
+        public bool Compared
+        {
+            get { return compared; }
+            set
+            {
+                if (compared == value) return;
+                compared = value;
+                var h = PropertyChanged;
+                if (h != null) h(this, new PropertyChangedEventArgs("Compared"));
+            }
+        }
         public double TextOpacity { get { return faded ? 0.35 : 1; } }
 
         public string ShortSha { get { return IsWip ? "" : Sha.Substring(0, 7); } }
@@ -161,6 +174,7 @@ namespace Twigline
         public char Code;          // M A D R C T U ?
         public bool Staged;
         public string Conflict;    // git's XY code for a conflict: UU, DU, UD…
+        public DiffRange Range;    // set in a comparison of two versions
         public string Sha;         // set when the diff must be read from another commit (untracked files in a stash)
 
         public string Name { get { return System.IO.Path.GetFileName(Path.TrimEnd('/')); } }
@@ -199,12 +213,28 @@ namespace Twigline
         public string Text { get; set; }
         public char Kind;          // '+', '-', ' ', '@', 'm' (info), 'x' (filler in the split view)
         public string Raw;         // the line as git printed it, one character per byte
+        public List<Mark> Marks;   // the words that changed; null: the whole line
         public DiffLine Source;    // in the split view: the line of the diff this one was made from
         public string HunkText { get; set; }       // label of the hunk button; null: no buttons
         public Visibility HunkVis { get { return HunkText == null ? Visibility.Collapsed : Visibility.Visible; } }
         public Visibility DiscardVis { get; set; }
 
         public bool IsChange { get { return Kind == '+' || Kind == '-'; } }
+
+        bool current;
+        /// <summary>Part of the change that was jumped to.</summary>
+        public bool Current
+        {
+            get { return current; }
+            set
+            {
+                if (current == value) return;
+                current = value;
+                var h = PropertyChanged;
+                if (h != null) h(this, new PropertyChangedEventArgs("Strip"));
+            }
+        }
+        public Brush Strip { get { return current ? Palette.Lane[0] : Brushes.Transparent; } }
 
         bool picked;
         /// <summary>Selected for staging, unstaging or discarding.</summary>
