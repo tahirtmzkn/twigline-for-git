@@ -29,6 +29,15 @@ namespace Twigline
             }
         }
 
+        /// <summary>For the branches at a commit. "origin/x" is left out next to "x": both show the same commits.</summary>
+        void AddSoloItems(ItemsControl m, CommitRow row)
+        {
+            List<GitRef> locals = row.Refs.Where(r => r.Kind == RefKind.Local).ToList();
+            foreach (GitRef r in locals.OrderBy(r => r.IsHead ? 0 : 1).ThenBy(r => r.Name)) AddSoloItems(m, r);
+            foreach (GitRef r in row.Refs.Where(r => r.Kind == RefKind.Remote).OrderBy(r => r.Name))
+                if (r.Solo || !locals.Any(l => r.Name.EndsWith("/" + l.Name))) AddSoloItems(m, r);
+        }
+
         async Task SetSoloAsync(IEnumerable<string> names)
         {
             if (busy) return;

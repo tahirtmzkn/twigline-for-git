@@ -296,8 +296,9 @@ namespace Twigline
             }
             foreach (GitRef t in row.Refs.Where(x => x.Kind == RefKind.Tag).OrderBy(x => x.Name))
                 AddRefItems(AddItem(m, "Tag " + t.Name, (Func<Task>)null), t);
-            foreach (GitRef r in row.Refs.Where(x => x.IsHead)) AddSoloItems(m, r);
             AddItem(m, "Checkout this commit (detached HEAD)", () => CheckoutCommitAsync(row.Sha, what));
+            AddLine(m);
+            AddSoloItems(m, row);
             AddLine(m);
             AddItem(m, "Create branch here…", () => CreateBranchAsync(row.Sha, what + " (" + row.Subject + ")"));
             AddItem(m, "Create tag here…", () => CreateTagAsync(row.Sha, what + " (" + row.Subject + ")"));
