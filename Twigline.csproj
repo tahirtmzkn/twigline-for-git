@@ -40,6 +40,7 @@
     <Compile Include="src\RebaseDialog.xaml.cs"><DependentUpon>RebaseDialog.xaml</DependentUpon></Compile>
     <Compile Include="src\Rebase.cs" />
     <Compile Include="src\GitRepo.Rebase.cs" />
+    <Compile Include="src\MainWindow.Palette.cs" />
     <Compile Include="src\MainWindow.Rebase.cs" />
     <Compile Include="src\App.xaml.cs"><DependentUpon>App.xaml</DependentUpon></Compile>
     <Compile Include="src\MainWindow.xaml.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>

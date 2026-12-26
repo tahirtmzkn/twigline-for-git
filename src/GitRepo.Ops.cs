@@ -207,7 +207,7 @@ namespace Twigline
             else await PathCommandAsync(PathsOf(files).Select(p => ":(literal)" + p), a.ToArray());
         }
 
-        /// <summary>Puts all changes aside before the action, and back if it fails. Returns false if there was nothing to put aside.</summary>
+        /// <summary>Puts all changes aside before the action, and back if it fails. If it stops because of conflicts, they stay in the stash. Returns false if there was nothing to put aside.</summary>
         public async Task<bool> StashForAsync(string message, Func<Task> action)
         {
             string before = await NewestStashAsync();
@@ -217,7 +217,8 @@ namespace Twigline
             try { await action(); }
             catch (GitException ex) { error = ex.Message; }
             if (error == null) return stashed;
-            if (stashed && !(await GitRunner.RunAsync(Root, "stash", "pop", "-q", "--index")).Ok)
+            if (stashed && InOperation) error += "\n\nYour changes are in the newest stash. Pop it when you are done.";
+            else if (stashed && !(await GitRunner.RunAsync(Root, "stash", "pop", "-q", "--index")).Ok)
                 error += "\n\nYour changes could not be put back. They are in the newest stash.";
             throw new GitException(error);
         }

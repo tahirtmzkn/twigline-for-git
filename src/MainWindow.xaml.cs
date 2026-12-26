@@ -257,7 +257,7 @@ namespace Twigline
             bool ready = repo != null && snap != null && !busy;
             PullBtn.IsEnabled = PushBtn.IsEnabled = BranchBtn.IsEnabled = RefreshBtn.IsEnabled = ready;
             SearchBtn.IsEnabled = repo != null && snap != null;
-            TabAddBtn.IsEnabled = ProfileBtn.IsEnabled = !busy;
+            TabAddBtn.IsEnabled = ProfileBtn.IsEnabled = PaletteBtn.IsEnabled = !busy;
             RepoStatus st = snap == null ? null : snap.Status;
             bool dirty = ready && st.Staged.Count + st.Unstaged.Count > 0;
             PullMenuBtn.IsEnabled = ready;
@@ -340,6 +340,8 @@ namespace Twigline
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
             if (!Main.IsEnabled) { }
+            else if (PaletteOpen) e.Handled = PaletteKey(e.Key);
+            else if (IsPaletteShortcut(e.Key)) { OpenPalette(); e.Handled = true; }
             else if (e.Key == Key.F5 && RefreshBtn.IsEnabled) { Refresh_Click(null, null); e.Handled = true; }
             else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && SearchBtn.IsEnabled) { OpenSearch(); e.Handled = true; }
             else if (e.Key == Key.Escape && DiffPanel.Visibility == Visibility.Visible)
@@ -403,30 +405,38 @@ namespace Twigline
         {
             if (busy || r.IsHead) return;
             if (r.Kind == RefKind.Tag) { await CheckoutCommitAsync(r.Sha, "tag " + r.Name); return; }
-            await SwitchAsync(r.Name, false, async () => "Checked out " + await repo.CheckoutAsync(r, snap.Refs) + ".");
+            await SwitchAsync(r.Name, async () => "Checked out " + await repo.CheckoutAsync(r, snap.Refs) + ".");
         }
 
         async Task CheckoutCommitAsync(string sha, string what)
         {
             if (busy || !InputDialog.Confirm(this, "Checkout", "Check out " + what + " directly? You will not be on any branch (detached HEAD). "
                 + "To keep new commits you make there, create a branch.", "Checkout")) return;
-            await SwitchAsync(what, false, async () => { await repo.CheckoutCommitAsync(sha); return "Checked out " + what + " (detached HEAD)."; });
+            await SwitchAsync(what, async () => { await repo.CheckoutCommitAsync(sha); return "Checked out " + what + " (detached HEAD)."; });
         }
 
         /// <param name="action">Does the checkout and returns the text to show.</param>
-        async Task SwitchAsync(string what, bool stash, Func<Task<string>> action)
+        Task SwitchAsync(string what, Func<Task<string>> action)
         {
-            string text = "Checking out " + what + "…";
-            bool ok = await UndoableOp(new UndoEntry { Text = "checkout " + what }, text, null, async ct =>
+            return StashableOp("checkout " + what, "check out", "Checking out " + what + "…", ct => action());
+        }
+
+        /// <summary>An operation that can be undone. If uncommitted changes get in its way, the error offers to stash them and try again.</summary>
+        /// <param name="name">As in "Undo merge main".</param>
+        /// <param name="verb">For the button "Stash and merge".</param>
+        /// <param name="action">Returns the text to show.</param>
+        async Task StashableOp(string name, string verb, string text, Func<CancellationToken, Task<string>> action, bool cancellable = false, bool stash = false)
+        {
+            bool ok = await UndoableOp(new UndoEntry { Text = name }, text, null, async ct =>
             {
                 string done = null;
-                Func<Task> checkout = async () => done = await action();
+                Func<Task> run = async () => done = await action(ct);
                 bool stashed = false;
-                if (stash) stashed = await repo.StashForAsync("Before checkout of " + what, checkout);
-                else await checkout();
+                if (stash) stashed = await repo.StashForAsync("Before " + name, run);
+                else await run();
                 StatusText.Text = done + (stashed ? " Your changes are in the newest stash; Pop brings them back." : "");
-            });
-            if (!ok && !stash) OfferStash(text, () => SwitchAsync(what, true, action));
+            }, cancellable);
+            if (!ok && !stash) OfferStash(text, "Stash and " + verb, () => StashableOp(name, verb, text, action, cancellable, true));
         }
 
         /// <param name="sha">null for the current commit.</param>
@@ -480,7 +490,11 @@ namespace Twigline
         {
             if (NodeOf(sender).Key == Sidebar.Local) { await CreateBranchAtHeadAsync(); return; }
             if (NodeOf(sender).Key == Sidebar.Tags) { await CreateTagAtHeadAsync(); return; }
+            await NewWorktreeAsync();
+        }
 
+        async Task NewWorktreeAsync()
+        {
             var d = new InputDialog(this, "New working tree",
                 "Opens a branch in its own folder. If the branch does not exist, it is created from the current commit.",
                 "Branch name", "Folder (leave empty to create it next to the repository)", "Create") { BRequired = false };

@@ -31,10 +31,15 @@ namespace Twigline
         public Visibility ActionVis { get { return Action == null ? Visibility.Collapsed : Visibility.Visible; } }
         public Visibility OkVis { get { return Kind == MessageKind.Error ? Visibility.Visible : Visibility.Collapsed; } }
 
-        /// <summary>The first line of an error becomes the title, without the "error:" git puts in front.</summary>
+        /// <summary>Lines of git that say nothing about the reason.</summary>
+        static readonly Regex Noise = new Regex(@"^(\s*|Aborting|Rebasing \(\d+/\d+\)|Merge with strategy \w+ failed\.|Updating [0-9a-f]+\.\.[0-9a-f]+)$");
+
+        /// <summary>The first line of an error becomes the title, without the "error:" git puts in front. Fetched branches and hints before the error are left out.</summary>
         public static Message Error(string text)
         {
-            string[] lines = text.Replace("\r", "").Split('\n').Select(l => Regex.Replace(l, "^(error|fatal): ", "").Replace("\t", "  ").TrimEnd()).Where(l => l != "" && l != "Aborting").ToArray();
+            string[] raw = text.Replace("\r\n", "\n").Split('\r', '\n').SkipWhile(l => Noise.IsMatch(l)).DefaultIfEmpty("").ToArray();
+            if (Regex.IsMatch(raw[0], "^(From|hint:) ")) raw = raw.SkipWhile(l => !Regex.IsMatch(l, "^(error|fatal): ")).DefaultIfEmpty(text).ToArray();
+            string[] lines = raw.Where(l => !Noise.IsMatch(l)).Select(l => Regex.Replace(l, "^(error|fatal): ", "").Replace("\t", "  ").TrimEnd()).ToArray();
             string title = lines.Length == 0 ? "The operation failed." : lines[0];
             return new Message { Kind = MessageKind.Error, Title = char.ToUpper(title[0]) + title.Substring(1), Details = string.Join("\n", lines.Skip(1)) };
         }
@@ -90,12 +95,14 @@ namespace Twigline
             foreach (Message m in messages.Where(x => x.Kind == MessageKind.Error && x.Source == source).ToList()) Dismiss(m);
         }
 
-        /// <summary>Adds a button to the error of a checkout that uncommitted changes got in the way of.</summary>
-        void OfferStash(string source, Func<Task> retry)
+        /// <summary>Adds a button to the error of an operation that uncommitted changes got in the way of.</summary>
+        void OfferStash(string source, string button, Func<Task> retry)
         {
-            Message m = messages.LastOrDefault(x => x.Kind == MessageKind.Error && x.Source == source && x.Title.Contains("would be overwritten by checkout"));
+            if (snap == null || snap.Status.Head == null || snap.Status.Op != RepoOp.None) return;
+            Message m = messages.LastOrDefault(x => x.Kind == MessageKind.Error && x.Source == source
+                && Regex.IsMatch(x.Title, "would be overwritten by|You have unstaged changes|index contains uncommitted changes"));
             if (m == null) return;
-            m.ActionText = "Stash and check out";
+            m.ActionText = button;
             m.Action = retry;
             messages[messages.IndexOf(m)] = m;
         }

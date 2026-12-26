@@ -321,8 +321,8 @@ namespace Twigline
             AddLine(m);
             AddItem(m, "Create branch here…", () => CreateBranchAsync(row.Sha, what + " (" + row.Subject + ")"));
             AddItem(m, "Create tag here…", () => CreateTagAsync(row.Sha, what + " (" + row.Subject + ")"));
-            AddItem(m, "Cherry-pick commit", () => UndoableOp(new UndoEntry { Text = "cherry-pick " + row.ShortSha }, "Cherry-picking…", "Cherry-picked " + row.ShortSha + ".", ct => repo.CherryPickAsync(row.Sha)), idle && !merge && !row.IsHead);
-            AddItem(m, "Revert commit", () => UndoableOp(new UndoEntry { Text = "revert " + row.ShortSha }, "Reverting…", "Reverted " + row.ShortSha + ".", ct => repo.RevertAsync(row.Sha, merge)), idle);
+            AddItem(m, "Cherry-pick commit", () => StashableOp("cherry-pick " + row.ShortSha, "cherry-pick", "Cherry-picking…", async ct => { await repo.CherryPickAsync(row.Sha); return "Cherry-picked " + row.ShortSha + "."; }), idle && !merge && !row.IsHead);
+            AddItem(m, "Revert commit", () => StashableOp("revert " + row.ShortSha, "revert", "Reverting…", async ct => { await repo.RevertAsync(row.Sha, merge); return "Reverted " + row.ShortSha + "."; }), idle);
             if (!row.IsHead) AddItem(m, "Rebase " + cur + " onto this commit", () => RebaseAsync(row.Sha, row.ShortSha), idle);
             AddRebaseItem(m, row);
             MenuItem reset = AddItem(m, "Reset " + cur + " to this commit", (Func<Task>)null, idle);
@@ -335,8 +335,19 @@ namespace Twigline
             AddItem(m, "Copy commit SHA", () => Copy(row.Sha));
         }
 
-        Task MergeAsync(string name) { return UndoableOp(new UndoEntry { Text = "merge " + name }, "Merging " + name + "…", "Merged " + name + " into " + (Current ?? "HEAD") + ".", ct => repo.MergeAsync(name)); }
-        Task RebaseAsync(string onto, string text) { return UndoableOp(new UndoEntry { Text = "rebase onto " + text }, "Rebasing…", "Rebased " + (Current ?? "HEAD") + " onto " + text + ".", ct => repo.RebaseAsync(onto)); }
+        Task MergeAsync(string name)
+        {
+            string done = "Merged " + name + " into " + (Current ?? "HEAD") + ".";
+            return StashableOp("merge " + name, "merge", "Merging " + name + "…", async ct => { await repo.MergeAsync(name); return done; });
+        }
+
+        Task RebaseAsync(string onto, string text)
+        {
+            string done = "Rebased " + (Current ?? "HEAD") + " onto " + text + ".";
+            return StashableOp("rebase onto " + text, "rebase", "Rebasing…", async ct => { await repo.RebaseAsync(onto); return done; });
+        }
+
+        Task FetchAsync() { return GitOp("Fetching…", "Fetch completed.", ct => repo.FetchAsync(ct), true); }
 
         async Task ResetAsync(CommitRow row, string mode)
         {
@@ -465,7 +476,7 @@ namespace Twigline
         {
             if (Current == null) { ShowError("You are in detached HEAD state. Check out a branch before pulling."); return; }
             if (snap.Status.Upstream == null) { ShowError("\"" + Current + "\" is not tracking a remote branch. The first push will set this up."); return; }
-            await UndoableOp(new UndoEntry { Text = "pull" }, "Pulling…", "Pull completed.", ct => repo.PullAsync(mode, ct), true);
+            await StashableOp("pull", "pull", "Pulling…", async ct => { await repo.PullAsync(mode, ct); return "Pull completed."; }, true);
         }
 
         const int AutoFetchMinutes = 5;
@@ -502,7 +513,7 @@ namespace Twigline
         void PullMenu_Click(object sender, RoutedEventArgs e)
         {
             var m = new ContextMenu { PlacementTarget = PullMenuBtn, Placement = PlacementMode.Bottom };
-            AddItem(m, "Fetch all", () => GitOp("Fetching…", "Fetch completed.", ct => repo.FetchAsync(ct), true));
+            AddItem(m, "Fetch all", () => FetchAsync());
             AddLine(m);
             AddItem(m, "Pull (fast-forward if possible)", () => PullAsync(PullMode.Default));
             AddItem(m, "Pull (fast-forward only)", () => PullAsync(PullMode.FastForwardOnly));
