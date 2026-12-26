@@ -17,19 +17,17 @@ namespace Twigline
     public class Stash
     {
         public int Index;
-        public string Sha, Base, Untracked, Text, Author;   // Untracked: commit that holds the untracked files, or null
+        public string Sha, Base, Untracked, Text, Author;
         public DateTime Date;
     }
 
-    // Operations such as discard, ignore, stash, rebase, merge and reset
+    /// <summary>Operations such as discard, ignore, stash, rebase, merge and reset.</summary>
     public partial class GitRepo
     {
-        // ---------- State ----------
-
         void ReadOperation(RepoStatus s)
         {
             string rebase = new[] { "rebase-merge", "rebase-apply" }.Select(d => Path.Combine(gitDir, d)).FirstOrDefault(Directory.Exists);
-            if (rebase != null)   // checked first because CHERRY_PICK_HEAD can also exist during a rebase
+            if (rebase != null)
             {
                 s.Op = RepoOp.Rebase;
                 string branch = ReadLine(rebase, "head-name").Replace("refs/heads/", "");
@@ -71,7 +69,7 @@ namespace Twigline
             foreach (Stash s in stashes)
             {
                 int i = rows.FindIndex(r => r.Sha == s.Base);
-                if (i < 0) continue;   // its base commit is no longer in the graph; it still appears in the sidebar
+                if (i < 0) continue;
                 rows.Insert(i, new CommitRow
                 {
                     Stash = s, Sha = s.Sha, Parents = new[] { s.Base }, Author = s.Author, Email = "", Date = s.Date, Subject = s.Text
@@ -86,8 +84,6 @@ namespace Twigline
                 foreach (FileItem f in await CommitFilesAsync(s.Untracked)) { f.Sha = s.Untracked; list.Add(f); }
             return list;
         }
-
-        // ---------- Discard / ignore / conflicts ----------
 
         static string[] PathsOf(IEnumerable<FileItem> files)
         {
@@ -135,7 +131,7 @@ namespace Twigline
 
             HashSet<DiffLine> picked = PartialPatch.Expand(shown, selection);
             if (picked.Count == 0) return;
-            if (shown.Lines.Where(l => l.IsChange).All(picked.Contains))   // also covers added, deleted and renamed files
+            if (shown.Lines.Where(l => l.IsChange).All(picked.Contains))
             {
                 var one = new[] { f };
                 await (act == LineAction.Stage ? StageAsync(one) : act == LineAction.Unstage ? UnstageAsync(one) : DiscardAsync(one));
@@ -174,7 +170,6 @@ namespace Twigline
             string add = string.Concat(patterns.Distinct().Where(p => !have.Contains(p)).Select(p => p + nl));
             if (add != "") File.AppendAllText(file, (old == "" || old.EndsWith("\n") ? "" : nl) + add, new UTF8Encoding(false));
 
-            // A staged new file is not ignored while it is still in the index
             await PathCommandAsync(files.Where(f => f.Staged && f.Code == 'A').Select(f => f.Path), "reset", "-q");
             if (untrack) await PathCommandAsync(files.Where(f => f.Code != '?' && f.Code != 'A').Select(f => f.Path), "rm", "--cached", "-q", "-f");
         }
@@ -202,8 +197,6 @@ namespace Twigline
             string p = FullPath(f.Path);
             return f.Code == 'U' && File.Exists(p) && File.ReadLines(p).Any(l => l.StartsWith("<<<<<<< ") || l.StartsWith(">>>>>>> "));
         }
-
-        // ---------- Stash ----------
 
         /// <param name="files">null for all changes.</param>
         public async Task StashAsync(string message, IEnumerable<FileItem> files)
@@ -240,7 +233,7 @@ namespace Twigline
 
         public async Task DropStashAsync(Stash s) { Need(await GitRunner.RunAsync(Root, "stash", "drop", "-q", await StashRefAsync(s))); }
 
-        // Indexes shift if the list changed in a terminal; find the displayed stash by its SHA.
+        /// <summary>Indexes shift if the list changed in a terminal; find the displayed stash by its SHA.</summary>
         async Task<string> StashRefAsync(Stash s)
         {
             GitResult r = await GitRunner.RunAsync(Root, "stash", "list", "--format=%H");
@@ -248,8 +241,6 @@ namespace Twigline
             if (i < 0) throw new GitException("This stash no longer exists.");
             return "stash@{" + i + "}";
         }
-
-        // ---------- Merge / rebase / cherry-pick / revert ----------
 
         public async Task MergeAsync(string name) { NeedMerged(await GitRunner.RunAsync(Root, "merge", "--no-edit", name), "The merge stopped because of conflicts."); }
         public async Task RebaseAsync(string onto) { NeedMerged(await GitRunner.RunAsync(Root, "rebase", onto), "The rebase stopped because of conflicts."); }
@@ -278,8 +269,6 @@ namespace Twigline
             throw new GitException(conflictText + " Resolve the files with an orange warning sign and stage them.\n" + string.Join("\n", c));
         }
 
-        // ---------- Branch / commit ----------
-
         public async Task ResetAsync(string sha, string mode) { Need(await GitRunner.RunAsync(Root, "reset", "-q", "--" + mode, sha)); }
         public async Task AmendAsync(string message) { await WithTempFileAsync(message, async tmp => Need(await GitRunner.RunAsync(Root, "commit", "--amend", "-F", tmp))); }
         public async Task RenameBranchAsync(string old, string name)
@@ -297,8 +286,6 @@ namespace Twigline
             Need(r);
             return true;
         }
-
-        // ---------- Tags ----------
 
         /// <param name="sha">null for the current commit.</param>
         /// <param name="message">With a message the tag stores its author and date (an annotated tag).</param>
@@ -346,7 +333,6 @@ namespace Twigline
         /// </summary>
         public async Task ForcePushAsync(string branch, CancellationToken ct)
         {
-            // Name the branch explicitly so that a setting such as push.default=matching does not force push other branches.
             string remote = (await GitRunner.RunAsync(Root, "for-each-ref", "--format=%(push:remotename)", "refs/heads/" + branch)).Out.Trim();
             if (remote == "") throw new GitException("The remote of \"" + branch + "\" could not be determined.");
             var a = new List<string>(await NetworkArgsAsync()) { "push", "--force-with-lease", "--force-if-includes", remote, "refs/heads/" + branch };

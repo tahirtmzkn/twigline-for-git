@@ -4,17 +4,17 @@ using System.Threading.Tasks;
 
 namespace Twigline
 {
-    // Reading both versions of an image file
+    /// <summary>Reading both versions of an image file.</summary>
     public partial class GitRepo
     {
         const int MaxImageBytes = 50 << 20;
-        const string OnDisk = "";   // stands for the file on disk where a git object name is expected
+        const string OnDisk = "";
 
         /// <param name="sha">null for changes in the working tree; in a comparison the version it ends at.</param>
         public async Task<ImagePair> ImagesAsync(FileItem f, string sha)
         {
             string old = f.OldPath ?? f.Path, before, after;
-            if (f.Code == 'U') { before = ":2:" + f.Path; after = ":3:" + f.Path; }   // the two sides of a conflict
+            if (f.Code == 'U') { before = ":2:" + f.Path; after = ":3:" + f.Path; }
             else if (f.Range != null) { before = f.Range.From + ":" + old; after = f.Range.ToDisk ? OnDisk : f.Range.To + ":" + f.Path; }
             else if (sha != null) { before = sha + "^:" + old; after = sha + ":" + f.Path; }
             else if (f.Staged) { before = "HEAD:" + old; after = ":0:" + f.Path; }
@@ -32,10 +32,9 @@ namespace Twigline
             if (name == null) return null;
             if (name == OnDisk) return await Task.Run(() => ImageOnDisk(FullPath(f.Path)));
             GitResult size = await GitRunner.RunAsync(Root, "cat-file", "-s", name);
-            if (!size.Ok && f.Code == 'U') return null;   // deleted on this side
+            if (!size.Ok && f.Code == 'U') return null;
             long bytes = long.Parse(Need(size).Trim());
             if (bytes > MaxImageBytes) return new ImageVersion(bytes);
-            // --filters: images can be stored with Git LFS
             GitResult r = await GitRunner.RunBytesAsync(Root, "cat-file", "--filters", name);
             Need(r);
             return await Task.Run(() => new ImageVersion(GitRunner.Bytes.GetBytes(r.Out)));

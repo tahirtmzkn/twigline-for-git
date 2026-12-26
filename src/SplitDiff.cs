@@ -25,7 +25,7 @@ namespace Twigline
             char last = ' ';
             foreach (DiffLine l in lines)
             {
-                bool eof = l.Kind == 'm' && l.Text.StartsWith("\\");   // "\ No newline at end of file"
+                bool eof = l.Kind == 'm' && l.Text.StartsWith("\\");
                 if (l.Kind == '-')
                 {
                     if (adds.Count > 0) Flush();
@@ -44,10 +44,10 @@ namespace Twigline
             }
             Flush();
             int chars = Left.Concat(Right).Select(l => Columns(l.Text)).DefaultIfEmpty(0).Max();
-            Width = 54 + 20 + chars * 7.2;   // line number + padding + Consolas at size 13
+            Width = 54 + 20 + chars * 7.2;
         }
 
-        // Pairs removed lines with added lines; the shorter side is padded with empty rows.
+        /// <summary>Pairs removed lines with added lines; the shorter side is padded with empty rows.</summary>
         void Flush()
         {
             for (int i = 0; i < Math.Max(dels.Count, adds.Count); i++)

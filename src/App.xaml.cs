@@ -8,7 +8,6 @@ namespace Twigline
     {
         protected override void OnStartup(StartupEventArgs e)
         {
-            // Keep dates and system texts in English regardless of the Windows language.
             var en = CultureInfo.GetCultureInfo("en-US");
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = en;
             Thread.CurrentThread.CurrentCulture = Thread.CurrentThread.CurrentUICulture = en;

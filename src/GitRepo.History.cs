@@ -20,16 +20,16 @@ namespace Twigline
     public class BlameCommit
     {
         public string Sha, Author, Summary, Path;
-        public string BeforeSha, BeforePath;   // the version of the file before this commit; null if the commit created it
+        public string BeforeSha, BeforePath;
         public DateTime Date;
         public Brush Color;
-        public bool IsLocal { get { return Sha.Trim('0') == ""; } }   // changes that are not committed yet
+        public bool IsLocal { get { return Sha.Trim('0') == ""; } }
     }
 
     public class BlameLine : CodeLine
     {
         public BlameCommit Commit;
-        public bool First;                     // starts a block of lines from the same commit
+        public bool First;
         public string No { get; set; }
         public string Author { get { return !First ? "" : Commit.IsLocal ? "Not committed yet" : Commit.Author; } }
         public string DateText { get { return !First || Commit.IsLocal ? "" : Commit.Date.ToString("d MMM yyyy"); } }
@@ -44,7 +44,7 @@ namespace Twigline
         }
     }
 
-    // The history of a single file
+    /// <summary>The history of a single file.</summary>
     public partial class GitRepo
     {
         public const int MaxHistory = 1000;
@@ -93,7 +93,7 @@ namespace Twigline
             var list = new List<BlameLine>();
             BlameCommit c = null, last = null;
             string no = "";
-            bool head = true;   // the next line starts a new entry: <sha> <old line> <new line>
+            bool head = true;
             foreach (string l0 in raw.TrimEnd('\n').Split('\n'))
             {
                 if (raw == "") break;
@@ -134,7 +134,7 @@ namespace Twigline
             return list;
         }
 
-        // Git quotes only names with control characters, quotes or backslashes; those cannot exist on Windows.
+        /// <summary>Git quotes only names with control characters, quotes or backslashes; those cannot exist on Windows.</summary>
         static string Unquoted(string path) { return path.StartsWith("\"") ? null : path; }
     }
 }

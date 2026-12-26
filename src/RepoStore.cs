@@ -60,7 +60,7 @@ namespace Twigline
         public static void Set(string key, string value)
         {
             values[key] = value;
-            var all = Read();   // another Twigline window may have saved its own changes
+            var all = Read();
             all[key] = value;
             Directory.CreateDirectory(RepoStore.Folder);
             File.WriteAllLines(FilePath, all.Select(p => p.Key + "=" + p.Value));

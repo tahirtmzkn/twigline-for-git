@@ -9,13 +9,13 @@ using System.Windows.Media;
 
 namespace Twigline
 {
-    // The tools above a diff: going from change to change, the whole file, ignoring spaces
+    /// <summary>The tools above a diff: going from change to change, the whole file, ignoring spaces.</summary>
     public partial class MainWindow
     {
-        const int LinesAbove = 3;   // lines kept in view above a change
+        const int LinesAbove = 3;
 
-        bool ignoreSpace;           // not saved, because lines cannot be staged while it is on
-        int change = -1;            // the change that was jumped to, -1: none
+        bool ignoreSpace;
+        int change = -1;
 
         /// <summary>First and last row of every block of changed lines.</summary>
         List<Tuple<int, int>> Changes()
@@ -40,7 +40,7 @@ namespace Twigline
         {
             foreach (ListBox l in VisibleDiffLists())
             {
-                l.UpdateLayout();   // the rows can be new
+                l.UpdateLayout();
                 ScrollViewer sv = FindScroll(l);
                 if (sv != null) sv.ScrollToVerticalOffset(Math.Max(0, row));
             }
@@ -61,7 +61,7 @@ namespace Twigline
             double top = sv.VerticalOffset, bottom = top + sv.ViewportHeight;
             int to;
             if (change >= 0 && change < all.Count && all[change].Item2 >= top && all[change].Item1 < bottom) to = change + step;
-            else   // the user scrolled away: continue from what is on screen
+            else
             {
                 to = step > 0 ? all.FindIndex(c => c.Item1 >= top) : all.FindLastIndex(c => c.Item1 < top);
                 if (to < 0) to = step > 0 ? all.Count - 1 : 0;

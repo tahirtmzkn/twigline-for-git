@@ -12,16 +12,13 @@ using System.Windows.Controls.Primitives;
 
 namespace Twigline
 {
-    // Context menus and the operations started from menus and the toolbar
+    /// <summary>Context menus and the operations started from menus and the toolbar.</summary>
     public partial class MainWindow
     {
-        string filledMessage;   // message filled in automatically for an unfinished merge or cherry-pick
-
-        // ---------- Menu helpers ----------
+        string filledMessage;
 
         static MenuItem AddItem(ItemsControl m, string text, Func<Task> action, bool enabled = true)
         {
-            // TextBlock: keeps "_" in a branch name from being read as an access key
             var i = new MenuItem { Header = new TextBlock { Text = text }, IsEnabled = enabled };
             AutomationProperties.SetName(i, text);
             if (action != null) i.Click += async (s, e) => await action();
@@ -66,8 +63,6 @@ namespace Twigline
 
         /// <summary>Name of the current branch; null when detached.</summary>
         string Current { get { return snap.Status.Branch; } }
-
-        // ---------- File menu ----------
 
         void Files_ContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
@@ -140,7 +135,7 @@ namespace Twigline
             if (f.Dir != "") AddIgnoreFolder(ig, f.Dir);
         }
 
-        // For broad rules, so that staged new files also leave the list
+        /// <summary>For broad rules, so that staged new files also leave the list.</summary>
         List<FileItem> NewFiles(Func<FileItem, bool> match) { return snap.Status.Staged.Where(x => x.Code == 'A' && match(x)).ToList(); }
 
         Task IgnoreAsync(IEnumerable<string> patterns, List<FileItem> files, bool untrack)
@@ -197,7 +192,6 @@ namespace Twigline
         void OpenFile(FileItem f)
         {
             string p = repo.FullPath(f.Path);
-            // Open programs and scripts from the repository as text instead of running them
             string run = Environment.GetEnvironmentVariable("PATHEXT") + ";.PS1;.PSM1;.LNK;.URL;.REG;.SCR;.HTA;.MSI;.JAR;.PY;.PYW;";
             bool risky = run.ToUpperInvariant().Split(';').Contains(Path.GetExtension(p).ToUpperInvariant());
             try
@@ -215,13 +209,11 @@ namespace Twigline
             Process.Start("explorer.exe", "/select,\"" + p + "\"");
         }
 
-        // ---------- Stash ----------
-
         async void Stash_Click(object sender, RoutedEventArgs e) { await StashAsync(null); }
 
         async Task StashAsync(List<FileItem> files)
         {
-            string name = Amend.IsChecked == true ? "" : Summary.Text.Trim();   // the typed message becomes the name of the stash
+            string name = Amend.IsChecked == true ? "" : Summary.Text.Trim();
             if (await GitOp("Stashing…", files == null ? "All changes stashed." : Files(files.Count) + " stashed.", ct => repo.StashAsync(name, files)) && name != "")
                 Summary.Text = Description.Text = "";
         }
@@ -246,8 +238,6 @@ namespace Twigline
             AddItem(m, "Delete stash…", () => DropStashAsync(s));
         }
 
-        // ---------- Sidebar and graph menus ----------
-
         void Side_ContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
             SideNode n = NodeOf(e.OriginalSource);
@@ -260,7 +250,7 @@ namespace Twigline
                 else if (n.Key == Sidebar.Local) AddItem(m, "Create branch…", () => CreateBranchAtHeadAsync());
                 else if (n.Key == Sidebar.Tags) AddItem(m, "Create tag…", () => CreateTagAtHeadAsync());
             }
-            if (m.Items.Count == 0) e.Handled = true;   // do not open an empty menu
+            if (m.Items.Count == 0) e.Handled = true;
         }
 
         /// <summary>The whole menu of a branch or tag in the sidebar and in the label list.</summary>
@@ -385,8 +375,6 @@ namespace Twigline
             }, remote);
         }
 
-        // ---------- Tags ----------
-
         /// <param name="sha">null for the current commit.</param>
         async Task CreateTagAsync(string sha, string from)
         {
@@ -423,8 +411,6 @@ namespace Twigline
             await UndoableOp(new UndoEntry { Text = "delete tag " + r.Name + (everywhere ? " on this computer" : ""), Tag = "refs/tags/" + r.Name }, "Deleting tag " + r.Name + "…", "Deleted tag " + r.Name + (everywhere ? " here and on the remote." : "."),
                 async ct => await repo.DeleteTagAsync(r.Name, everywhere ? await repo.DefaultRemoteAsync() : null, ct), everywhere);
         }
-
-        // ---------- Unfinished operation ----------
 
         void ShowOperation(RepoStatus st, RepoStatus old)
         {
@@ -471,8 +457,6 @@ namespace Twigline
             await UndoableOp(null, "Aborting…", "Operation aborted.", ct => repo.OperationStepAsync(op, "--abort"));
         }
 
-        // ---------- Pull options, fetch, amend ----------
-
         async void Pull_Click(object sender, RoutedEventArgs e) { await PullAsync(PullMode.Default); }
 
         async Task PullAsync(PullMode mode)
@@ -483,7 +467,7 @@ namespace Twigline
         }
 
         const int AutoFetchMinutes = 5;
-        Task autoFetch;          // the fetch that runs in the background, or the last one
+        Task autoFetch;
         DateTime nextAutoFetch;
         bool autoFetchFailed;
 
@@ -497,7 +481,6 @@ namespace Twigline
             try { await autoFetch; }
             catch (GitException ex)
             {
-                // Report a problem once, not every few minutes
                 if (r == repo && !busy && !autoFetchFailed) StatusText.Text = "Automatic fetch failed: " + ex.Message.Split('\n')[0].Trim();
                 autoFetchFailed = true;
                 return;

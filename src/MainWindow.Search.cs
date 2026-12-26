@@ -11,12 +11,12 @@ using System.Windows.Threading;
 
 namespace Twigline
 {
-    // Searching the commit graph. All commits stay visible; those that do not match are dimmed.
+    /// <summary>Searching the commit graph. All commits stay visible; those that do not match are dimmed.</summary>
     public partial class MainWindow
     {
         readonly DispatcherTimer searchDelay = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         List<CommitRow> hits = new List<CommitRow>();
-        bool jumpLater;   // something was typed while the messages were still loading
+        bool jumpLater;
 
         bool SearchOpen { get { return SearchBar.Visibility == Visibility.Visible; } }
 
@@ -81,9 +81,9 @@ namespace Twigline
                     });
                 }
                 catch (GitException ex) { ShowError(ex.Message); return; }
-                if (snap.Rows != s.Rows || !SearchOpen) return;   // a newer load does its own search
+                if (snap.Rows != s.Rows || !SearchOpen) return;
             }
-            RunSearch(jumpLater || searchDelay.IsEnabled);   // this also handles text that was just typed
+            RunSearch(jumpLater || searchDelay.IsEnabled);
         }
 
         /// <param name="jump">Go to the nearest match below the selected commit.</param>
@@ -93,7 +93,7 @@ namespace Twigline
             if (!SearchOpen) return;
             bool loading = snap.Rows.Any(r => r.SearchText == null);
             jumpLater = loading && jump;
-            if (loading) return;   // RefreshSearch comes back here
+            if (loading) return;
             string[] words = Fold(SearchBox.Text).Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
             hits = words.Length == 0 ? new List<CommitRow>() : snap.Rows.Where(r => !r.IsWip && words.All(w => Matches(r, w))).ToList();
             var found = new HashSet<CommitRow>(hits);
@@ -115,7 +115,6 @@ namespace Twigline
             int i = hits.IndexOf(current);
             if (i < 0)
             {
-                // Continue from the selected commit, which is not a match itself
                 int row = snap.Rows.IndexOf(current);
                 int below = hits.FindIndex(h => snap.Rows.IndexOf(h) > row);
                 i = step > 0 ? (below < 0 ? 0 : below) : (below <= 0 ? hits.Count : below) - 1;
@@ -141,7 +140,7 @@ namespace Twigline
             if (s.All(c => c < 128)) return s.ToLowerInvariant();
             var sb = new StringBuilder(s.Length);
             foreach (char c in s.Normalize(NormalizationForm.FormD))
-                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) sb.Append(c == '\u0131' ? 'i' : char.ToLowerInvariant(c));   // dotless i
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) sb.Append(c == '\u0131' ? 'i' : char.ToLowerInvariant(c));
             return sb.ToString();
         }
     }

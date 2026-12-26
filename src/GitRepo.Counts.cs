@@ -8,11 +8,11 @@ using System.Threading.Tasks;
 
 namespace Twigline
 {
-    // Number of added and removed lines per file
+    /// <summary>Number of added and removed lines per file.</summary>
     public partial class GitRepo
     {
-        const int MaxCountedFiles = 1000;        // new files, which are read here and not by git
-        const int MaxCountedBytes = 4 << 20;     // per file
+        const int MaxCountedFiles = 1000;
+        const int MaxCountedBytes = 4 << 20;
 
         struct LineCount { public int Added, Removed; }
 
@@ -20,16 +20,14 @@ namespace Twigline
         /// <param name="sha">The commit the files belong to; null for the working tree.</param>
         public async Task CountLinesAsync(IList<FileItem> files, string sha, CancellationToken ct)
         {
-            // Files that git compares in one run
             foreach (var g in files.Where(f => !IsNew(f, sha) && f.Code != 'U').GroupBy(f => f.Range != null ? "" : f.Sha ?? sha ?? (f.Staged ? "staged" : "unstaged")).ToList())
             {
                 DiffRange r = g.First().Range;
                 var a = new List<string>();
                 if (r != null || g.Key == "staged" || g.Key == "unstaged")
                 {
-                    a.AddRange(new[] { "-c", "diff.autoRefreshIndex=false", "diff" });   // no lock file that another operation could run into
+                    a.AddRange(new[] { "-c", "diff.autoRefreshIndex=false", "diff" });
                     if (g.Key == "staged") a.Add("--cached");
-                    // Without a renamed file in the list, both of its names are listed
                     a.Add(r != null || g.Any(f => f.OldPath != null) ? "-M" : "--no-renames");
                     if (r != null) a.Add(r.From);
                     if (r != null && !r.ToDisk) a.Add(r.To);
@@ -53,10 +51,10 @@ namespace Twigline
             for (int i = 0; i < lines.Length; i++) added[i].SetCount(lines[i], lines[i] < 0 ? -1 : 0);
         }
 
-        // Not known to git yet
+        /// <summary>Not known to git yet.</summary>
         static bool IsNew(FileItem f, string sha) { return f.Code == '?' && (sha == null || f.Range != null); }
 
-        // "added TAB removed TAB path"; for a renamed file the path is empty and both names follow. Binary files have "-" for both numbers.
+        /// <summary>"added TAB removed TAB path"; for a renamed file the path is empty and both names follow. Binary files have "-" for both numbers.</summary>
         static Dictionary<string, LineCount> ParseNumstat(string raw)
         {
             var d = new Dictionary<string, LineCount>();
@@ -75,7 +73,7 @@ namespace Twigline
             return d;
         }
 
-        // Counts like git; -1 for files that are binary, too large or not readable
+        /// <summary>Counts like git; -1 for files that are binary, too large or not readable.</summary>
         int CountFile(string path)
         {
             try

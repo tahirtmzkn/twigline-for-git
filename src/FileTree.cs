@@ -31,9 +31,9 @@ namespace Twigline
 
     public class FolderRow : FileRow
     {
-        public string Name { get; set; }   // "src" or, when a folder only holds another folder, "src/app"
+        public string Name { get; set; }
         public string Path { get; set; }
-        public List<FileItem> Files;       // every file below this folder
+        public List<FileItem> Files;
         public bool Closed;
 
         public string Chevron { get { return Closed ? "\uE76C" : "\uE70D"; } }
@@ -56,7 +56,7 @@ namespace Twigline
             return rows;
         }
 
-        // The paths of all files start with the same folder, which is "start" characters long
+        /// <summary>The paths of all files start with the same folder, which is "start" characters long.</summary>
         static void Add(List<object> rows, List<FileItem> files, int start, int depth, Func<string, bool> isClosed)
         {
             foreach (var g in files.GroupBy(f => FolderAt(f, start)).Where(g => g.Key != null)
@@ -77,8 +77,8 @@ namespace Twigline
             }
         }
 
-        // Name of the folder at this position of the path; null for the name of the file.
-        // A repository inside this one is listed as a path that ends with "/".
+        /// <summary>Name of the folder at this position of the path; null for the name of the file.
+        /// A repository inside this one is listed as a path that ends with "/".</summary>
         static string FolderAt(FileItem f, int start)
         {
             int i = f.Path.IndexOf('/', start);

@@ -7,11 +7,11 @@ using System.Windows.Input;
 
 namespace Twigline
 {
-    // Selecting lines of a working tree diff and staging, unstaging or discarding them
+    /// <summary>Selecting lines of a working tree diff and staging, unstaging or discarding them.</summary>
     public partial class MainWindow
     {
-        int pickAnchor = -1;   // row where the selection started
-        int dragRow = -1;      // last row reached while dragging, -1: not dragging
+        int pickAnchor = -1;
+        int dragRow = -1;
 
         bool CanPick { get { return diff != null && diffSha == null && diff.CanPick && (diffFile.Staged || (diffFile.Code != 'R' && diffFile.Code != 'C')); } }
 
@@ -21,7 +21,7 @@ namespace Twigline
 
         void AddHunkButtons(List<DiffLine> lines)
         {
-            if (!CanPick || diff.Whole) return;   // the whole file is a single hunk
+            if (!CanPick || diff.Whole) return;
             foreach (DiffLine l in lines.Where(x => x.Kind == '@'))
             {
                 l.HunkText = StageAction + " hunk";
@@ -39,7 +39,7 @@ namespace Twigline
         {
             int n = PickedLines().Count;
             PickBar.Visibility = Vis(n > 0);
-            ViewBar.Visibility = Vis(n == 0);   // there is not enough room for both
+            ViewBar.Visibility = Vis(n == 0);
             if (n == 0) return;
             PickText.Text = LineCount(n) + " selected";
             PickStageBtn.Content = StageAction + " lines";
@@ -157,7 +157,7 @@ namespace Twigline
         List<DiffLine> HunkOf(object button)
         {
             var head = Context<DiffLine>(button);
-            return diff == null ? new List<DiffLine>() : diff.HunkOf(head.Source ?? head);   // null: the diff is being loaded again
+            return diff == null ? new List<DiffLine>() : diff.HunkOf(head.Source ?? head);
         }
 
         async Task ApplyLinesAsync(List<DiffLine> lines, LineAction act)

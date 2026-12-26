@@ -10,12 +10,12 @@ using System.Windows.Media;
 
 namespace Twigline
 {
-    // The history and blame views of a file. Both belong to the diff panel: the history is a list of versions above it,
-    // blame takes the place of the diff.
+    /// <summary>The history and blame views of a file. Both belong to the diff panel: the history is a list of versions above it,
+    /// blame takes the place of the diff.</summary>
     public partial class MainWindow
     {
         bool historyOn, blameOn;
-        FileItem baseFile;      // the file and version that was open before a version was picked in the history
+        FileItem baseFile;
         string baseSha;
         List<BlameLine> blame;
         CancellationTokenSource historyCancel, blameCancel;
@@ -71,8 +71,6 @@ namespace Twigline
             BlameBtn.IsEnabled = can || blameOn;
         }
 
-        // ---------- History ----------
-
         async void History_Click(object sender, RoutedEventArgs e)
         {
             if (!historyOn) { await ShowHistoryAsync(); return; }
@@ -95,7 +93,7 @@ namespace Twigline
             CancellationTokenSource c = historyCancel = new CancellationTokenSource();
             try
             {
-                bool stash = snap.Stashes.Any(s => s.Sha == sha);   // a stash is a merge of internal commits; begin at the commit below it
+                bool stash = snap.Stashes.Any(s => s.Sha == sha);
                 bool disk = sha == null || sha == DiffRange.WorkingTree;
                 string path = (sha == null || stash) && f.Code == 'R' ? f.OldPath : f.Path;
                 string start = f.Range != null && f.Code == 'D' ? f.Range.From : disk ? "HEAD" : stash ? sha + "^" : sha;
@@ -158,14 +156,12 @@ namespace Twigline
             else TellMissing(sha);
         }
 
-        // ---------- Blame ----------
-
         async void Blame_Click(object sender, RoutedEventArgs e)
         {
             blameOn = !blameOn;
             Stop(ref blameCancel);
             blame = null;
-            diff = null;   // both views are built again
+            diff = null;
             await ShowDiffAsync(diffFile, diffSha);
         }
 
@@ -185,11 +181,10 @@ namespace Twigline
             UpdateFileView();
             try
             {
-                // A deleted file is shown as it was before
                 string rev = f.Code != 'D' ? disk ? null : sha : f.Range != null ? f.Range.From : disk ? "HEAD" : sha + "^";
                 List<BlameLine> b = await repo.BlameAsync(f.Path, rev, c.Token);
                 if (c.IsCancellationRequested) return null;
-                if (blame != null && blame.Select(l => l.Commit.Sha + l.Text).SequenceEqual(b.Select(l => l.Commit.Sha + l.Text))) return null;   // keep the scroll position
+                if (blame != null && blame.Select(l => l.Commit.Sha + l.Text).SequenceEqual(b.Select(l => l.Commit.Sha + l.Text))) return null;
                 BlameList.ItemsSource = blame = b;
                 ScrollViewer sv = FindScroll(BlameList);
                 if (sv != null && !same) { sv.ScrollToTop(); sv.ScrollToLeftEnd(); }

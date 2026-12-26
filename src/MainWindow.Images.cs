@@ -6,16 +6,16 @@ using System.Windows.Media;
 
 namespace Twigline
 {
-    // The diff of an image file. It takes the place of the lines in the diff panel.
+    /// <summary>The diff of an image file. It takes the place of the lines in the diff panel.</summary>
     public partial class MainWindow
     {
-        ImagePair images;   // null: the panel shows something else
+        ImagePair images;
 
         /// <summary>Returns false if neither version can be shown as an image.</summary>
         async Task<bool> ShowImagesAsync(FileItem f, string sha, bool same, int run)
         {
             ImagePair p = await repo.ImagesAsync(f, sha);
-            if (diffFile != f || run != diffRun || blameOn) return true;   // something else was opened in the meantime
+            if (diffFile != f || run != diffRun || blameOn) return true;
             if (!p.Any) return false;
             if (same && images != null && images.SameAs(p)) return true;
             images = p;

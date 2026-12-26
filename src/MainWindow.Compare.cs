@@ -11,12 +11,12 @@ namespace Twigline
     public class Comparison
     {
         public CommitRow From, To;
-        public string FromName, ToName;   // the branch or tag it was started from; null: take the label of the row
-        public bool SinceBase;            // compare with the commit where the two split instead of From itself
-        public DiffRange Range;           // what the file list shows; null while it is loaded for the first time
+        public string FromName, ToName;
+        public bool SinceBase;
+        public DiffRange Range;
     }
 
-    // Comparing two versions. One of them is the selected row of the graph, the other one is marked.
+    /// <summary>Comparing two versions. One of them is the selected row of the graph, the other one is marked.</summary>
     public partial class MainWindow
     {
         Comparison compare;
@@ -43,7 +43,7 @@ namespace Twigline
             AddItem(m, "Compare with working tree", () => CompareAsync(row, snap.Rows[0], false));
         }
 
-        // Ctrl+click compares the selected row with another one. Clicking one of the two rows goes back to a single commit.
+        /// <summary>Ctrl+click compares the selected row with another one. Clicking one of the two rows goes back to a single commit.</summary>
         async void Commits_MouseDown(object sender, MouseButtonEventArgs e)
         {
             var row = Context<CommitRow>(e.OriginalSource);
@@ -95,7 +95,7 @@ namespace Twigline
             compare.From.Compared = compare.To.Compared = false;
             compare = null;
             compareRun++;
-            detailSha = null;   // load the details of the commit again
+            detailSha = null;
         }
 
         void StopCompare()
@@ -163,7 +163,7 @@ namespace Twigline
             catch (GitException ex) { if (run == compareRun) ShowError(ex.Message); }
         }
 
-        // Called while the graph is refreshed, which does not wait for it
+        /// <summary>Called while the graph is refreshed, which does not wait for it.</summary>
         async void RefreshCompare() { await LoadCompareAsync(); }
 
         static string CommitCount(int n) { return n + (n == 1 ? " commit" : " commits"); }

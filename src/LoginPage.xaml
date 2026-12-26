@@ -9,7 +9,6 @@
         <TextBlock Text="Welcome to Twigline" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,0"/>
         <TextBlock x:Name="Subtitle" Foreground="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,20"/>
 
-        <!-- Profile selection -->
         <StackPanel x:Name="PickPanel">
           <ItemsControl x:Name="Profiles">
             <ItemsControl.ItemTemplate>
@@ -44,7 +43,6 @@
           </Button>
         </StackPanel>
 
-        <!-- Adding / editing a profile -->
         <StackPanel x:Name="EditPanel" Visibility="Collapsed">
           <TextBlock Text="Name" Foreground="{StaticResource Dim}" Margin="0,0,0,4"/>
           <TextBox x:Name="NameBox"/>

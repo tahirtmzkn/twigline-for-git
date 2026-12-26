@@ -12,8 +12,8 @@ namespace Twigline
         public string Id = Guid.NewGuid().ToString("N");
         public string Name { get; set; }
         public string Email { get; set; }
-        public string Username { get; set; }   // GitHub/GitLab account; can be empty
-        public string SshKey { get; set; }     // path of the private key; can be empty
+        public string Username { get; set; }
+        public string SshKey { get; set; }
 
         public Profile() { Name = Email = Username = SshKey = ""; }
 

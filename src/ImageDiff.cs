@@ -13,14 +13,14 @@ namespace Twigline
     /// <summary>One version of an image file.</summary>
     public class ImageVersion
     {
-        const int MaxPixels = 40 * 1000 * 1000;   // larger images are loaded smaller
+        const int MaxPixels = 40 * 1000 * 1000;
         const int LargeSide = 4096;
 
         static readonly string[] Extensions = { ".png", ".jpg", ".jpeg", ".jpe", ".jfif", ".gif", ".bmp", ".dib", ".ico", ".tif", ".tiff", ".webp" };
         public static bool IsImage(string path) { return Extensions.Any(x => path.EndsWith(x, StringComparison.OrdinalIgnoreCase)); }
 
-        public BitmapSource Image;    // null: the file cannot be shown
-        public int Width, Height;     // of the file, also if the image was loaded smaller
+        public BitmapSource Image;
+        public int Width, Height;
         public long Bytes;
         public string Hash;
 
@@ -34,7 +34,6 @@ namespace Twigline
             try
             {
                 var options = BitmapCreateOptions.DelayCreation | BitmapCreateOptions.IgnoreColorProfile;
-                // Icons contain the same picture in several sizes
                 BitmapFrame f = BitmapDecoder.Create(new MemoryStream(file), options, BitmapCacheOption.None).Frames.OrderByDescending(x => x.PixelWidth).First();
                 Width = f.PixelWidth;
                 Height = f.PixelHeight;
@@ -53,7 +52,7 @@ namespace Twigline
                 Image = new CachedBitmap(new FormatConvertedBitmap(s, PixelFormats.Pbgra32, null, 0), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
                 Image.Freeze();
             }
-            catch (Exception) { Image = null; }   // damaged files make the decoders of Windows fail in many different ways
+            catch (Exception) { Image = null; }
         }
 
         public string Info
@@ -86,8 +85,8 @@ namespace Twigline
     public class ImagePair
     {
         public ImageVersion Before, After;
-        public readonly bool Conflict;    // the two sides of a merge conflict instead of an old and a new version
-        public readonly string Result;    // what changed, in a few words
+        public readonly bool Conflict;
+        public readonly string Result;
 
         public string BeforeName { get { return Conflict ? "Current version (HEAD)" : "Before"; } }
         public string AfterName { get { return Conflict ? "Incoming version" : "After"; } }
@@ -125,8 +124,8 @@ namespace Twigline
 
         ImagePair pair;
         ImageMode mode;
-        double at = 0.5;   // position of the handle, from 0 (left) to 1 (right)
-        Rect range;        // where the handle can be moved
+        double at = 0.5;
+        Rect range;
 
         public ImageCompare()
         {
@@ -143,7 +142,7 @@ namespace Twigline
             return p;
         }
 
-        // Stands for transparent pixels; neither dark nor bright, so that both dark and bright icons are visible on it.
+        /// <summary>Stands for transparent pixels; neither dark nor bright, so that both dark and bright icons are visible on it.</summary>
         static Brush MakeChecks()
         {
             var g = new DrawingGroup();
@@ -170,8 +169,6 @@ namespace Twigline
             InvalidateVisual();
         }
 
-        // ---------- Drawing ----------
-
         /// <summary>The scale both images are drawn with: they are made smaller to fit, and very small ones larger by a whole number.</summary>
         static double ScaleFor(double width, double height, Size room)
         {
@@ -182,7 +179,7 @@ namespace Twigline
 
         protected override void OnRender(DrawingContext dc)
         {
-            dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));   // makes the whole area clickable
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
             if (pair == null) return;
             bool side = mode == ImageMode.SideBySide;
             var all = new[] { pair.Before, pair.After }.Where(v => v != null && v.Image != null).ToList();
@@ -197,7 +194,6 @@ namespace Twigline
                 DrawSide(dc, pair.After, new Rect(cell, 0, cell, ActualHeight), scale, NewPen, pair.Conflict ? "Deleted in this version" : "The file was deleted");
                 return;
             }
-            // Images with different sizes begin at the same corner
             Point corner = Whole(new Point(Gap + (room.Width - width * scale) / 2, Gap + (room.Height - height * scale) / 2));
             Rect a = new Rect(corner, new Size(pair.Before.Width * scale, pair.Before.Height * scale)), b = new Rect(corner, new Size(pair.After.Width * scale, pair.After.Height * scale));
             if (mode == ImageMode.Swipe)
@@ -256,8 +252,6 @@ namespace Twigline
         {
             return new FormattedText(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 12, TextB, VisualTreeHelper.GetDpi(this).PixelsPerDip);
         }
-
-        // ---------- Moving the handle ----------
 
         void MoveTo(MouseEventArgs e) { At = (e.GetPosition(this).X - range.Left) / Math.Max(1, range.Width); }
 

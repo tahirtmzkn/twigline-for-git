@@ -9,12 +9,12 @@ using System.Windows.Media;
 
 namespace Twigline
 {
-    // The lists of changed files: as a plain list or as a folder tree, with the number of changed lines
+    /// <summary>The lists of changed files: as a plain list or as a folder tree, with the number of changed lines.</summary>
     public partial class MainWindow
     {
         readonly Dictionary<ListBox, List<FileItem>> fileLists = new Dictionary<ListBox, List<FileItem>>();
         readonly HashSet<string> closedFolders = new HashSet<string>();
-        CancellationTokenSource wipCount, detailCount;   // null: not counting
+        CancellationTokenSource wipCount, detailCount;
 
         List<FileItem> FilesOf(ListBox list)
         {
@@ -27,7 +27,6 @@ namespace Twigline
             List<FileItem> old = FilesOf(list);
             if (old != null)
             {
-                // The old numbers stay until the new ones are known
                 var known = new Dictionary<string, FileItem>();
                 foreach (FileItem f in old) known[f.Code + f.Path] = f;
                 FileItem o;
@@ -45,7 +44,7 @@ namespace Twigline
             if (list == DetailFiles && detailCount != null) { detailCount.Cancel(); detailCount = null; }
         }
 
-        // Keeps the selected files and the scroll position
+        /// <summary>Keeps the selected files and the scroll position.</summary>
         void FillFiles(ListBox list)
         {
             List<FileItem> files = FilesOf(list);
@@ -91,8 +90,6 @@ namespace Twigline
             return sel.Contains(f) ? sel : new List<FileItem> { f };
         }
 
-        // ---------- Tree ----------
-
         void FileTree_Click(object sender, RoutedEventArgs e)
         {
             Settings.FileTree = !Settings.FileTree;
@@ -119,7 +116,6 @@ namespace Twigline
         void SetFolders(ListBox list, bool closed)
         {
             closedFolders.RemoveWhere(k => k.StartsWith(list.Name + ":"));
-            // Folders inside a closed one have no rows, so all of them are listed first
             if (closed)
                 foreach (FolderRow r in FileTree.Build(FilesOf(list), p => false).OfType<FolderRow>()) closedFolders.Add(list.Name + ":" + r.Path);
             FillFiles(list);
@@ -133,7 +129,7 @@ namespace Twigline
             ToggleFolder((ListBox)sender, folder);
         }
 
-        // Left closes a folder, right opens it
+        /// <summary>Left closes a folder, right opens it.</summary>
         void Files_KeyDown(object sender, KeyEventArgs e)
         {
             var list = (ListBox)sender;
@@ -158,8 +154,6 @@ namespace Twigline
             AddItem(m, "Collapse all folders", () => SetFolders(list, true));
         }
 
-        // ---------- Changed lines ----------
-
         Task CountWipAsync() { return CountLinesAsync(false, null); }
 
         /// <param name="details">The files of the shown commit or comparison instead of the working tree.</param>
@@ -171,7 +165,7 @@ namespace Twigline
             if (old != null) old.Cancel();
             if (details) detailCount = c; else wipCount = c;
             try { await repo.CountLinesAsync(files, sha, c.Token); }
-            catch (GitException) { }   // The numbers are only an extra. A real problem also shows up when the status or the diff is read.
+            catch (GitException) { }
             if (c.IsCancellationRequested) return;
             if (details) detailCount = null; else wipCount = null;
             foreach (FolderRow r in lists.SelectMany(l => l.Items.OfType<FolderRow>())) r.Refresh();

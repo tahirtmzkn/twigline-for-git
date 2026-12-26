@@ -10,7 +10,7 @@ namespace Twigline
         /// <returns>The largest number of lanes in use.</returns>
         public static int Compute(IList<CommitRow> rows)
         {
-            var lanes = new List<Lane>();   // each lane holds the SHA of the commit it is waiting for
+            var lanes = new List<Lane>();
             int max = 1;
             foreach (CommitRow row in rows)
             {

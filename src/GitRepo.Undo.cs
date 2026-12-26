@@ -9,10 +9,10 @@ namespace Twigline
     /// <summary>Where HEAD, the local branches and the tags point.</summary>
     public class RefState
     {
-        public string Branch;   // full name of the checked-out branch; null: detached
-        public string Head;     // null: no commits yet
-        public readonly Dictionary<string, string> Refs = new Dictionary<string, string>();        // refs/heads/main -> object
-        public readonly Dictionary<string, string> Upstreams = new Dictionary<string, string>();   // only branches that have one
+        public string Branch;
+        public string Head;
+        public readonly Dictionary<string, string> Refs = new Dictionary<string, string>();
+        public readonly Dictionary<string, string> Upstreams = new Dictionary<string, string>();
 
         public string Get(string name)
         {
@@ -24,23 +24,23 @@ namespace Twigline
     /// <summary>What happens to the staged and changed files when the current branch moves to another commit.</summary>
     public enum UndoMove
     {
-        Keep,    // files follow the commit; refused if that would overwrite uncommitted changes
-        Soft,    // files and index stay
-        Mixed    // files stay, index follows the commit
+        Keep,
+        Soft,
+        Mixed
     }
 
     /// <summary>One operation that can be undone and redone.</summary>
     public class UndoEntry
     {
-        public string Text;                 // commit "Fix login"
+        public string Text;
         public UndoMove Move;
         public RefState Before, After;
-        public RefState Stopped;            // where a conflict stopped it
-        public string Index;                // the staged files before a mixed reset, as a tree; null: unknown
-        public string Tag;                  // full name if the operation only created or deleted this tag
-        public string OldName, NewName;     // a renamed branch
-        public Stash Dropped;               // a deleted stash
-        public string[] Message;            // summary and description of a new commit
+        public RefState Stopped;
+        public string Index;
+        public string Tag;
+        public string OldName, NewName;
+        public Stash Dropped;
+        public string[] Message;
 
         /// <summary>
         /// The refs changed by the operation. Tags are left out of other operations: a fetch can add some at any time.
@@ -59,7 +59,7 @@ namespace Twigline
     {
         const int Max = 50;
         public readonly List<UndoEntry> Undo = new List<UndoEntry>(), Redo = new List<UndoEntry>();
-        public UndoEntry Pending;   // stopped by a conflict; becomes one entry when it is finished
+        public UndoEntry Pending;
 
         public void Add(UndoEntry e)
         {
@@ -77,7 +77,7 @@ namespace Twigline
         public UndoStaleException() : base("The repository was changed outside Twigline after this operation, so undo and redo could lose work. Nothing was changed; the undo list has been cleared.") { }
     }
 
-    // Undo and redo
+    /// <summary>Undo and redo.</summary>
     public partial class GitRepo
     {
         const string NoObject = "0000000000000000000000000000000000000000";
@@ -128,9 +128,8 @@ namespace Twigline
                 return;
             }
 
-            // First what can be taken back, then HEAD, which git refuses if files would be overwritten, and deleting at the end.
             var done = new List<string>();
-            string current = e.HeadMoved && from.Branch == to.Branch ? from.Branch : null;   // this one moves together with the files
+            string current = e.HeadMoved && from.Branch == to.Branch ? from.Branch : null;
             GitResult failed = null;
             foreach (string k in changed.Where(k => k != current && to.Get(k) != null))
             {
@@ -140,12 +139,11 @@ namespace Twigline
                 failed = null;
                 string upstream;
                 if (from.Get(k) == null && k.StartsWith("refs/heads/") && to.Upstreams.TryGetValue(k, out upstream))
-                    await GitRunner.RunAsync(Root, "branch", "--set-upstream-to=" + upstream, k.Substring(11));   // fails harmlessly if the remote branch is gone
+                    await GitRunner.RunAsync(Root, "branch", "--set-upstream-to=" + upstream, k.Substring(11));
             }
             if (failed == null && e.HeadMoved)
             {
                 bool index = !redo && e.Move == UndoMove.Mixed && e.Index != null;
-                // Otherwise git can take files with only a new time stamp for changed ones
                 await GitRunner.RunAsync(Root, "update-index", "-q", "--refresh");
                 GitResult r = await MoveHeadAsync(from, to, index ? UndoMove.Soft : e.Move);
                 if (r.Ok && index) r = await GitRunner.RunAsync(Root, "read-tree", e.Index);
@@ -165,7 +163,6 @@ namespace Twigline
 
         Task<GitResult> DeleteRefAsync(string name, string sha)
         {
-            // "branch -D" also removes the settings of the branch
             return name.StartsWith("refs/heads/") ? GitRunner.RunAsync(Root, "branch", "-q", "-D", name.Substring(11)) : GitRunner.RunAsync(Root, "update-ref", "-d", name, sha);
         }
 
@@ -176,7 +173,7 @@ namespace Twigline
                 if (to.Head == null) return GitRunner.RunAsync(Root, "symbolic-ref", "HEAD", to.Branch);
                 return to.Branch == null ? GitRunner.RunAsync(Root, "switch", "--detach", to.Head) : GitRunner.RunAsync(Root, "switch", to.Branch.Substring(11));
             }
-            if (to.Head == null) return GitRunner.RunAsync(Root, "update-ref", "-d", "HEAD", from.Head);   // back to a repository without commits
+            if (to.Head == null) return GitRunner.RunAsync(Root, "update-ref", "-d", "HEAD", from.Head);
             return GitRunner.RunAsync(Root, "reset", "-q", "--" + move.ToString().ToLowerInvariant(), to.Head);
         }
     }

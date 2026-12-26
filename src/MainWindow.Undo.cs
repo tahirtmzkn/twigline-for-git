@@ -9,7 +9,7 @@ using System.Windows.Input;
 
 namespace Twigline
 {
-    // Undo and redo
+    /// <summary>Undo and redo.</summary>
     public partial class MainWindow
     {
         readonly Dictionary<string, UndoLog> undoLogs = new Dictionary<string, UndoLog>(StringComparer.OrdinalIgnoreCase);
@@ -40,10 +40,9 @@ namespace Twigline
             UndoLog log = LogOf(r);
             if (r.InOperation)
             {
-                // Null if it was started outside Twigline: the state before it is not known
                 entry = log.Pending;
                 RefState now = entry == null ? null : await r.RefStateAsync();
-                if (now != null && (now.Head != entry.Stopped.Head || now.Branch != entry.Stopped.Branch)) entry = null;   // continued elsewhere
+                if (now != null && (now.Head != entry.Stopped.Head || now.Branch != entry.Stopped.Branch)) entry = null;
             }
             else if (entry != null)
             {
@@ -63,7 +62,7 @@ namespace Twigline
                     entry.Stopped = await r.RefStateAsync();
                     log.Pending = entry;
                 }
-                catch (GitException) { }   // it only cannot be undone
+                catch (GitException) { }
             }
             else if (entry != null && (error == null || entry.Dropped == null))
             {
@@ -91,7 +90,6 @@ namespace Twigline
                 list.RemoveAt(list.Count - 1);
                 other.Add(e);
                 if (e.Message == null) return;
-                // The message of an undone commit goes back to the commit box, so that it can be committed again
                 if (!redo && Summary.Text == "" && Description.Text == "") { Summary.Text = e.Message[0]; Description.Text = e.Message[1]; }
                 else if (redo && Summary.Text == e.Message[0] && Description.Text == e.Message[1]) Summary.Text = Description.Text = "";
             });

@@ -22,13 +22,13 @@ namespace Twigline
         readonly Dictionary<string, string[]> drafts = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
 
         GitRepo repo;
-        Snapshot snap;              // last loaded state (Rows is always set)
+        Snapshot snap;
         CancellationTokenSource cancel;
         bool busy, reloading, updating;
-        string detailSha;           // commit shown in the right panel
+        string detailSha;
         FileItem diffFile;
         string diffSha;
-        int diffRun;                // counts loads, so that a slow old one does not replace a newer one
+        int diffRun;
         FileDiff diff;
         readonly string startPath;
 
@@ -57,8 +57,6 @@ namespace Twigline
             timer.Start();
         }
 
-        // ---------- Profile ----------
-
         void ShowLogin()
         {
             Main.IsEnabled = false;
@@ -80,8 +78,6 @@ namespace Twigline
         }
 
         void Profile_Click(object sender, RoutedEventArgs e) { ShowLogin(); }
-
-        // ---------- Opening / refreshing a repository ----------
 
         async Task OpenAsync(string path, bool addToList)
         {
@@ -217,7 +213,7 @@ namespace Twigline
             CancelBtn.Visibility = Vis(cancellable);
             onlyInfo = false;
             HideLabels();
-            if (wipCount != null) wipCount.Cancel();   // git must not read files that are about to change
+            if (wipCount != null) wipCount.Cancel();
             UpdateButtons();
             string error = null;
             try
@@ -229,7 +225,7 @@ namespace Twigline
             catch (IOException ex) { error = ex.Message; }
             catch (UnauthorizedAccessException ex) { error = ex.Message; }
 
-            string result = done ?? (StatusText.Text != text ? StatusText.Text : null);   // the refresh must not overwrite the status text
+            string result = done ?? (StatusText.Text != text ? StatusText.Text : null);
             if (reload)
             {
                 try { await ReloadAsync(false); }
@@ -261,7 +257,7 @@ namespace Twigline
             bool ready = repo != null && snap != null && !busy;
             PullBtn.IsEnabled = PushBtn.IsEnabled = BranchBtn.IsEnabled = RefreshBtn.IsEnabled = ready;
             SearchBtn.IsEnabled = repo != null && snap != null;
-            TabAddBtn.IsEnabled = ProfileBtn.IsEnabled = !busy;   // the profile must not change during an operation
+            TabAddBtn.IsEnabled = ProfileBtn.IsEnabled = !busy;
             RepoStatus st = snap == null ? null : snap.Status;
             bool dirty = ready && st.Staged.Count + st.Unstaged.Count > 0;
             PullMenuBtn.IsEnabled = ready;
@@ -302,8 +298,6 @@ namespace Twigline
             return null;
         }
 
-        // ---------- Toolbar ----------
-
         async void Refresh_Click(object sender, RoutedEventArgs e)
         {
             await RunAsync("Refreshing…", null, ct => ReloadAsync(true));
@@ -343,10 +337,9 @@ namespace Twigline
 
         void Cancel_Click(object sender, RoutedEventArgs e) { cancel.Cancel(); }
 
-
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
-            if (!Main.IsEnabled) { }   // the login page is open
+            if (!Main.IsEnabled) { }
             else if (e.Key == Key.F5 && RefreshBtn.IsEnabled) { Refresh_Click(null, null); e.Handled = true; }
             else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && SearchBtn.IsEnabled) { OpenSearch(); e.Handled = true; }
             else if (e.Key == Key.Escape && DiffPanel.Visibility == Visibility.Visible)
@@ -360,8 +353,6 @@ namespace Twigline
             else if (e.Key == Key.Escape && compare != null) { StopCompare(); e.Handled = true; }
             base.OnPreviewKeyDown(e);
         }
-
-        // ---------- Sidebar ----------
 
         static SideNode NodeOf(object source)
         {
@@ -407,9 +398,6 @@ namespace Twigline
             else if (!dbl) GoToCommit(n.Ref.Sha);
             else await CheckoutAsync(n.Ref);
         }
-
-        // ---------- Creating and checking out branches ----------
-
 
         async Task CheckoutAsync(GitRef r)
         {
@@ -490,7 +478,6 @@ namespace Twigline
 
         async void SideAdd_Click(object sender, RoutedEventArgs e)
         {
-
             if (NodeOf(sender).Key == Sidebar.Local) { await CreateBranchAtHeadAsync(); return; }
             if (NodeOf(sender).Key == Sidebar.Tags) { await CreateTagAtHeadAsync(); return; }
 
@@ -504,9 +491,6 @@ namespace Twigline
             bool isNew = !snap.Refs.Any(r => r.Kind == RefKind.Local && r.Name == branch);
             await GitOp("Creating working tree…", "Working tree created: " + path, ct => repo.AddWorktreeAsync(path, branch, isNew));
         }
-
-
-        // ---------- Commit selection ----------
 
         void Commits_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -539,7 +523,7 @@ namespace Twigline
                 Task<string> msg = repo.CommitMessageAsync(row.Sha);
                 Task<List<FileItem>> files = row.Stash != null ? repo.StashFilesAsync(row.Stash) : repo.CommitFilesAsync(row.Sha);
                 await Task.WhenAll(msg, files);
-                if (detailSha != row.Sha) return;   // another commit was selected in the meantime
+                if (detailSha != row.Sha) return;
                 DetailMessage.Text = msg.Result;
                 ShowFiles(DetailFiles, files.Result);
                 DetailFilesTitle.Text = "Changed files (" + files.Result.Count + ")";
@@ -547,8 +531,6 @@ namespace Twigline
             }
             catch (GitException ex) { ShowError(ex.Message); }
         }
-
-        // ---------- Diff ----------
 
         async void Files_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -578,13 +560,13 @@ namespace Twigline
                 string error = await ShowBlameAsync(f, sha, same);
                 if (error == null) return;
                 ShowError(error);
-                blameOn = false;   // show the diff instead
+                blameOn = false;
             }
             try
             {
                 if (ImageVersion.IsImage(f.Path) && await ShowImagesAsync(f, sha, same, run)) return;
                 FileDiff d = await repo.DiffAsync(f, sha, WholeFile, ignoreSpace);
-                if (diffFile != f || run != diffRun || blameOn || (same && diff != null && diff.SameAs(d))) return;   // keep the selected lines if nothing changed
+                if (diffFile != f || run != diffRun || blameOn || (same && diff != null && diff.SameAs(d))) return;
                 await repo.ColorAsync(d, f, sha);
                 if (diffFile != f || run != diffRun || blameOn) return;
                 ShowDiffTitle(f, sha);
@@ -598,7 +580,7 @@ namespace Twigline
             {
                 if (diffFile != f || run != diffRun) return;
                 CloseDiff();
-                if (sha != null || !busy) ShowError(ex.Message);   // a running operation can delete the file in the meantime
+                if (sha != null || !busy) ShowError(ex.Message);
             }
         }
 
@@ -651,10 +633,10 @@ namespace Twigline
             bool whole = WholeFile;
             Settings.SplitDiff = sender == SplitBtn;
             if (WholeFile != whole) await ReloadDiffAsync();
-            else if (diff != null) RenderDiff(true);   // null: it is being loaded
+            else if (diff != null) RenderDiff(true);
         }
 
-        // Scrolls the other side to the same position.
+        /// <summary>Scrolls the other side to the same position.</summary>
         void Split_ScrollChanged(object sender, ScrollChangedEventArgs e)
         {
             if (e.VerticalChange == 0 && e.HorizontalChange == 0) return;
@@ -664,7 +646,7 @@ namespace Twigline
             if (other.HorizontalOffset != e.HorizontalOffset) other.ScrollToHorizontalOffset(e.HorizontalOffset);
         }
 
-        // Updates or closes the open working tree diff after the file list is refreshed.
+        /// <summary>Updates or closes the open working tree diff after the file list is refreshed.</summary>
         void SyncWipDiff()
         {
             if (diffFile == null || diffSha != null) return;
@@ -690,8 +672,6 @@ namespace Twigline
         }
 
         void DiffClose_Click(object sender, RoutedEventArgs e) { CloseDiff(); }
-
-        // ---------- Stage / commit ----------
 
         async void FileAction_Click(object sender, RoutedEventArgs e)
         {
@@ -753,6 +733,5 @@ namespace Twigline
                 StatusText.Text = amend ? "Commit amended." : "Commit created.";
             });
         }
-
     }
 }

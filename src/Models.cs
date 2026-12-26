@@ -25,19 +25,19 @@ namespace Twigline
 
     public class GitRef
     {
-        public string Name;        // main, origin/main, v1.0
+        public string Name;
         public RefKind Kind;
         public string Sha;
         public bool IsHead;
         public int Ahead, Behind;
-        public bool Solo;          // the graph shows only this branch and other ones with this mark
+        public bool Solo;
         public string FullName { get { return (Kind == RefKind.Local ? "refs/heads/" : Kind == RefKind.Remote ? "refs/remotes/" : "refs/tags/") + Name; } }
     }
 
     public class Worktree
     {
         public string Path;
-        public string Branch;      // null: detached
+        public string Branch;
         public string Sha;
         public bool Bare, Locked, Missing;
     }
@@ -61,9 +61,9 @@ namespace Twigline
         public int From, To;
         public SegKind Kind;
         public bool Dashed;
-        public CommitRow Child;    // the line runs from this commit…
-        public string Parent;      // …down to this one
-        public bool First;         // to its first parent; false for the lines of a merge
+        public CommitRow Child;
+        public string Parent;
+        public bool First;
     }
 
     public class CommitRow : INotifyPropertyChanged
@@ -77,11 +77,11 @@ namespace Twigline
         public DateTime Date;
         public bool IsWip { get; set; }
         public bool IsHead;
-        public Stash Stash;        // if not null, this row is a stash
+        public Stash Stash;
         public List<GitRef> Refs = new List<GitRef>();
 
         public int Column;
-        public CommitRow LineTop;  // the newest commit on the line this one is on
+        public CommitRow LineTop;
         public List<Seg> Segs = new List<Seg>();
 
         string subject;
@@ -173,7 +173,7 @@ namespace Twigline
         }
 
         public RefLabel MainLabel { get; private set; }
-        public List<RefLabel> Labels { get; private set; }   // the main label and the ones behind "+3"
+        public List<RefLabel> Labels { get; private set; }
         public string MoreText { get; private set; }
         public string RefsTip { get; private set; }
 
@@ -189,7 +189,6 @@ namespace Twigline
                 Weight = r.IsHead ? FontWeights.Bold : FontWeights.Normal
             }).ToList();
             MainLabel = Labels[0];
-            // Several labels open as a list instead of a tip
             if (Labels.Count > 1) MoreText = "+" + (Labels.Count - 1);
             else RefsTip = MainLabel.Text + (MainLabel.Ref.IsHead ? "" : "\nDouble-click to check out");
         }
@@ -204,13 +203,13 @@ namespace Twigline
     public class FileItem : FileRow
     {
         public string Path;
-        public string OldPath;     // old path of a renamed file
-        public char Code;          // M A D R C T U ?
+        public string OldPath;
+        public char Code;
         public bool Staged;
-        public string Conflict;    // git's XY code for a conflict: UU, DU, UD…
-        public DiffRange Range;    // set in a comparison of two versions
-        public string Sha;         // set when the diff must be read from another commit (untracked files in a stash)
-        public bool InTree;        // the row above it shows the folder
+        public string Conflict;
+        public DiffRange Range;
+        public string Sha;
+        public bool InTree;
 
         int added = -1, removed = -1;
         public override int Added { get { return added; } }
@@ -251,9 +250,9 @@ namespace Twigline
     public class CodeLine
     {
         public string Text { get; set; }
-        public List<Mark> Marks;     // the words that changed; null: the whole line
-        public List<Token> Tokens;   // the colored parts; null: none
-        public virtual int Prefix { get { return 0; } }   // characters before the code
+        public List<Mark> Marks;
+        public List<Token> Tokens;
+        public virtual int Prefix { get { return 0; } }
         public virtual Brush MarkBack { get { return null; } }
     }
 
@@ -265,20 +264,19 @@ namespace Twigline
         static readonly Brush TextF = Palette.Brush("#D5D8DF"), HunkF = Palette.Brush("#7FA6D8"), MetaF = Palette.Brush("#8A90A0");
         static readonly Brush AddPickedB = Palette.Brush("#264533"), DelPickedB = Palette.Brush("#4E292E");
         static readonly Brush NoF = Palette.Brush("#B38A90A0"), PickedB = Palette.Brush("#2A5268");
-        // Half transparent, so that they also work on a selected line
         static readonly Brush AddMarkB = Palette.Brush("#6048D080"), DelMarkB = Palette.Brush("#70FF6B78");
 
         public string OldNo { get; set; }
         public string NewNo { get; set; }
-        public char Kind;          // '+', '-', ' ', '@', 'm' (info), 'x' (filler in the split view)
-        public string Raw;         // the line as git printed it, one character per byte
-        public DiffLine Source;    // in the split view: the line of the diff this one was made from
-        public string HunkText { get; set; }       // label of the hunk button; null: no buttons
+        public char Kind;
+        public string Raw;
+        public DiffLine Source;
+        public string HunkText { get; set; }
         public Visibility HunkVis { get { return HunkText == null ? Visibility.Collapsed : Visibility.Visible; } }
         public Visibility DiscardVis { get; set; }
 
         public bool IsChange { get { return Kind == '+' || Kind == '-'; } }
-        public override int Prefix { get { return Source == null && (IsChange || Kind == ' ') ? 1 : 0; } }   // the split view has no +/-
+        public override int Prefix { get { return Source == null && (IsChange || Kind == ' ') ? 1 : 0; } }
         public override Brush MarkBack { get { return Kind == '+' ? AddMarkB : DelMarkB; } }
 
         bool current;

@@ -18,10 +18,10 @@ namespace Twigline
         static readonly Brush[] Colors = { Palette.Brush("#3FAE6E"), Palette.Brush("#2BB6D6"), Palette.Brush("#E0555A") };
 
         public MessageKind Kind;
-        public string Source;   // the operation that failed
+        public string Source;
         public string Title { get; set; }
         public string Details { get; set; }
-        public string ActionText { get; set; }   // a button that solves the problem
+        public string ActionText { get; set; }
         public Func<Task> Action;
         public DispatcherTimer Timer;
 
@@ -40,13 +40,13 @@ namespace Twigline
         }
     }
 
-    // Messages: results go away by themselves, errors stay until they are closed
+    /// <summary>Messages: results go away by themselves, errors stay until they are closed.</summary>
     public partial class MainWindow
     {
         const int MaxMessages = 4;
 
         readonly ObservableCollection<Message> messages = new ObservableCollection<Message>();
-        bool onlyInfo;   // set by an operation that ended without doing anything, such as a cancelled push
+        bool onlyInfo;
 
         void ShowError(string text, string source = null)
         {
@@ -65,7 +65,6 @@ namespace Twigline
         void Show(Message m)
         {
             foreach (Message same in messages.Where(x => x.Kind == m.Kind && (x.Title == m.Title && x.Details == m.Details || x.Source != null && x.Source == m.Source)).ToList()) Dismiss(same);
-            // Results make room first; an error only when there is nothing else left
             while (messages.Count >= MaxMessages) Dismiss(messages.FirstOrDefault(x => x.Kind != MessageKind.Error) ?? messages[0]);
             messages.Add(m);
             if (m.Kind == MessageKind.Error) return;
@@ -74,7 +73,7 @@ namespace Twigline
             {
                 var box = MessageList.ItemContainerGenerator.ContainerFromItem(m) as UIElement;
                 if (box == null || !box.IsMouseOver) Dismiss(m);
-                else m.Timer.Interval = TimeSpan.FromSeconds(2);   // still being read
+                else m.Timer.Interval = TimeSpan.FromSeconds(2);
             };
             m.Timer.Start();
         }
@@ -98,7 +97,7 @@ namespace Twigline
             if (m == null) return;
             m.ActionText = "Stash and check out";
             m.Action = retry;
-            messages[messages.IndexOf(m)] = m;   // builds its box again
+            messages[messages.IndexOf(m)] = m;
         }
 
         /// <summary>After a move to another commit, branch or repository the offered solutions no longer fit.</summary>

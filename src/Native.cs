@@ -36,7 +36,6 @@ namespace Twigline
         public static void Recycle(ICollection<string> files)
         {
             if (files.Count == 0) return;
-            // FO_DELETE; ALLOWUNDO | NOCONFIRMATION | SILENT | NOERRORUI | WANTNUKEWARNING (ask if they do not fit in the bin)
             var op = new FileOp { Func = 3, From = string.Join("\0", files) + "\0\0", Flags = 0x40 | 0x10 | 0x4 | 0x400 | 0x4000 };
             int r = SHFileOperation(ref op);
             if (r != 0 || op.Aborted)
@@ -49,7 +48,7 @@ namespace Twigline
             var dlg = (IFileOpenDialog)new FileOpenDialogClass();
             try
             {
-                dlg.SetOptions(0x20 | 0x40);   // PICKFOLDERS | FORCEFILESYSTEM
+                dlg.SetOptions(0x20 | 0x40);
                 dlg.SetTitle(title);
                 if (dlg.Show(new WindowInteropHelper(owner).Handle) != 0) return null;
                 IShellItem item;

@@ -18,7 +18,7 @@ namespace Twigline
     public static class WordDiff
     {
         const int MaxWords = 400;
-        const double MinSimilar = 0.4;   // below this the lines are different lines, and marks would only be noise
+        const double MinSimilar = 0.4;
 
         /// <summary>Compares each removed line with the added line in the same place of its block, like the split view.</summary>
         public static void MarkLines(List<DiffLine> lines, bool ignoreSpace)
@@ -27,7 +27,7 @@ namespace Twigline
             var adds = new List<DiffLine>();
             foreach (DiffLine l in lines.Concat(new DiffLine[] { null }))
             {
-                if (l != null && l.Kind == 'm') continue;   // "\ No newline at end of file"
+                if (l != null && l.Kind == 'm') continue;
                 if (l != null && l.Kind == '+') { adds.Add(l); continue; }
                 if (l == null || l.Kind != '-' || adds.Count > 0)
                 {
@@ -49,7 +49,7 @@ namespace Twigline
             while (endA > start && endB > start && equal(a[endA - 1], b[endB - 1])) { keepA[--endA] = keepB[--endB] = true; }
 
             int n = endA - start, m = endB - start;
-            if (n > 0 && m > 0 && n <= MaxWords && m <= MaxWords)   // the longest common part of what is left
+            if (n > 0 && m > 0 && n <= MaxWords && m <= MaxWords)
             {
                 var len = new int[n + 1, m + 1];
                 for (int i = n - 1; i >= 0; i--)
@@ -76,7 +76,7 @@ namespace Twigline
         static List<Mark> Marks(List<string> words, bool[] keep, bool ignoreSpace)
         {
             var list = new List<Mark>();
-            int pos = 0, end = -1;   // end: where the last mark ends, -1: a word that did not change came after it
+            int pos = 0, end = -1;
             for (int i = 0; i < words.Count; i++)
             {
                 string w = words[i];
@@ -86,7 +86,7 @@ namespace Twigline
                     else list.Add(new Mark { Start = pos, Length = w.Length });
                     end = pos + w.Length;
                 }
-                else if (!IsSpace(w)) end = -1;   // changed words with only a space between them become one mark
+                else if (!IsSpace(w)) end = -1;
                 pos += w.Length;
             }
             return list;
@@ -168,7 +168,7 @@ namespace Twigline
             if (sel.Start + sel.Length > l.Text.Length && sel.Start <= l.Text.Length) box.Inlines.Add(new Run(" ") { Background = SelectedB });
         }
 
-        // Whether a part covers the position; moves the end to where the part begins or ends.
+        /// <summary>Whether a part covers the position; moves the end to where the part begins or ends.</summary>
         static bool Reaches(int start, int length, int pos, ref int end)
         {
             end = Math.Min(end, start > pos ? start : start + length);

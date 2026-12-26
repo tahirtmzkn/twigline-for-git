@@ -10,7 +10,7 @@ namespace Twigline
     public partial class LoginPage : UserControl
     {
         ProfileStore store;
-        Profile editing;       // null: new profile
+        Profile editing;
         public event Action<Profile> SignedIn;
 
         public LoginPage() { InitializeComponent(); }

@@ -14,9 +14,9 @@ namespace Twigline
         /// <summary>Raw header lines; null if the diff does not have them.</summary>
         public string OldName, NewName, NewFile, DeletedFile;
         public int Files;
-        public bool Truncated, Special;   // Special: a submodule or a symbolic link
-        public bool Whole;                // shows the file from the first to the last line
-        public bool IgnoresSpace;         // some changes are not shown, so the lines cannot be used for a patch
+        public bool Truncated, Special;
+        public bool Whole;
+        public bool IgnoresSpace;
 
         /// <summary>Whether single lines can be staged. Conflict diffs (@@@) and binary files cannot be split.</summary>
         public bool CanPick
@@ -38,7 +38,7 @@ namespace Twigline
     /// <summary>Builds a patch that contains only the picked lines of a diff.</summary>
     public static class PartialPatch
     {
-        static bool IsMarker(DiffLine l) { return l.Kind == 'm'; }   // "\ No newline at end of file"
+        static bool IsMarker(DiffLine l) { return l.Kind == 'm'; }
 
         /// <summary>Splits lines into runs of changed lines and runs of unchanged lines.</summary>
         static IEnumerable<List<DiffLine>> Runs(IEnumerable<DiffLine> lines)
@@ -73,13 +73,12 @@ namespace Twigline
             string name = (d.DeletedFile == null ? d.NewName : d.OldName).Substring(4);
             string a = Side(name, 'a'), b = Side(name, 'b');
             var sb = new StringBuilder("diff --git " + a.TrimEnd('\t') + " " + b.TrimEnd('\t') + "\n");
-            // Keep "new file" or "deleted file" only if the target does not have the file yet; otherwise it is an ordinary change.
             bool create = !reverse && d.NewFile != null, recreate = reverse && d.DeletedFile != null;
             if (create) sb.Append(d.NewFile + "\n");
             if (recreate) sb.Append(d.DeletedFile + "\n");
             sb.Append("--- " + (create ? "/dev/null" : a) + "\n+++ " + (recreate ? "/dev/null" : b) + "\n");
 
-            int shift = 0;   // how far the earlier hunks move this one
+            int shift = 0;
             for (int i = 0; i < d.Lines.Count; )
             {
                 DiffLine head = d.Lines[i++];
@@ -90,7 +89,7 @@ namespace Twigline
 
                 var body = new StringBuilder();
                 int oldCount = 0, newCount = 0;
-                bool left = false;   // the previous line was left out, so its "no newline" marker is too
+                bool left = false;
                 foreach (DiffLine l in Runs(hunk).SelectMany(r => Order(r)))
                 {
                     char k = l.Kind;
@@ -102,7 +101,6 @@ namespace Twigline
                     if (k == ' ' || k == '-') oldCount++;
                     if (k == ' ' || k == '+') newCount++;
                 }
-                // The side that matches the target keeps its position. A count of 0 means "after this line", so it is one less.
                 Match m = Regex.Match(head.Raw, @"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@");
                 Group start = m.Groups[reverse ? 3 : 1], count = m.Groups[reverse ? 4 : 2];
                 int first = int.Parse(start.Value) + (count.Value == "0" ? 1 : 0);
@@ -132,7 +130,7 @@ namespace Twigline
             return list;
         }
 
-        // Names look like a/path or, with special characters, "a/path".
+        /// <summary>Names look like a/path or, with special characters, "a/path".</summary>
         static string Side(string name, char side)
         {
             int i = name[0] == '"' ? 1 : 0;

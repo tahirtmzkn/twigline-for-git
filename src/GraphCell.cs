@@ -67,7 +67,7 @@ namespace Twigline
             Highlight on = Highlight;
             bool faded = on != null && !on.Has(row);
 
-            dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, h));   // the mouse is also noticed next to a thin line
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, h));
             if (faded) dc.PushOpacity(FadedLine);
             if (row.MainLabel != null) dc.DrawLine(Link[row.MainLabel.Color], new Point(0, mid), new Point(cx, mid));
             if (faded) dc.Pop();
@@ -82,7 +82,7 @@ namespace Twigline
 
             if (faded)
             {
-                dc.DrawEllipse(Bg, null, new Point(cx, mid), row.Parents.Length > 1 ? 5.5 : R, row.Parents.Length > 1 ? 5.5 : R);   // hides the lines below
+                dc.DrawEllipse(Bg, null, new Point(cx, mid), row.Parents.Length > 1 ? 5.5 : R, row.Parents.Length > 1 ? 5.5 : R);
                 dc.PushOpacity(FadedNode);
             }
             DrawNode(dc, row, new Point(cx, mid));
@@ -116,7 +116,6 @@ namespace Twigline
             if (row.IsWip) dc.DrawEllipse(Bg, Dashed[row.Column % n], c, R - 1, R - 1);
             else if (row.Stash != null)
             {
-                // Stash: a small drawer inside a dashed box
                 Pen edge = Dashed[row.Column % n], line = Solid[row.Column % n];
                 dc.DrawRectangle(Bg, edge, new Rect(cx - 9, mid - 9, 18, 18));
                 dc.DrawLine(line, new Point(cx - 4, mid - 2), new Point(cx + 4, mid - 2));
@@ -133,7 +132,7 @@ namespace Twigline
             }
         }
 
-        // Comes down the lane and joins the node horizontally with a rounded corner.
+        /// <summary>Comes down the lane and joins the node horizontally with a rounded corner.</summary>
         static Geometry Elbow(double x, double yEnd, double cx, double mid)
         {
             double sx = cx > x ? 1 : -1, sy = yEnd < mid ? -1 : 1;

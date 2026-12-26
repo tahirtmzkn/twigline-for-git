@@ -4,14 +4,14 @@ using System.Windows.Threading;
 
 namespace Twigline
 {
-    // Fades everything except one branch while the mouse is on its label or its line in the graph
+    /// <summary>Fades everything except one branch while the mouse is on its label or its line in the graph.</summary>
     public partial class MainWindow
     {
         const int HighlightDelay = 180, HighlightChange = 60;
 
         DispatcherTimer highlightTimer;
-        BranchLines branchLines;              // null: not needed since the graph was loaded
-        Highlight highlight, nextHighlight;   // what is shown, and what the mouse is on
+        BranchLines branchLines;
+        Highlight highlight, nextHighlight;
 
         BranchLines Lines { get { return branchLines ?? (branchLines = new BranchLines(snap.Rows)); } }
 
@@ -25,7 +25,7 @@ namespace Twigline
 
         void Graph_MouseLeave(object sender, MouseEventArgs e) { AskHighlight(null); }
 
-        // The delay keeps the graph calm while the mouse only passes over it
+        /// <summary>The delay keeps the graph calm while the mouse only passes over it.</summary>
         void AskHighlight(Highlight h)
         {
             if (Highlight.Same(h, nextHighlight)) return;

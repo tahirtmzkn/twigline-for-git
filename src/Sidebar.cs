@@ -36,7 +36,6 @@ namespace Twigline
         public bool CanSolo { get { return Kind == NodeKind.Ref; } }
         public bool IsSolo { get { return Ref != null && Ref.Solo; } }
 
-
         public SideNode() { AddVis = Visibility.Collapsed; }
     }
 
@@ -97,7 +96,7 @@ namespace Twigline
             if (Section(key, title, refs.Count, kind != RefKind.Remote)) Folder(key, refs, 0, 1, glyph);
         }
 
-        // Turns names such as "feature/login" into a folder tree.
+        /// <summary>Turns names such as "feature/login" into a folder tree.</summary>
         void Folder(string key, IEnumerable<GitRef> refs, int start, int depth, string glyph)
         {
             foreach (var g in refs.GroupBy(r => { int i = r.Name.IndexOf('/', start); return i < 0 ? null : r.Name.Substring(start, i - start); })

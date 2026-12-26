@@ -9,12 +9,9 @@ using System.Windows.Controls.Primitives;
 
 namespace Twigline
 {
-    // Adding repositories, and remembering the size of the window and its panels
+    /// <summary>Adding repositories, and remembering the size of the window and its panels.</summary>
     public partial class MainWindow
     {
-        // ---------- Open / clone / create ----------
-
-
         void AddRepoItems(ContextMenu m)
         {
             AddItem(m, "Open a folder…", () => OpenFolder_Click(null, null));
@@ -62,7 +59,7 @@ namespace Twigline
         {
             string root = null;
             if (!await RunAsync("Checking the folder…", null, async ct => root = await GitRepo.FindRootAsync(folder))) return;
-            if (!string.Equals(root, folder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))   // otherwise it is one already: just open it
+            if (!string.Equals(root, folder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
             {
                 if (root != null && !InputDialog.Confirm(this, "Create repository", "This folder is inside the repository \"" + root
                     + "\". A repository inside another one is tracked separately. Create it anyway?", "Create")) return;
@@ -70,8 +67,6 @@ namespace Twigline
             }
             await OpenAsync(folder, true);
         }
-
-        // ---------- Window layout ----------
 
         static string Pack(params double[] v) { return string.Join(";", v.Select(x => Math.Round(x).ToString(CultureInfo.InvariantCulture))); }
 
@@ -86,7 +81,6 @@ namespace Twigline
             return v;
         }
 
-
         void SaveLayout()
         {
             Rect r = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
@@ -96,7 +90,7 @@ namespace Twigline
                 Settings.Set("window", Pack(r.Left, r.Top, r.Width, r.Height, WindowState == WindowState.Maximized ? 1 : 0));
                 Settings.Set("panels", Pack(SideCol.ActualWidth, RightCol.ActualWidth, ColumnOf(RefKey).Width));
             }
-            catch (IOException) { }   // not worth an error while closing
+            catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
 
@@ -112,7 +106,6 @@ namespace Twigline
             if (w == null) return;
             Width = Math.Max(MinWidth, w[2]);
             Height = Math.Max(MinHeight, w[3]);
-            // The monitor it was on may be gone: keep the position only if enough of the title bar is still on a screen.
             var title = new Rect(w[0], w[1], Width, 32);
             title.Intersect(new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight));
             if (!title.IsEmpty && title.Width >= 150 && title.Height >= 20)

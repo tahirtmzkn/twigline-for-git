@@ -65,7 +65,6 @@ namespace Twigline
 
         static GitResult Run(string cwd, CancellationToken ct, Encoding output, string[] args)
         {
-            // Only for commands that take plain file paths: git passes this setting to child processes, which breaks "stash -u" and repository hooks.
             bool literal = Array.IndexOf(PathCommands, args[0]) >= 0;
             var sb = new StringBuilder("--no-pager " + (literal ? "--literal-pathspecs " : "") + "-c core.quotepath=false -c color.ui=false");
             foreach (string a in args) sb.Append(' ').Append(Quote(a));
@@ -82,7 +81,7 @@ namespace Twigline
                 StandardErrorEncoding = new UTF8Encoding(false)
             };
             var env = psi.EnvironmentVariables;
-            env["GIT_TERMINAL_PROMPT"] = "0";   // do not hang waiting for a password in a hidden console
+            env["GIT_TERMINAL_PROMPT"] = "0";
             env["GIT_EDITOR"] = "true";
             env["GIT_MERGE_AUTOEDIT"] = "no";
             env["GIT_OPTIONAL_LOCKS"] = "0";
@@ -90,10 +89,9 @@ namespace Twigline
             Profile who = Current;
             if (who != null)
             {
-                // Environment variables override user.name/email from the repository and global config.
                 env["GIT_AUTHOR_NAME"] = env["GIT_COMMITTER_NAME"] = who.Name;
                 env["GIT_AUTHOR_EMAIL"] = env["GIT_COMMITTER_EMAIL"] = who.Email;
-                if (who.SshKey != "") env.Remove("GIT_SSH_COMMAND");   // it would override the key of the profile
+                if (who.SshKey != "") env.Remove("GIT_SSH_COMMAND");
             }
 
             using (var p = new Process { StartInfo = psi })
@@ -124,7 +122,7 @@ namespace Twigline
                 var k = new ProcessStartInfo("taskkill", "/T /F /PID " + p.Id) { CreateNoWindow = true, UseShellExecute = false };
                 using (Process.Start(k)) { }
             }
-            catch (Exception) { /* the process has already exited */ }
+            catch (Exception) { }
         }
 
         /// <summary>Quotes a single argument according to the CommandLineToArgvW rules.</summary>

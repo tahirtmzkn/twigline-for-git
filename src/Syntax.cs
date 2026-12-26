@@ -20,8 +20,8 @@ namespace Twigline
     /// </summary>
     public class Syntax
     {
-        const int MaxLength = 2000;    // longer lines are generated code; coloring them is slow and helps nobody
-        const int InTag = -1;          // state of a line that starts inside a tag; 0: plain code, n: inside block n - 1
+        const int MaxLength = 2000;
+        const int InTag = -1;
 
         static readonly Brush[] Brushes = { Palette.Brush("#8FB8F5"), Palette.Brush("#E6B98A"), Palette.Brush("#A9B0BD"), Palette.Brush("#B9D4A0") };
         public static Brush BrushOf(Ink ink) { return Brushes[(int)ink]; }
@@ -33,21 +33,19 @@ namespace Twigline
             public Ink Ink = Ink.Comment;
         }
 
-        string[] comments = { };       // from here to the end of the line
+        string[] comments = { };
         Block[] blocks = { };
         string quotes = "\"'";
         char escape = '\\';
-        HashSet<string> words;         // null: numbers are not colored either
-        Regex lead;                    // colored like a keyword at the start of a line
-        bool loose;                    // text without quotes: a comment needs a space before it, and an apostrophe is not a quote
-        bool markup;                   // XML and HTML
-
-        // ---------- Languages ----------
+        HashSet<string> words;
+        Regex lead;
+        bool loose;
+        bool markup;
 
         static readonly Block Star = new Block { Open = "/*", Close = "*/" };
         static readonly Block Template = new Block { Open = "`", Close = "`", Ink = Ink.Text };
         static readonly Block Quotes3 = new Block { Open = "\"\"\"", Close = "\"\"\"", Ink = Ink.Text }, Single3 = new Block { Open = "'''", Close = "'''", Ink = Ink.Text };
-        static readonly Regex Hash = new Regex(@"^\s*#\s*[a-z]+");   // #include, #region
+        static readonly Regex Hash = new Regex(@"^\s*#\s*[a-z]+");
 
         static HashSet<string> Words(string s, bool ignoreCase = false)
         {
@@ -75,7 +73,7 @@ namespace Twigline
                 words = Words(Common + "abstract any as async await boolean debugger declare delete export extends from function get implements in instanceof is keyof let module namespace never number of package readonly satisfies set string symbol type typeof undefined unknown var void with yield") });
             add(".go", new Syntax { comments = slashes, blocks = new[] { Star, Template },
                 words = Words("any bool break byte case chan complex64 complex128 const continue default defer else error fallthrough false float32 float64 for func go goto if import int int8 int16 int32 int64 interface iota map nil package range return rune select string struct switch true type uint uint8 uint16 uint32 uint64 uintptr var") });
-            add(".rs", new Syntax { comments = slashes, blocks = new[] { Star }, quotes = "\"",   // 'a is a lifetime
+            add(".rs", new Syntax { comments = slashes, blocks = new[] { Star }, quotes = "\"",
                 words = Words("as async await bool break char const continue crate dyn else enum extern f32 f64 false fn for i8 i16 i32 i64 i128 if impl in isize let loop match mod move mut pub ref return self Self static str struct super trait true type u8 u16 u32 u64 u128 union unsafe use usize where while") });
             add(".swift", new Syntax { comments = slashes, blocks = new[] { Star, Quotes3 }, quotes = "\"",
                 words = Words(Common + "actor as associatedtype async await defer deinit extension fallthrough fileprivate func guard in indirect init inout internal is lazy let mutating nil open operator override protocol repeat rethrows self Self some struct subscript throws typealias unowned var weak where") });
@@ -129,8 +127,6 @@ namespace Twigline
         /// <summary>Whether the color of a line can depend on the lines before it.</summary>
         public bool SpansLines { get { return blocks.Length > 0 || markup; } }
 
-        // ---------- Files ----------
-
         /// <summary>Colors the lines of a diff.</summary>
         /// <param name="whole">
         /// The same diff with every line of the file, or null. It tells whether a hunk starts inside a comment that was opened above it.
@@ -142,11 +138,11 @@ namespace Twigline
             Walk(lines, olds, news, false);
         }
 
-        // The old and the new version are read side by side, because a changed line can open or close a comment in only one of them.
+        /// <summary>The old and the new version are read side by side, because a changed line can open or close a comment in only one of them.</summary>
         void Walk(List<DiffLine> lines, Dictionary<string, int> olds, Dictionary<string, int> news, bool learn)
         {
-            int a = 0, b = 0;              // states of the old and the new version
-            bool newA = false, newB = false;   // a hunk has started
+            int a = 0, b = 0;
+            bool newA = false, newB = false;
             foreach (DiffLine l in lines)
             {
                 if (l.Kind == '@') { newA = newB = !learn; if (!learn) a = b = 0; continue; }
@@ -173,8 +169,6 @@ namespace Twigline
             int state = 0;
             foreach (BlameLine l in file) state = Line(l.Text, state, l.Tokens = new List<Token>());
         }
-
-        // ---------- One line ----------
 
         static void Add(List<Token> to, int start, int end, Ink ink)
         {
@@ -230,7 +224,7 @@ namespace Twigline
                 if (quotes.IndexOf(c) >= 0 && !(loose && IsWord(prev)))
                 {
                     int end = EndOfQuote(s, i);
-                    if (end > 0) { Add(to, i, end, Ink.Text); i = end; continue; }   // otherwise it is an apostrophe
+                    if (end > 0) { Add(to, i, end, Ink.Text); i = end; continue; }
                 }
                 if (!tag && IsWord(c))
                 {
@@ -259,7 +253,7 @@ namespace Twigline
 
         bool IsComment(string s, int i, char prev)
         {
-            if (loose ? !char.IsWhiteSpace(prev) : prev == ':' || prev == '\\') return false;   // not in http:// or \//
+            if (loose ? !char.IsWhiteSpace(prev) : prev == ':' || prev == '\\') return false;
             foreach (string c in comments) if (At(s, i, c)) return true;
             return false;
         }

@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Twigline
 {
-    // Getting a new repository: clone and init
+    /// <summary>Getting a new repository: clone and init.</summary>
     public partial class GitRepo
     {
         /// <summary>Returns owner/name if a remote repository is on GitHub, else null. The remote named origin comes first.</summary>
@@ -31,7 +31,7 @@ namespace Twigline
         {
             string n = url.TrimEnd('/', '\\').Split('/', '\\', ':').Last();
             if (n.EndsWith(".git", StringComparison.OrdinalIgnoreCase)) n = n.Substring(0, n.Length - 4);
-            bool host = Regex.IsMatch(url, @"^\w+://[^/]*/*$");   // an address without a path
+            bool host = Regex.IsMatch(url, @"^\w+://[^/]*/*$");
             return host || n.Trim('.', ' ') == "" || n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ? null : n;
         }
 
@@ -41,7 +41,7 @@ namespace Twigline
         public static string CloneError(string url, string parent)
         {
             if (CloneName(CloneUrl(url)) == null) return "Enter the address of a repository, for example https://github.com/owner/name.git";
-            if (parent == "") return null;   // the dialog asks for it
+            if (parent == "") return null;
             if (!Directory.Exists(parent) || !Path.IsPathRooted(parent)) return "Folder not found: " + parent;
             string target = CloneTarget(url, parent);
             return Directory.Exists(target) || File.Exists(target) ? "\"" + target + "\" already exists. Choose another folder." : null;
@@ -50,7 +50,7 @@ namespace Twigline
         /// <summary>Returns the new folder. If the clone fails or is cancelled, the unfinished folder is deleted.</summary>
         public static async Task<string> CloneAsync(string url, string parent, CancellationToken ct)
         {
-            string error = CloneError(url, parent);   // the target must be new, because it is deleted on failure
+            string error = CloneError(url, parent);
             if (error != null) throw new GitException(error);
             string target = CloneTarget(url, parent);
             string[] a = (await NetworkArgsAsync(parent)).Concat(new[] { "clone", "--", CloneUrl(url), target }).ToArray();
@@ -69,12 +69,12 @@ namespace Twigline
             for (int attempt = 0; Directory.Exists(path) && attempt < 20; attempt++)
             {
                 try { DeleteTree(new DirectoryInfo(path)); }
-                catch (IOException) { Thread.Sleep(100); }   // a stopped git process may still hold a file for a moment
+                catch (IOException) { Thread.Sleep(100); }
                 catch (UnauthorizedAccessException) { Thread.Sleep(100); }
             }
         }
 
-        // Git marks its object files as read-only, which Directory.Delete refuses. Links are removed, not followed.
+        /// <summary>Git marks its object files as read-only, which Directory.Delete refuses. Links are removed, not followed.</summary>
         static void DeleteTree(DirectoryInfo dir)
         {
             if (!dir.Attributes.HasFlag(FileAttributes.ReparsePoint))

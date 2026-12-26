@@ -12,15 +12,15 @@ namespace Twigline
     public class RepoStatus
     {
         public string Raw;
-        public string Branch;          // null: detached
-        public string Head;            // null: no commits yet
+        public string Branch;
+        public string Head;
         public string Upstream;
         public int Ahead, Behind;
         public List<FileItem> Staged = new List<FileItem>();
         public List<FileItem> Unstaged = new List<FileItem>();
         public RepoOp Op;
         public string OpText = "";
-        public string Stamp;           // sizes and times of the unstaged files
+        public string Stamp;
         public bool HasConflicts { get { return Unstaged.Any(f => f.Code == 'U'); } }
     }
 
@@ -31,7 +31,7 @@ namespace Twigline
         public List<GitRef> Refs;
         public List<Worktree> Worktrees;
         public List<Stash> Stashes;
-        public List<CommitRow> Rows;   // null: the graph has not changed since the previous load
+        public List<CommitRow> Rows;
         public int LaneCount;
         public bool Truncated;
     }
@@ -47,7 +47,7 @@ namespace Twigline
 
         /// <summary>Full names of the branches and tags the graph is limited to; empty: show everything.</summary>
         public List<string> Solo = new List<string>();
-        string[] tips;   // where the commits of the graph start
+        string[] tips;
 
         GitRepo(string root, string gitDir) { Root = root; this.gitDir = gitDir; }
 
@@ -66,8 +66,6 @@ namespace Twigline
             string[] l = Lines(r.Out);
             return new GitRepo(l[0].Replace('/', '\\'), l[1].Replace('/', '\\'));
         }
-
-        // ---------- Reading ----------
 
         public async Task<Snapshot> LoadAsync(string oldSignature)
         {
@@ -91,7 +89,7 @@ namespace Twigline
             s.Status.Raw += s.Status.Op + s.Status.OpText;
             s.Status.Stamp = await Task.Run(() => StampOf(s.Status.Unstaged));
             foreach (GitRef r in s.Refs) r.Solo = Solo.Contains(r.FullName);
-            Solo.RemoveAll(n => !s.Refs.Any(r => r.FullName == n));   // deleted branches
+            Solo.RemoveAll(n => !s.Refs.Any(r => r.FullName == n));
             s.Signature = s.Status.Head + "|" + s.Status.Branch + "|" + refsRaw + "|" + wtRaw + "|" + stashRaw + "|" + string.Join(" ", Solo);
             if (s.Signature == oldSignature) return s;
 
@@ -132,7 +130,6 @@ namespace Twigline
                     Refs = refs[f[0]].ToList()
                 });
             }
-            // Without this the line of the WIP row would run to the bottom, looking for a commit that is hidden
             if (s.Refs.Any(r => r.Solo) && !rows.Any(r => r.IsHead)) rows[0].Parents = new string[0];
             InsertStashes(rows, s.Stashes);
             s.LaneCount = GraphLayout.Compute(rows);
@@ -186,7 +183,7 @@ namespace Twigline
             foreach (string line in Lines(raw))
             {
                 string[] f = line.Split('\x1f');
-                if (f.Length < 6 || f[4] != "") continue;   // symbolic refs such as origin/HEAD
+                if (f.Length < 6 || f[4] != "") continue;
                 var r = new GitRef { Sha = f[2] != "" ? f[2] : f[1], IsHead = f[3] == "*" };
                 if (f[0].StartsWith("refs/heads/")) { r.Kind = RefKind.Local; r.Name = f[0].Substring(11); }
                 else if (f[0].StartsWith("refs/remotes/")) { r.Kind = RefKind.Remote; r.Name = f[0].Substring(13); }
@@ -264,7 +261,7 @@ namespace Twigline
                 a.AddRange(new[] { "diff", "--no-ext-diff", "-M" });
                 if (f.Staged) a.Add("--cached");
             }
-            if (sha == null) a.InsertRange(1, new[] { "--src-prefix=a/", "--dst-prefix=b/" });   // the user can turn the prefixes off
+            if (sha == null) a.InsertRange(1, new[] { "--src-prefix=a/", "--dst-prefix=b/" });
             if (plain) a.Insert(1, "--no-textconv");
             if (ignoreSpace) a.Insert(1, "-w");
             if (whole) a.Insert(1, "-U1000000");
@@ -274,7 +271,6 @@ namespace Twigline
             a.Add(f.Path);
 
             GitResult r = await GitRunner.RunBytesAsync(Root, a.ToArray());
-            // --no-index returns 1 when it finds a difference
             if (!r.Ok && !(added && r.ExitCode == 1 && r.Out != "")) throw new GitException(r.Message);
             FileDiff d = await Task.Run(() => ParseDiff(r.Out, whole, ignoreSpace));
             return whole && d.Truncated ? await DiffAsync(f, sha, false, ignoreSpace, plain) : d;
@@ -286,12 +282,11 @@ namespace Twigline
             Syntax s = Syntax.Of(f.Path);
             if (s == null || !SplitDiff.CanSplit(d.Lines)) return;
             FileDiff whole = null;
-            // A hunk further down can start inside a comment that was opened above it. Only the whole file can tell.
             List<int> starts = d.Lines.Zip(d.Lines.Skip(1), (a, b) => a.Kind == '@' ? int.Parse(b.NewNo ?? b.OldNo ?? "0") : 0).ToList();
             if (s.SpansLines && !d.Whole && starts.Any(n => n > 1) && starts.Max() < MaxDiffLines)
             {
                 try { whole = await DiffAsync(f, sha, true, d.IgnoresSpace); }
-                catch (GitException) { }   // the file was deleted in the meantime
+                catch (GitException) { }
             }
             await Task.Run(() => s.Color(d.Lines, whole != null && whole.Whole ? whole.Lines : null));
         }
@@ -355,8 +350,6 @@ namespace Twigline
             return string.Join("\n", File.ReadAllLines(p).Where(l => !l.StartsWith("#"))).Trim();
         }
 
-        // ---------- Writing ----------
-
         public Task StageAsync(IEnumerable<FileItem> files) { return WithPathsAsync(files, "add", "-A"); }
         public Task UnstageAsync(IEnumerable<FileItem> files) { return WithPathsAsync(files, "reset", "-q"); }
         public async Task StageAllAsync() { Need(await GitRunner.RunAsync(Root, "add", "-A")); }
@@ -391,7 +384,6 @@ namespace Twigline
             else if (mode == PullMode.Rebase) a.Add("--rebase");
             else
             {
-                // If the user has not configured a strategy: fast-forward when possible, otherwise merge.
                 GitResult cfg = await GitRunner.RunAsync(Root, "config", "--get-regexp", @"^(pull\.(rebase|ff)|branch\..*\.rebase)$");
                 if (cfg.Out.Trim() == "") a.Add("--no-rebase");
             }
@@ -402,14 +394,14 @@ namespace Twigline
         public async Task PushAsync(string newUpstreamRemote, string branch, CancellationToken ct)
         {
             var a = new List<string>(await NetworkArgsAsync());
-            if (await ConfigAsync("push.default") == "matching") a.AddRange(new[] { "-c", "push.default=simple" });   // only the checked-out branch
+            if (await ConfigAsync("push.default") == "matching") a.AddRange(new[] { "-c", "push.default=simple" });
             a.Add("push");
             if (newUpstreamRemote != null) a.AddRange(new[] { "-u", newUpstreamRemote, "refs/heads/" + branch });
             Need(await GitRunner.RunAsync(Root, ct, a.ToArray()));
         }
 
-        // Selects the account and key of the profile. BatchMode keeps ssh from waiting forever for a password in a hidden console.
-        // ConnectTimeout is required: without it, the ssh bundled with Git often hangs forever when a connection is refused.
+        /// <summary>Selects the account and key of the profile. BatchMode keeps ssh from waiting forever for a password in a hidden console.
+        /// ConnectTimeout is required: without it, the ssh bundled with Git often hangs forever when a connection is refused.</summary>
         static async Task<string[]> NetworkArgsAsync(string folder)
         {
             var a = new List<string>();

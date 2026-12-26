@@ -7,10 +7,10 @@ using System.Windows.Controls;
 
 namespace Twigline
 {
-    // Solo: showing only some branches in the graph
+    /// <summary>Solo: showing only some branches in the graph.</summary>
     public partial class MainWindow
     {
-        readonly Dictionary<string, List<string>> solos = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);   // by repository, until Twigline is closed
+        readonly Dictionary<string, List<string>> solos = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
 
         List<string> SoloOf(GitRepo r)
         {

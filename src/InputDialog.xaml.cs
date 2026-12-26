@@ -33,7 +33,7 @@ namespace Twigline
             d.LabelA.Visibility = d.BoxA.Visibility = d.LabelB.Visibility = d.BoxB.Visibility = Visibility.Collapsed;
             d.confirm = true;
             if (check != null) d.ShowCheck(check, false);
-            if (danger)   // Enter must not confirm by accident
+            if (danger)
             {
                 d.OkBtn.Background = Palette.Brush("#B03A42");
                 d.OkBtn.IsDefault = false;

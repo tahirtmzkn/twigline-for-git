@@ -59,7 +59,7 @@ namespace Twigline
         public Highlight FromLane(CommitRow row, int lane)
         {
             CommitRow c = At(row, lane);
-            if (c != null && (c.IsWip || c.Stash != null)) c = Next(c);   // belongs to the branch it was made on
+            if (c != null && (c.IsWip || c.Stash != null)) c = Next(c);
             if (c == null) return null;
             return From(trunk.Contains(c) ? trunkTips.First(t => Reaches(t, c)) : c.LineTop ?? c);
         }
@@ -83,7 +83,7 @@ namespace Twigline
             var set = new HashSet<CommitRow>();
             bool whole = trunk.Contains(start);
             for (CommitRow r = start; r != null && (whole || !trunk.Contains(r)); r = Next(r)) set.Add(r);
-            if (start.IsHead) set.Add(rows[0]);   // uncommitted changes go on top of the checked out commit
+            if (start.IsHead) set.Add(rows[0]);
             return new Highlight(start, set);
         }
     }

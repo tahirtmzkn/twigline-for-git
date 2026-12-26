@@ -11,7 +11,7 @@ namespace Twigline
         public const string WorkingTree = "working tree";
 
         public string From;
-        public string To;   // SHA or WorkingTree
+        public string To;
 
         public bool ToDisk { get { return To == WorkingTree; } }
         public string Text { get { return From.Substring(0, 7) + "  →  " + (ToDisk ? To : To.Substring(0, 7)); } }
@@ -25,11 +25,11 @@ namespace Twigline
     /// <summary>How two versions are related.</summary>
     public class Relation
     {
-        public string Base;                  // the newest commit both have; null if they have no history in common
-        public int OnlyInFrom, OnlyInTo;     // commits
+        public string Base;
+        public int OnlyInFrom, OnlyInTo;
     }
 
-    // Comparing two versions
+    /// <summary>Comparing two versions.</summary>
     public partial class GitRepo
     {
         public async Task<Relation> RelationAsync(string from, string to)
@@ -44,7 +44,6 @@ namespace Twigline
         public async Task<List<FileItem>> CompareFilesAsync(DiffRange r)
         {
             string raw = Need(await GitRunner.RunAsync(Root, new[] { "diff", "--no-ext-diff", "--name-status", "-M", "-z", r.From, r.ToDisk ? null : r.To, "--" }.Where(x => x != null).ToArray()));
-            // A file with conflicts is listed twice
             List<FileItem> list = ParseNameStatus(raw).GroupBy(f => f.Path).Select(g => g.First()).ToList();
             foreach (FileItem f in list) f.Range = r;
             return list;

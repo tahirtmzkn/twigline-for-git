@@ -8,13 +8,13 @@ using System.Windows.Threading;
 
 namespace Twigline
 {
-    // The list that opens over a "+3" label in the graph and shows every branch and tag of that commit
+    /// <summary>The list that opens over a "+3" label in the graph and shows every branch and tag of that commit.</summary>
     public partial class MainWindow
     {
         const int OpenDelay = 250, WatchDelay = 120;
 
         DispatcherTimer labelTimer;
-        FrameworkElement labelCell;   // the cell the mouse is on, or the one the list belongs to
+        FrameworkElement labelCell;
         int labelMisses;
 
         void Refs_MouseEnter(object sender, MouseEventArgs e)
@@ -35,7 +35,7 @@ namespace Twigline
             AskHighlight(null);
         }
 
-        // A list that opens between the two clicks of a double-click would swallow the second one
+        /// <summary>A list that opens between the two clicks of a double-click would swallow the second one.</summary>
         void Refs_MouseDown(object sender, MouseButtonEventArgs e) { HideLabels(); }
 
         void StartLabelTimer(int delay)
@@ -82,7 +82,7 @@ namespace Twigline
             LabelPopup.IsOpen = false;
         }
 
-        // The list is a window of its own, so IsMouseOver is not reliable right after it opens
+        /// <summary>The list is a window of its own, so IsMouseOver is not reliable right after it opens.</summary>
         static bool CursorOver(FrameworkElement e)
         {
             CursorPoint c;
@@ -123,7 +123,7 @@ namespace Twigline
 
         void Commits_ScrollChanged(object sender, ScrollChangedEventArgs e) { if (e.VerticalChange != 0) HideLabels(); }
 
-        // Scrolling goes to the graph, unless the list itself is long enough to scroll
+        /// <summary>Scrolling goes to the graph, unless the list itself is long enough to scroll.</summary>
         void LabelList_MouseWheel(object sender, MouseWheelEventArgs e)
         {
             ScrollViewer own = FindScroll(LabelList);
