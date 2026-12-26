@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -20,18 +21,21 @@ namespace Twigline
         public string Source;   // the operation that failed
         public string Title { get; set; }
         public string Details { get; set; }
+        public string ActionText { get; set; }   // a button that solves the problem
+        public Func<Task> Action;
         public DispatcherTimer Timer;
 
         public Brush Color { get { return Colors[(int)Kind]; } }
         public string Glyph { get { return Kind == MessageKind.Done ? "\uE73E" : Kind == MessageKind.Info ? "\uE946" : "\uE783"; } }
         public Visibility DetailsVis { get { return string.IsNullOrEmpty(Details) ? Visibility.Collapsed : Visibility.Visible; } }
+        public Visibility ActionVis { get { return Action == null ? Visibility.Collapsed : Visibility.Visible; } }
         public Visibility OkVis { get { return Kind == MessageKind.Error ? Visibility.Visible : Visibility.Collapsed; } }
 
         /// <summary>The first line of an error becomes the title, without the "error:" git puts in front.</summary>
         public static Message Error(string text)
         {
-            string[] lines = text.Replace("\r", "").Split('\n').Select(l => l.Replace("\t", "  ").TrimEnd()).Where(l => l != "" && l != "Aborting").ToArray();
-            string title = lines.Length == 0 ? "The operation failed." : Regex.Replace(lines[0], "^(error|fatal): ", "");
+            string[] lines = text.Replace("\r", "").Split('\n').Select(l => Regex.Replace(l, "^(error|fatal): ", "").Replace("\t", "  ").TrimEnd()).Where(l => l != "" && l != "Aborting").ToArray();
+            string title = lines.Length == 0 ? "The operation failed." : lines[0];
             return new Message { Kind = MessageKind.Error, Title = char.ToUpper(title[0]) + title.Substring(1), Details = string.Join("\n", lines.Skip(1)) };
         }
     }
@@ -85,6 +89,30 @@ namespace Twigline
         void ForgetErrors(string source)
         {
             foreach (Message m in messages.Where(x => x.Kind == MessageKind.Error && x.Source == source).ToList()) Dismiss(m);
+        }
+
+        /// <summary>Adds a button to the error of a checkout that uncommitted changes got in the way of.</summary>
+        void OfferStash(string source, Func<Task> retry)
+        {
+            Message m = messages.LastOrDefault(x => x.Kind == MessageKind.Error && x.Source == source && x.Title.Contains("would be overwritten by checkout"));
+            if (m == null) return;
+            m.ActionText = "Stash and check out";
+            m.Action = retry;
+            messages[messages.IndexOf(m)] = m;   // builds its box again
+        }
+
+        /// <summary>After a move to another commit, branch or repository the offered solutions no longer fit.</summary>
+        void DropOffers()
+        {
+            foreach (Message m in messages.Where(x => x.Action != null).ToList()) Dismiss(m);
+        }
+
+        async void MessageAction_Click(object sender, RoutedEventArgs e)
+        {
+            var m = (Message)((FrameworkElement)sender).DataContext;
+            if (busy) return;
+            Dismiss(m);
+            await m.Action();
         }
 
         void MessageClose_Click(object sender, RoutedEventArgs e) { Dismiss((Message)((FrameworkElement)sender).DataContext); }

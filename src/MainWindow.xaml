@@ -540,7 +540,11 @@
               <TextBox Text="{Binding Title, Mode=OneTime}" IsReadOnly="True" Background="Transparent" BorderThickness="0" Padding="0,1" TextWrapping="Wrap" MaxHeight="90" VerticalScrollBarVisibility="Auto"/>
               <TextBox Text="{Binding Details, Mode=OneTime}" Visibility="{Binding DetailsVis}" IsReadOnly="True" Background="Transparent" BorderThickness="0" Padding="0,1" Margin="0,3,0,0" FontSize="12"
                        Foreground="{StaticResource Dim}" TextWrapping="Wrap" MaxHeight="120" VerticalScrollBarVisibility="Auto"/>
-              <Button Content="OK" Visibility="{Binding OkVis}" Click="MessageClose_Click" HorizontalAlignment="Right" FontSize="12" Padding="16,2" Margin="0,6,4,1" BorderBrush="{StaticResource Dim}"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,4,1">
+                <Button Content="{Binding ActionText}" Visibility="{Binding ActionVis}" Click="MessageAction_Click" FontSize="12" Padding="12,2" Margin="0,0,6,0" Background="{StaticResource Green}"
+                        ToolTip="Puts all changes aside, including new files. Bring them back with Pop."/>
+                <Button Content="OK" Visibility="{Binding OkVis}" Click="MessageClose_Click" FontSize="12" Padding="16,2" BorderBrush="{StaticResource Dim}"/>
+              </StackPanel>
             </StackPanel>
           </DockPanel>
         </Border>

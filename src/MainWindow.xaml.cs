@@ -146,6 +146,7 @@ namespace Twigline
             snap = s;
 
             RepoStatus st = s.Status;
+            if (first || old.Status.Head != st.Head || old.Status.Branch != st.Branch) DropOffers();
             int changed = st.Staged.Concat(st.Unstaged).Select(f => f.Path).Distinct().Count();
             s.Rows[0].Subject = changed == 0 ? "// WIP – no changes" : "// WIP – " + Files(changed) + " changed";
 
@@ -403,19 +404,35 @@ namespace Twigline
 
         // ---------- Creating and checking out branches ----------
 
+
         async Task CheckoutAsync(GitRef r)
         {
             if (busy || r.IsHead) return;
             if (r.Kind == RefKind.Tag) { await CheckoutCommitAsync(r.Sha, "tag " + r.Name); return; }
-            await UndoableOp(new UndoEntry { Text = "checkout " + r.Name }, "Checking out " + r.Name + "…", null, async ct =>
-                StatusText.Text = "Checked out " + await repo.CheckoutAsync(r, snap.Refs) + ".");
+            await SwitchAsync(r.Name, false, async () => "Checked out " + await repo.CheckoutAsync(r, snap.Refs) + ".");
         }
 
         async Task CheckoutCommitAsync(string sha, string what)
         {
             if (busy || !InputDialog.Confirm(this, "Checkout", "Check out " + what + " directly? You will not be on any branch (detached HEAD). "
                 + "To keep new commits you make there, create a branch.", "Checkout")) return;
-            await UndoableOp(new UndoEntry { Text = "checkout " + what }, "Checking out " + what + "…", "Checked out " + what + " (detached HEAD).", ct => repo.CheckoutCommitAsync(sha));
+            await SwitchAsync(what, false, async () => { await repo.CheckoutCommitAsync(sha); return "Checked out " + what + " (detached HEAD)."; });
+        }
+
+        /// <param name="action">Does the checkout and returns the text to show.</param>
+        async Task SwitchAsync(string what, bool stash, Func<Task<string>> action)
+        {
+            string text = "Checking out " + what + "…";
+            bool ok = await UndoableOp(new UndoEntry { Text = "checkout " + what }, text, null, async ct =>
+            {
+                string done = null;
+                Func<Task> checkout = async () => done = await action();
+                bool stashed = false;
+                if (stash) stashed = await repo.StashForAsync("Before checkout of " + what, checkout);
+                else await checkout();
+                StatusText.Text = done + (stashed ? " Your changes are in the newest stash; Pop brings them back." : "");
+            });
+            if (!ok && !stash) OfferStash(text, () => SwitchAsync(what, true, action));
         }
 
         /// <param name="sha">null for the current commit.</param>

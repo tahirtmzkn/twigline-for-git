@@ -214,6 +214,23 @@ namespace Twigline
             else await PathCommandAsync(PathsOf(files).Select(p => ":(literal)" + p), a.ToArray());
         }
 
+        /// <summary>Puts all changes aside before the action, and back if it fails. Returns false if there was nothing to put aside.</summary>
+        public async Task<bool> StashForAsync(string message, Func<Task> action)
+        {
+            string before = await NewestStashAsync();
+            await StashAsync(message, null);
+            bool stashed = await NewestStashAsync() != before;
+            string error = null;
+            try { await action(); }
+            catch (GitException ex) { error = ex.Message; }
+            if (error == null) return stashed;
+            if (stashed && !(await GitRunner.RunAsync(Root, "stash", "pop", "-q", "--index")).Ok)
+                error += "\n\nYour changes could not be put back. They are in the newest stash.";
+            throw new GitException(error);
+        }
+
+        async Task<string> NewestStashAsync() { return (await GitRunner.RunAsync(Root, "rev-parse", "-q", "--verify", "refs/stash")).Out.Trim(); }
+
         public async Task ApplyStashAsync(Stash s, bool pop)
         {
             string name = await StashRefAsync(s);
