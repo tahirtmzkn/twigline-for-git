@@ -213,20 +213,26 @@ namespace Twigline
         }
         public string DirText { get { return InTree ? "" : Dir; } }
         public string Tip { get { return OldPath == null ? Path : OldPath + "  →  " + Path; } }
-        public string Badge { get { return Code == '?' ? "+" : Code == 'U' ? "!" : Code.ToString(); } }
-        public Brush BadgeBrush
+
+        class Look
         {
-            get
-            {
-                switch (Code)
-                {
-                    case '?': case 'A': return Palette.Lane[5];
-                    case 'D': case 'U': return Palette.Lane[7];
-                    case 'R': case 'C': return Palette.Lane[1];
-                    default: return Palette.Lane[4];
-                }
-            }
+            public string Name, Glyph;
+            public Brush Fore, Back;
+            public Look(string name, string glyph, int color) { Name = name; Glyph = glyph; Fore = Palette.Lane[color]; Back = Palette.LaneDim[color]; }
         }
+
+        static readonly Dictionary<char, Look> Looks = new Dictionary<char, Look>
+        {
+            { '?', new Look("New file", "\uE710", 5) }, { 'A', new Look("Added", "\uE710", 5) }, { 'M', new Look("Modified", "\uE70F", 4) },
+            { 'D', new Look("Deleted", "\uE738", 7) }, { 'R', new Look("Renamed", "\uE72A", 6) }, { 'C', new Look("Copied", "\uE8C8", 6) },
+            { 'U', new Look("Conflict", "\uE7BA", 3) }
+        };
+
+        Look State { get { Look l; return Looks.TryGetValue(Code, out l) ? l : Looks['M']; } }
+        public string StateName { get { return State.Name; } }
+        public string StateGlyph { get { return State.Glyph; } }
+        public Brush StateFore { get { return State.Fore; } }
+        public Brush StateBack { get { return State.Back; } }
         public string ActionText { get { return Staged ? "Unstage" : "Stage"; } }
     }
 
@@ -278,6 +284,20 @@ namespace Twigline
             }
         }
         public Brush Strip { get { return current ? Palette.Lane[0] : Brushes.Transparent; } }
+
+        Mark? selected;
+        /// <summary>The part of the text that is selected with the mouse. One character more than the text stands for the line break.</summary>
+        public Mark? Selected
+        {
+            get { return selected; }
+            set
+            {
+                if (Nullable.Equals(selected, value)) return;
+                selected = value;
+                var h = PropertyChanged;
+                if (h != null) h(this, new PropertyChangedEventArgs("Selected"));
+            }
+        }
 
         bool picked;
         /// <summary>Selected for staging, unstaging or discarding.</summary>

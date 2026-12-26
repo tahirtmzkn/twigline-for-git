@@ -57,6 +57,8 @@
     <Compile Include="src\ImageDiff.cs" />
     <Compile Include="src\GitRepo.Images.cs" />
     <Compile Include="src\MainWindow.Images.cs" />
+    <Compile Include="src\MainWindow.TextSelect.cs" />
+    <Compile Include="src\MainWindow.Tabs.cs" />
     <Compile Include="src\MainWindow.Solo.cs" />
     <Compile Include="src\MainWindow.Labels.cs" />
     <Compile Include="src\MainWindow.Messages.cs" />

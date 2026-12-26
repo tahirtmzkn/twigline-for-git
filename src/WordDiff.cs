@@ -107,7 +107,8 @@ namespace Twigline
             return list;
         }
 
-        static int KindOf(char c)
+        /// <summary>1: space, 2: part of a name or number, 0: anything else, which is a word on its own.</summary>
+        public static int KindOf(char c)
         {
             return char.IsWhiteSpace(c) ? 1 : char.IsLetterOrDigit(c) || c == '_' || char.IsSurrogate(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark ? 2 : 0;
         }
@@ -120,13 +121,21 @@ namespace Twigline
         public static CodeLine GetLine(DependencyObject o) { return (CodeLine)o.GetValue(LineProperty); }
         public static void SetLine(DependencyObject o, CodeLine value) { o.SetValue(LineProperty, value); }
 
+        public static readonly DependencyProperty SelectionProperty = DependencyProperty.RegisterAttached("Selection", typeof(Mark?), typeof(DiffText), new PropertyMetadata(null, Changed));
+        public static Mark? GetSelection(DependencyObject o) { return (Mark?)o.GetValue(SelectionProperty); }
+        public static void SetSelection(DependencyObject o, Mark? value) { o.SetValue(SelectionProperty, value); }
+
+        static readonly Brush SelectedB = Palette.Brush("#2C5A86");
+
         static void Changed(DependencyObject o, DependencyPropertyChangedEventArgs e)
         {
             var box = (TextBlock)o;
-            var l = e.NewValue as CodeLine;
-            if (e.OldValue != null) box.Inlines.Clear();   // the row is used again for another line
+            CodeLine l = GetLine(box);
+            Mark? selection = GetSelection(box);
+            box.Inlines.Clear();
             int marks = l == null || l.Marks == null ? 0 : l.Marks.Count, tokens = l == null || l.Tokens == null ? 0 : l.Tokens.Count;
-            if (marks + tokens == 0) { box.Text = l == null ? "" : l.Text; return; }
+            if (l == null || (marks + tokens == 0 && selection == null)) { box.Text = l == null ? "" : l.Text; return; }
+            Mark sel = selection ?? new Mark { Start = int.MaxValue / 2 };
             for (int pos = 0, m = 0, t = 0; pos < l.Text.Length; )
             {
                 while (m < marks && l.Marks[m].Start + l.Marks[m].Length + l.Prefix <= pos) m++;
@@ -134,12 +143,15 @@ namespace Twigline
                 int end = l.Text.Length;
                 bool mark = m < marks && Reaches(l.Marks[m].Start + l.Prefix, l.Marks[m].Length, pos, ref end);
                 bool token = !mark && t < tokens && Reaches(l.Tokens[t].Start + l.Prefix, l.Tokens[t].Length, pos, ref end);
+                bool chosen = sel.Start + sel.Length > pos && Reaches(sel.Start, sel.Length, pos, ref end);
                 var run = new Run(l.Text.Substring(pos, end - pos));
-                if (mark) run.Background = l.MarkBack;   // changed words keep the plain color, which is the easiest to read there
+                if (chosen) run.Background = SelectedB;
+                else if (mark) run.Background = l.MarkBack;
                 if (token) run.Foreground = Syntax.BrushOf(l.Tokens[t].Ink);
                 box.Inlines.Add(run);
                 pos = end;
             }
+            if (sel.Start + sel.Length > l.Text.Length && sel.Start <= l.Text.Length) box.Inlines.Add(new Run(" ") { Background = SelectedB });
         }
 
         // Whether a part covers the position; moves the end to where the part begins or ends.

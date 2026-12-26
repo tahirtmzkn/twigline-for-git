@@ -62,6 +62,7 @@ namespace Twigline
         void ClearPicks()
         {
             pickAnchor = dragRow = -1;
+            ClearText();
             SetPicks(-1, -1, false, false);
         }
 
@@ -73,20 +74,28 @@ namespace Twigline
 
         bool IsPicked(int row) { return DiffColumns().Any(c => c[row].Picked); }
 
-        // Click selects a line, Ctrl+click adds or removes one, Shift+click and dragging select a range.
+        /// <summary>On the line numbers: click selects a line, Ctrl+click adds or removes one, Shift+click and dragging select a range.
+        /// On the text: like in a text editor.</summary>
         void Diff_MouseDown(object sender, MouseButtonEventArgs e)
         {
             int row = RowOf(sender, e.OriginalSource);
             if (row < 0 || InButton(e.OriginalSource)) return;
             e.Handled = true;
-            if (!CanPick || busy) return;
             bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control), shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+            if (!ctrl && !InNumbers(e.OriginalSource))
+            {
+                StartText((ListBox)sender, e.GetPosition((ListBox)sender), e.ClickCount, shift);
+                BeginTextDrag();
+                return;
+            }
+            if (!CanPick || busy) return;
             PickRow(row, ctrl, shift);
             if (!ctrl && !shift) dragRow = row;
         }
 
         void PickRow(int row, bool ctrl, bool shift)
         {
+            ClearText();
             if (shift && pickAnchor >= 0) { SetPicks(System.Math.Min(pickAnchor, row), System.Math.Max(pickAnchor, row), true, ctrl); return; }
             bool only = IsPicked(row) && DiffColumns().All(c => c.Where((l, i) => l.Picked && i != row).Take(1).Count() == 0);
             SetPicks(row, row, ctrl ? !IsPicked(row) : !only, ctrl);
@@ -95,6 +104,7 @@ namespace Twigline
 
         void Diff_MouseMove(object sender, MouseEventArgs e)
         {
+            if (textTimer != null && textTimer.IsEnabled) { if (e.LeftButton == MouseButtonState.Pressed) DragText(e.GetPosition(textList)); else StopTextDrag(); return; }
             if (dragRow < 0 || pickAnchor < 0) return;
             if (e.LeftButton != MouseButtonState.Pressed) { dragRow = -1; return; }
             int row = RowOf(sender, e.OriginalSource);
@@ -108,21 +118,34 @@ namespace Twigline
             ContextMenu m = ((ListBox)sender).ContextMenu;
             m.Items.Clear();
             int row = RowOf(sender, e.OriginalSource);
-            if (row < 0 || !CanPick || busy) { e.Handled = true; return; }
+            if (row < 0 || diff == null) { e.Handled = true; return; }
             var line = Context<DiffLine>(e.OriginalSource);
-            if (!IsPicked(row)) { ClearPicks(); PickRow(row, false, false); }
-            if (diff.Whole && PickedLines().Count == 0) { e.Handled = true; return; }
-
-            List<DiffLine> picked = PickedLines(), hunk = diff.HunkOf(line.Source ?? DiffColumns().Select(c => c[row].Source ?? c[row]).First(diff.Lines.Contains));
-            LineAction act = StageAction;
-            if (picked.Count > 0)
+            bool inText = textColumn != null && line.Selected != null;
+            if (!inText && !IsPicked(row))
             {
-                AddItem(m, act + " " + LineCount(picked.Count), () => ApplyLinesAsync(picked, act));
-                if (!diffFile.Staged) AddItem(m, "Discard " + LineCount(picked.Count) + "…", () => ApplyLinesAsync(picked, LineAction.Discard));
-                AddLine(m);
+                ClearPicks();
+                if (CanPick) PickRow(row, false, false);
             }
-            if (!diff.Whole) AddItem(m, act + " hunk", () => ApplyLinesAsync(hunk, act));
-            if (!diff.Whole && !diffFile.Staged) AddItem(m, "Discard hunk…", () => ApplyLinesAsync(hunk, LineAction.Discard));
+            if (CanPick && !busy)
+            {
+                List<DiffLine> picked = PickedLines(), hunk = diff.HunkOf(line.Source ?? DiffColumns().Select(c => c[row].Source ?? c[row]).First(diff.Lines.Contains));
+                LineAction act = StageAction;
+                if (picked.Count > 0)
+                {
+                    AddItem(m, act + " " + LineCount(picked.Count), () => ApplyLinesAsync(picked, act));
+                    if (!diffFile.Staged) AddItem(m, "Discard " + LineCount(picked.Count) + "…", () => ApplyLinesAsync(picked, LineAction.Discard));
+                    AddLine(m);
+                }
+                if (!diff.Whole) AddItem(m, act + " hunk", () => ApplyLinesAsync(hunk, act));
+                if (!diff.Whole && !diffFile.Staged) AddItem(m, "Discard hunk…", () => ApplyLinesAsync(hunk, LineAction.Discard));
+                if (!diff.Whole) AddLine(m);
+            }
+            string text = SelectedText();
+            if (text == "") text = line.Text.Substring(line.Prefix);
+            AddItem(m, inText ? "Copy" : "Copy line", () => CopyCode(text), text != "");
+            if (diffSha != null || busy || diffFile.Code == 'U') return;
+            AddLine(m);
+            AddIgnoreItems(m, new List<FileItem> { diffFile }, diffFile);
         }
 
         async void PickStage_Click(object sender, RoutedEventArgs e) { await ApplyLinesAsync(PickedLines(), StageAction); }

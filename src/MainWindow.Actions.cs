@@ -45,9 +45,14 @@ namespace Twigline
             return d == null ? null : d.DataContext as T;
         }
 
-        void Copy(string text)
+        /// <param name="note">Shown in the status bar instead of a message with the text.</param>
+        void Copy(string text, string note = null)
         {
-            try { Clipboard.SetDataObject(text, true); Tell("Copied: " + text); }
+            try
+            {
+                Clipboard.SetDataObject(text, true);
+                if (note == null) Tell("Copied: " + text); else StatusText.Text = note;
+            }
             catch (System.Runtime.InteropServices.ExternalException) { ShowError("The clipboard is in use by another program. Try again."); }
         }
 
@@ -417,8 +422,8 @@ namespace Twigline
         {
             bool op = st.Op != RepoOp.None;
             MergeBar.Visibility = Vis(op || st.HasConflicts);
-            OpText.Text = !op ? "Conflicts found. Fix the files marked with ! or right-click them to pick a version, then stage them."
-                : st.OpText + ". " + (st.HasConflicts ? "Fix the files marked with ! or right-click them to pick a version, then stage them."
+            OpText.Text = !op ? "Conflicts found. Fix the files with an orange warning sign or right-click them to pick a version, then stage them."
+                : st.OpText + ". " + (st.HasConflicts ? "Fix the files with an orange warning sign or right-click them to pick a version, then stage them."
                     : st.Op == RepoOp.Merge ? "All conflicts are resolved. Commit to finish." : "Press Continue to go on.");
             ContinueBtn.Visibility = Vis(op && st.Op != RepoOp.Merge);
             SkipBtn.Visibility = Vis(st.Op == RepoOp.Rebase || st.Op == RepoOp.CherryPick);

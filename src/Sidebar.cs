@@ -6,7 +6,7 @@ using System.Windows.Media;
 
 namespace Twigline
 {
-    public enum NodeKind { Section, Folder, Repo, Ref, Worktree, Stash }
+    public enum NodeKind { Section, Folder, Ref, Worktree, Stash }
 
     public class SideNode
     {
@@ -35,7 +35,7 @@ namespace Twigline
         public Visibility AddVis { get; set; }
         public bool CanSolo { get { return Kind == NodeKind.Ref; } }
         public bool IsSolo { get { return Ref != null && Ref.Solo; } }
-        public Visibility RemoveVis { get { return Kind == NodeKind.Repo ? Visibility.Visible : Visibility.Collapsed; } }
+
 
         public SideNode() { AddVis = Visibility.Collapsed; }
     }
@@ -43,7 +43,7 @@ namespace Twigline
     /// <summary>Builds the sidebar as a flat list of collapsible rows.</summary>
     public class Sidebar
     {
-        public const string Repos = "s:repos", Local = "s:local", Trees = "s:trees", Tags = "s:tags";
+        public const string Local = "s:local", Trees = "s:trees", Tags = "s:tags";
         readonly HashSet<string> collapsed = new HashSet<string> { Tags };
         List<SideNode> list;
 
@@ -52,17 +52,9 @@ namespace Twigline
             if (!collapsed.Remove(n.Key)) collapsed.Add(n.Key);
         }
 
-        public List<SideNode> Build(RepoStore store, GitRepo repo, Snapshot snap)
+        public List<SideNode> Build(GitRepo repo, Snapshot snap)
         {
             list = new List<SideNode>();
-            if (Section(Repos, "REPOSITORIES", store.Repos.Count, repo != null || store.Repos.Count > 0))
-                foreach (string p in store.Repos)
-                    list.Add(new SideNode
-                    {
-                        Key = "r:" + p, Kind = NodeKind.Repo, Depth = 1, Path = p, Tip = p, Glyph = "\uE8F1",
-                        Text = System.IO.Path.GetFileName(p.TrimEnd('\\')),
-                        IsCurrent = string.Equals(store.Last, p, StringComparison.OrdinalIgnoreCase)
-                    });
             if (repo == null || snap == null) return list;
 
             Refs(Local, "LOCAL", RefKind.Local, "\uE7F8", snap);

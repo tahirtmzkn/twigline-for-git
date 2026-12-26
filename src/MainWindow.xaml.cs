@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -41,6 +42,8 @@ namespace Twigline
             HGraph.SizeChanged += (s, e) => FitColumns();
             Closing += (s, e) => SaveLayout();
             RefreshSide();
+            LoadTabs();
+            VersionText.Text = ((AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(typeof(MainWindow).Assembly, typeof(AssemblyInformationalVersionAttribute))).InformationalVersion;
             UpdateButtons();
             searchDelay.Tick += (s, e) => RunSearch(true);
             this.startPath = startPath;
@@ -108,6 +111,7 @@ namespace Twigline
                 if (addToList) store.Add(r.Root);
                 store.Last = r.Root;
                 store.Save();
+                AddTab(r.Root);
                 Apply(s);
             });
         }
@@ -280,7 +284,7 @@ namespace Twigline
 
         void RefreshSide()
         {
-            Side.ItemsSource = sidebar.Build(store, repo, snap);
+            Side.ItemsSource = sidebar.Build(repo, snap);
         }
 
         static string Files(int n) { return n + (n == 1 ? " file" : " files"); }
@@ -347,9 +351,10 @@ namespace Twigline
             else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && SearchBtn.IsEnabled) { OpenSearch(); e.Handled = true; }
             else if (e.Key == Key.Escape && DiffPanel.Visibility == Visibility.Visible)
             {
-                if (PickBar.Visibility == Visibility.Visible) ClearPicks(); else CloseDiff();
+                if (PickBar.Visibility == Visibility.Visible || SelectedText() != "") ClearPicks(); else CloseDiff();
                 e.Handled = true;
             }
+            else if (TabKey(e.Key) || CopyKey(e.Key)) e.Handled = true;
             else if (ChangeKey(e.Key)) e.Handled = true;
             else if (SearchKey(e.Key) || UndoKey(e.Key)) e.Handled = true;
             else if (e.Key == Key.Escape && compare != null) { StopCompare(); e.Handled = true; }
@@ -381,7 +386,7 @@ namespace Twigline
         async void Side_KeyDown(object sender, KeyEventArgs e)
         {
             var n = Side.SelectedItem as SideNode;
-            if (n != null && e.Key == Key.Enter && !InButton(e.OriginalSource)) await ActivateAsync(n, !n.CanToggle && n.Kind != NodeKind.Repo);
+            if (n != null && e.Key == Key.Enter && !InButton(e.OriginalSource)) await ActivateAsync(n, !n.CanToggle);
         }
 
         async Task ActivateAsync(SideNode n, bool dbl)
@@ -392,10 +397,7 @@ namespace Twigline
                 sidebar.Toggle(n);
                 RefreshSide();
             }
-            else if (n.Kind == NodeKind.Repo)
-            {
-                if (!dbl && !n.IsCurrent) await OpenAsync(n.Path, false);
-            }
+
             else if (n.Kind == NodeKind.Stash) { if (!dbl) GoToCommit(n.Stash.Sha); }
             else if (n.Kind == NodeKind.Worktree)
             {
@@ -488,7 +490,7 @@ namespace Twigline
 
         async void SideAdd_Click(object sender, RoutedEventArgs e)
         {
-            if (NodeOf(sender).Key == Sidebar.Repos) { if (!busy) AddRepo_Click(sender, null); return; }
+
             if (NodeOf(sender).Key == Sidebar.Local) { await CreateBranchAtHeadAsync(); return; }
             if (NodeOf(sender).Key == Sidebar.Tags) { await CreateTagAtHeadAsync(); return; }
 
@@ -503,12 +505,6 @@ namespace Twigline
             await GitOp("Creating working tree…", "Working tree created: " + path, ct => repo.AddWorktreeAsync(path, branch, isNew));
         }
 
-        void SideRemove_Click(object sender, RoutedEventArgs e)
-        {
-            store.Repos.Remove(NodeOf(sender).Path);
-            store.Save();
-            RefreshSide();
-        }
 
         // ---------- Commit selection ----------
 

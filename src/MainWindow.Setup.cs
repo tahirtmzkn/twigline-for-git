@@ -17,10 +17,15 @@ namespace Twigline
         void AddRepo_Click(object sender, RoutedEventArgs e)
         {
             var m = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = PlacementMode.Bottom };
+            AddRepoItems(m);
+            m.IsOpen = true;
+        }
+
+        void AddRepoItems(ContextMenu m)
+        {
             AddItem(m, "Open a folder…", () => OpenFolder_Click(null, null));
             AddItem(m, "Clone from a URL…", () => CloneAsync());
             AddItem(m, "Create a new repository…", () => CreateRepo_Click(null, null));
-            m.IsOpen = true;
         }
 
         async void OpenFolder_Click(object sender, RoutedEventArgs e)

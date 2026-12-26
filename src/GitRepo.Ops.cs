@@ -275,7 +275,7 @@ namespace Twigline
             if (r.Ok) return;
             string[] c = Lines(r.Out + "\n" + r.Err).Where(l => l.StartsWith("CONFLICT")).ToArray();
             if (c.Length == 0) throw new GitException(r.Message);
-            throw new GitException(conflictText + " Resolve the files marked with ! and stage them.\n" + string.Join("\n", c));
+            throw new GitException(conflictText + " Resolve the files with an orange warning sign and stage them.\n" + string.Join("\n", c));
         }
 
         // ---------- Branch / commit ----------

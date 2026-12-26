@@ -12,7 +12,9 @@
     <DataTemplate x:Key="CommitFileTpl">
       <DockPanel Height="26" ToolTip="{Binding Tip}" Background="Transparent">
         <Border DockPanel.Dock="Left" Padding="{Binding Indent}"/>
-        <TextBlock Text="{Binding Badge}" Width="26" Foreground="{Binding BadgeBrush}" FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center"/>
+        <Border Width="16" Height="16" CornerRadius="4" Margin="6,0,7,0" Background="{Binding StateBack}" ToolTip="{Binding StateName}" AutomationProperties.Name="{Binding StateName}">
+          <TextBlock Style="{StaticResource Icon}" Text="{Binding StateGlyph}" Foreground="{Binding StateFore}" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center"/>
+        </Border>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,6,0">
           <TextBlock Text="{Binding AddedText}" Foreground="{StaticResource AddedText}" FontSize="11" VerticalAlignment="Center"/>
           <TextBlock Text="{Binding RemovedText}" Foreground="{StaticResource RemovedText}" FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center"/>
@@ -79,13 +81,13 @@
       <Setter Property="ItemTemplate">
         <Setter.Value>
           <DataTemplate>
-            <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19" MinWidth="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}">
+            <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19" Cursor="IBeam" MinWidth="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}">
               <Border Width="3" Background="{Binding Strip}"/>
-              <Border Width="51" Background="{Binding NoBack}">
+              <Border Width="51" Tag="numbers" Background="{Binding NoBack}" Cursor="Arrow">
                 <TextBlock Text="{Binding OldNo}" Width="43" HorizontalAlignment="Left" TextAlignment="Right" Foreground="{Binding NoFore}"/>
               </Border>
               <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HunkTpl}" Visibility="{Binding HunkVis}" Focusable="False"/>
-              <TextBlock g:DiffText.Line="{Binding}" Margin="8,0,12,0" Foreground="{Binding Fore}"/>
+              <TextBlock g:DiffText.Line="{Binding}" g:DiffText.Selection="{Binding Selected}" Margin="8,0,12,0" Foreground="{Binding Fore}"/>
             </StackPanel>
           </DataTemplate>
         </Setter.Value>
@@ -95,6 +97,50 @@
 
   <Grid>
   <DockPanel x:Name="Main">
+    <Border DockPanel.Dock="Top" Height="32" Background="{StaticResource Bg}">
+    <DockPanel HorizontalAlignment="Left">
+      <Button x:Name="TabAddBtn" DockPanel.Dock="Right" Padding="8,5" Margin="4,3" Click="TabAdd_Click" ToolTip="Open another repository" AutomationProperties.Name="Open another repository">
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="11"/>
+      </Button>
+      <ItemsControl x:Name="Tabs" Focusable="False">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><g:TabStrip/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Grid MouseUp="Tab_MouseUp" ToolTip="{Binding Path}">
+              <Button x:Name="TabBtn" Click="Tab_Click" AutomationProperties.Name="{Binding Text}">
+                <Button.Template>
+                  <ControlTemplate TargetType="Button">
+                    <Border x:Name="B" Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+                      <DockPanel>
+                        <Border x:Name="Top" DockPanel.Dock="Top" Height="2" Background="Transparent"/>
+                        <DockPanel Margin="12,0,30,2">
+                          <TextBlock x:Name="Pic" Style="{StaticResource Icon}" Text="&#xE8F1;" FontSize="12" Margin="0,0,8,0" Foreground="{StaticResource Dim}"/>
+                          <TextBlock x:Name="Name" Text="{Binding Text}" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                      </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Hover}"/></Trigger>
+                      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Hover}"/></Trigger>
+                      <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                        <Setter TargetName="B" Property="Background" Value="{StaticResource Bar}"/>
+                        <Setter TargetName="Top" Property="Background" Value="{StaticResource Accent}"/>
+                        <Setter TargetName="Pic" Property="Foreground" Value="{StaticResource Accent}"/>
+                        <Setter TargetName="Name" Property="Foreground" Value="{StaticResource Fg}"/>
+                      </DataTrigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Button.Template>
+              </Button>
+              <Button HorizontalAlignment="Right" VerticalAlignment="Center" Padding="5" Margin="0,0,6,0" Click="TabClose_Click" ToolTip="Close tab (open it again with the + next to the tabs)" AutomationProperties.Name="Close tab">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="8" Foreground="{StaticResource Dim}"/>
+              </Button>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DockPanel>
+    </Border>
     <!-- Toolbar -->
     <Border DockPanel.Dock="Top" Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="10,7">
       <Grid>
@@ -163,6 +209,7 @@
     <!-- Status bar -->
     <Border DockPanel.Dock="Bottom" Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
       <DockPanel Height="26">
+        <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Margin="8,0,10,0" FontSize="10" VerticalAlignment="Center" Foreground="{StaticResource Dim}" ToolTip="Version of Twigline"/>
         <Button x:Name="CancelBtn" DockPanel.Dock="Right" Content="Cancel" Padding="8,0" Margin="3" Visibility="Collapsed" Click="Cancel_Click"/>
         <ProgressBar x:Name="Progress" DockPanel.Dock="Right" Width="120" Height="4" Margin="8,0" Visibility="Collapsed"
                      Background="{StaticResource Line}" Foreground="{StaticResource Accent}" BorderThickness="0"/>
@@ -180,7 +227,6 @@
         <ColumnDefinition x:Name="RightCol" Width="350" MinWidth="240"/>
       </Grid.ColumnDefinitions>
 
-      <!-- Left: repositories, branches, working trees -->
       <ListBox x:Name="Side" Background="{StaticResource Panel}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                PreviewMouseLeftButtonUp="Side_Click" MouseDoubleClick="Side_DoubleClick" KeyDown="Side_KeyDown" ContextMenuOpening="Side_ContextMenuOpening">
         <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
@@ -189,9 +235,9 @@
             <Grid Height="26" ToolTip="{Binding Tip}" Background="Transparent">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
-              <Button x:Name="SoloBtn" Grid.Column="6" Visibility="Collapsed" Padding="5" Margin="0,0,4,0" Click="Solo_Click" ToolTip="Solo: show only the branches with this mark in the graph" AutomationProperties.Name="Solo">
+              <Button x:Name="SoloBtn" Grid.Column="5" Visibility="Collapsed" Padding="5" Margin="0,0,4,0" Click="Solo_Click" ToolTip="Solo: show only the branches with this mark in the graph" AutomationProperties.Name="Solo">
                 <TextBlock x:Name="SoloIcon" Style="{StaticResource Icon}" Text="&#xE7B3;" FontSize="12" Foreground="{StaticResource Dim}"/>
               </Button>
               <TextBlock Style="{StaticResource Icon}" Text="{Binding Chevron}" FontSize="9" Width="14" Margin="{Binding Indent}" Foreground="{StaticResource Dim}"/>
@@ -201,9 +247,7 @@
               <Button Grid.Column="4" Visibility="{Binding AddVis}" Padding="5" Margin="0,0,4,0" Click="SideAdd_Click" ToolTip="Add">
                 <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="10"/>
               </Button>
-              <Button Grid.Column="5" Visibility="{Binding RemoveVis}" Padding="5" Margin="0,0,4,0" Click="SideRemove_Click" ToolTip="Remove from list (files on disk are not touched)">
-                <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="8" Foreground="{StaticResource Dim}"/>
-              </Button>
+
             </Grid>
             <DataTemplate.Triggers>
               <MultiDataTrigger>
@@ -409,22 +453,22 @@
           <TextBlock x:Name="ImageRightTitle" Grid.Column="1" Margin="12,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
           <g:ImageCompare x:Name="ImageView" Grid.Row="1" Grid.ColumnSpan="2"/>
         </Grid>
-        <Grid x:Name="DiffBody">
+        <Grid x:Name="DiffBody" Focusable="True" FocusVisualStyle="{x:Null}" PreviewMouseLeftButtonUp="Diff_MouseUp">
         <ListBox x:Name="DiffList" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                  PreviewMouseLeftButtonDown="Diff_MouseDown" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
           <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           <ListBox.ItemTemplate>
             <DataTemplate>
-              <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19">
+              <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19" Cursor="IBeam">
                 <Border Width="3" Background="{Binding Strip}"/>
-                <Border Width="97" Background="{Binding NoBack}">
+                <Border Width="97" Tag="numbers" Background="{Binding NoBack}" Cursor="Arrow">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding OldNo}" Width="43" TextAlignment="Right" Foreground="{Binding NoFore}"/>
                     <TextBlock Text="{Binding NewNo}" Width="46" TextAlignment="Right" Foreground="{Binding NoFore}"/>
                   </StackPanel>
                 </Border>
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HunkTpl}" Visibility="{Binding HunkVis}" Focusable="False"/>
-                <TextBlock g:DiffText.Line="{Binding}" Margin="8,0,12,0" Foreground="{Binding Fore}"/>
+                <TextBlock g:DiffText.Line="{Binding}" g:DiffText.Selection="{Binding Selected}" Margin="8,0,12,0" Foreground="{Binding Fore}"/>
               </StackPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
