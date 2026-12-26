@@ -61,9 +61,15 @@ namespace Twigline
             return RunAsync(cwd, CancellationToken.None, args);
         }
 
+        /// <param name="env">Environment variables only for this command.</param>
+        public static Task<GitResult> RunAsync(string cwd, IDictionary<string, string> env, params string[] args)
+        {
+            return Task.Run(() => Run(cwd, CancellationToken.None, new UTF8Encoding(false), args, env));
+        }
+
         static readonly string[] PathCommands = { "add", "reset", "restore", "rm", "checkout", "diff", "show" };
 
-        static GitResult Run(string cwd, CancellationToken ct, Encoding output, string[] args)
+        static GitResult Run(string cwd, CancellationToken ct, Encoding output, string[] args, IDictionary<string, string> more = null)
         {
             bool literal = Array.IndexOf(PathCommands, args[0]) >= 0;
             var sb = new StringBuilder("--no-pager " + (literal ? "--literal-pathspecs " : "") + "-c core.quotepath=false -c color.ui=false");
@@ -93,6 +99,8 @@ namespace Twigline
                 env["GIT_AUTHOR_EMAIL"] = env["GIT_COMMITTER_EMAIL"] = who.Email;
                 if (who.SshKey != "") env.Remove("GIT_SSH_COMMAND");
             }
+            if (more != null)
+                foreach (var v in more) env[v.Key] = v.Value;
 
             using (var p = new Process { StartInfo = psi })
             {

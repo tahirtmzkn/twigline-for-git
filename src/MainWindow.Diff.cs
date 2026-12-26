@@ -134,10 +134,12 @@ namespace Twigline
         }
 
         /// <summary>Shift and the mouse wheel move the code to the left and right.</summary>
-        void Code_MouseWheel(object sender, MouseWheelEventArgs e)
+        void Code_MouseWheel(object sender, MouseWheelEventArgs e) { ScrollSideways((ListBox)sender, e); }
+
+        internal static void ScrollSideways(DependencyObject box, MouseWheelEventArgs e)
         {
             if (Keyboard.Modifiers != ModifierKeys.Shift) return;
-            ScrollViewer sv = FindScroll((ListBox)sender);
+            ScrollViewer sv = FindScroll(box);
             if (sv == null) return;
             e.Handled = true;
             sv.ScrollToHorizontalOffset(sv.HorizontalOffset - e.Delta * 0.75);

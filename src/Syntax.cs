@@ -164,10 +164,10 @@ namespace Twigline
             }
         }
 
-        public void Color(IEnumerable<BlameLine> file)
+        public void Color(IEnumerable<CodeLine> file)
         {
             int state = 0;
-            foreach (BlameLine l in file) state = Line(l.Text, state, l.Tokens = new List<Token>());
+            foreach (CodeLine l in file) state = Line(l.Text, state, l.Tokens = new List<Token>());
         }
 
         static void Add(List<Token> to, int start, int end, Ink ink)

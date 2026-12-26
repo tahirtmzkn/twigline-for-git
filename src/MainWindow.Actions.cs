@@ -324,6 +324,7 @@ namespace Twigline
             AddItem(m, "Cherry-pick commit", () => UndoableOp(new UndoEntry { Text = "cherry-pick " + row.ShortSha }, "Cherry-picking…", "Cherry-picked " + row.ShortSha + ".", ct => repo.CherryPickAsync(row.Sha)), idle && !merge && !row.IsHead);
             AddItem(m, "Revert commit", () => UndoableOp(new UndoEntry { Text = "revert " + row.ShortSha }, "Reverting…", "Reverted " + row.ShortSha + ".", ct => repo.RevertAsync(row.Sha, merge)), idle);
             if (!row.IsHead) AddItem(m, "Rebase " + cur + " onto this commit", () => RebaseAsync(row.Sha, row.ShortSha), idle);
+            AddRebaseItem(m, row);
             MenuItem reset = AddItem(m, "Reset " + cur + " to this commit", (Func<Task>)null, idle);
             AddItem(reset, "Soft – keep all changes staged", () => ResetAsync(row, "soft"));
             AddItem(reset, "Mixed – keep changes, unstage them", () => ResetAsync(row, "mixed"));
@@ -416,8 +417,9 @@ namespace Twigline
         {
             bool op = st.Op != RepoOp.None;
             MergeBar.Visibility = Vis(op || st.HasConflicts);
-            OpText.Text = !op ? "Conflicts found. Fix the files with an orange warning sign or right-click them to pick a version, then stage them."
-                : st.OpText + ". " + (st.HasConflicts ? "Fix the files with an orange warning sign or right-click them to pick a version, then stage them."
+            const string how = "Click a file with an orange warning sign to resolve its conflicts, or right-click it to take one version of the whole file.";
+            OpText.Text = !op ? "Conflicts found. " + how
+                : st.OpText + ". " + (st.HasConflicts ? how
                     : st.Op == RepoOp.Merge ? "All conflicts are resolved. Commit to finish." : "Press Continue to go on.");
             ContinueBtn.Visibility = Vis(op && st.Op != RepoOp.Merge);
             SkipBtn.Visibility = Vis(st.Op == RepoOp.Rebase || st.Op == RepoOp.CherryPick);

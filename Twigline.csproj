@@ -32,6 +32,15 @@
     <Page Include="src\MainWindow.xaml" />
     <Page Include="src\InputDialog.xaml" />
     <Page Include="src\LoginPage.xaml" />
+    <Page Include="src\RebaseDialog.xaml" />
+    <Page Include="src\ConflictView.xaml" />
+    <Compile Include="src\ConflictView.xaml.cs"><DependentUpon>ConflictView.xaml</DependentUpon></Compile>
+    <Compile Include="src\Conflict.cs" />
+    <Compile Include="src\MainWindow.Conflicts.cs" />
+    <Compile Include="src\RebaseDialog.xaml.cs"><DependentUpon>RebaseDialog.xaml</DependentUpon></Compile>
+    <Compile Include="src\Rebase.cs" />
+    <Compile Include="src\GitRepo.Rebase.cs" />
+    <Compile Include="src\MainWindow.Rebase.cs" />
     <Compile Include="src\App.xaml.cs"><DependentUpon>App.xaml</DependentUpon></Compile>
     <Compile Include="src\MainWindow.xaml.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
     <Compile Include="src\InputDialog.xaml.cs"><DependentUpon>InputDialog.xaml</DependentUpon></Compile>

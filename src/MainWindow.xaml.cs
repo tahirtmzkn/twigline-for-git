@@ -287,7 +287,7 @@ namespace Twigline
 
         static Visibility Vis(bool b) { return b ? Visibility.Visible : Visibility.Collapsed; }
 
-        static ScrollViewer FindScroll(DependencyObject o)
+        internal static ScrollViewer FindScroll(DependencyObject o)
         {
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++)
             {
@@ -348,7 +348,7 @@ namespace Twigline
                 e.Handled = true;
             }
             else if (TabKey(e.Key) || CopyKey(e.Key)) e.Handled = true;
-            else if (ChangeKey(e.Key)) e.Handled = true;
+            else if (ConflictKey(e.Key) || ChangeKey(e.Key)) e.Handled = true;
             else if (SearchKey(e.Key) || UndoKey(e.Key)) e.Handled = true;
             else if (e.Key == Key.Escape && compare != null) { StopCompare(); e.Handled = true; }
             base.OnPreviewKeyDown(e);
@@ -565,6 +565,7 @@ namespace Twigline
             try
             {
                 if (ImageVersion.IsImage(f.Path) && await ShowImagesAsync(f, sha, same, run)) return;
+                if (f.Conflict != null && sha == null && await ShowConflictAsync(f, same, run)) return;
                 FileDiff d = await repo.DiffAsync(f, sha, WholeFile, ignoreSpace);
                 if (diffFile != f || run != diffRun || blameOn || (same && diff != null && diff.SameAs(d))) return;
                 await repo.ColorAsync(d, f, sha);
@@ -572,6 +573,7 @@ namespace Twigline
                 ShowDiffTitle(f, sha);
                 diff = d;
                 images = null;
+                CloseConflict();
                 DiffPanel.Visibility = Visibility.Visible;
                 UpdateFileView();
                 RenderDiff(!same);
@@ -661,6 +663,7 @@ namespace Twigline
             DiffPanel.Visibility = Visibility.Collapsed;
             diff = null;
             images = null;
+            CloseConflict();
             ImageView.Show(null, ImageMode.SideBySide);
             ResetFileView();
             DiffList.ItemsSource = LeftList.ItemsSource = RightList.ItemsSource = null;

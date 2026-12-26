@@ -459,6 +459,7 @@
           <TextBlock x:Name="ImageRightTitle" Grid.Column="1" Margin="12,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
           <g:ImageCompare x:Name="ImageView" Grid.Row="1" Grid.ColumnSpan="2"/>
         </Grid>
+        <g:ConflictView x:Name="ConflictBody" Visibility="Collapsed" SaveAsked="Conflict_SaveAsked"/>
         <Grid x:Name="DiffBody" Focusable="True" FocusVisualStyle="{x:Null}" PreviewMouseLeftButtonUp="Diff_MouseUp">
         <ListBox x:Name="DiffList" PreviewMouseWheel="Code_MouseWheel" ItemContainerStyle="{StaticResource CodeRow}" FontFamily="Consolas" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                  PreviewMouseLeftButtonDown="Diff_MouseDown" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">

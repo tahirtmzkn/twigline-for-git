@@ -1,0 +1,72 @@
+<UserControl x:Class="Twigline.ConflictView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:g="clr-namespace:Twigline">
+  <UserControl.Resources>
+    <Style x:Key="ConflictList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+      <Setter Property="FontFamily" Value="Consolas"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="ItemContainerStyle" Value="{StaticResource CodeRow}"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Visible"/>
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Visible"/>
+      <Setter Property="ItemTemplate">
+        <Setter.Value>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="{Binding RowHeight}" MinWidth="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}">
+              <Border Width="3" Background="{Binding Strip}"/>
+              <StackPanel Orientation="Horizontal" Visibility="{Binding HeadVis}" TextBlock.FontFamily="Segoe UI" TextBlock.FontSize="12">
+                <CheckBox IsChecked="{Binding IsTaken, Mode=OneWay}" Content="{Binding TakeText}" Click="Take_Click" FontFamily="Segoe UI" FontSize="12" Margin="10,0,16,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding StateText}" Foreground="{StaticResource Dim}" FontSize="11" VerticalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Visibility="{Binding CodeVis}">
+                <TextBlock Text="{Binding No}" Width="43" Margin="0,0,8,0" TextAlignment="Right" Foreground="{StaticResource Dim}" Opacity="0.7" VerticalAlignment="Center"/>
+                <TextBlock g:DiffText.Line="{Binding}" Margin="8,0,12,0" VerticalAlignment="Center"/>
+              </StackPanel>
+            </StackPanel>
+          </DataTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,1">
+      <DockPanel Height="34">
+        <Button x:Name="SaveBtn" DockPanel.Dock="Right" Content="Save and mark as resolved" Background="{StaticResource Green}" FontSize="11" Padding="12,0" Margin="6,5,8,5" Click="Save_Click" ToolTipService.ShowOnDisabled="True"/>
+        <Button x:Name="AllIncomingBtn" DockPanel.Dock="Right" Content="Take all incoming" FontSize="11" Padding="10,0" Margin="0,5" Click="All_Click" ToolTip="Take the incoming side for every conflict in this file"/>
+        <Button x:Name="AllCurrentBtn" DockPanel.Dock="Right" Content="Take all current" FontSize="11" Padding="10,0" Margin="0,5" Click="All_Click" ToolTip="Take the current side for every conflict in this file"/>
+        <Button x:Name="PrevBtn" DockPanel.Dock="Left" Click="Prev_Click" Margin="6,5,0,5" Padding="6,0" ToolTip="Previous conflict (Shift+F7)" AutomationProperties.Name="Previous conflict">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE70E;" FontSize="10"/>
+        </Button>
+        <Button x:Name="NextBtn" DockPanel.Dock="Left" Click="Next_Click" Margin="0,5" Padding="6,0" ToolTip="Next conflict (F7)" AutomationProperties.Name="Next conflict">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="10"/>
+        </Button>
+        <TextBlock x:Name="CountText" Margin="6,0" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+    <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="*" MinHeight="90"/><RowDefinition Height="4"/><RowDefinition Height="*" MinHeight="90"/></Grid.RowDefinitions>
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="24"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <TextBlock x:Name="CurrentTitle" Margin="12,0" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="IncomingTitle" Grid.Column="2" Margin="12,0" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <Border Grid.Column="1" Grid.RowSpan="2" Background="{StaticResource Line}"/>
+        <ListBox x:Name="CurrentList" Grid.Row="1" Style="{StaticResource ConflictList}" ScrollViewer.ScrollChanged="Sides_ScrollChanged" PreviewMouseWheel="Sides_MouseWheel"/>
+        <ListBox x:Name="IncomingList" Grid.Row="1" Grid.Column="2" Style="{StaticResource ConflictList}" ScrollViewer.ScrollChanged="Sides_ScrollChanged" PreviewMouseWheel="Sides_MouseWheel"/>
+      </Grid>
+      <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+      <DockPanel Grid.Row="2">
+        <DockPanel DockPanel.Dock="Top" Height="24">
+          <TextBlock Text="Result" FontSize="11" FontWeight="SemiBold" Margin="12,0,10,0" VerticalAlignment="Center"/>
+          <TextBlock Text="You can also write here" FontSize="11" Foreground="{StaticResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <Grid ClipToBounds="True">
+          <g:ResultBack x:Name="Back"/>
+          <TextBox x:Name="ResultBox" Margin="51,0,0,0" Background="Transparent" BorderThickness="0" Padding="9,0,0,0" FontSize="13" AcceptsReturn="True" AcceptsTab="True"
+                   HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Visible" UndoLimit="1000" TextChanged="Result_TextChanged" ScrollViewer.ScrollChanged="Result_ScrollChanged" PreviewMouseWheel="Result_MouseWheel"/>
+        </Grid>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>

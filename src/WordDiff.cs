@@ -39,9 +39,10 @@ namespace Twigline
             }
         }
 
-        static void MarkPair(DiffLine del, DiffLine add, bool ignoreSpace)
+        /// <summary>Marks the differences between two lines, unless they have too little in common.</summary>
+        public static void MarkPair(CodeLine del, CodeLine add, bool ignoreSpace)
         {
-            List<string> a = Words(del.Text.Substring(1)), b = Words(add.Text.Substring(1));
+            List<string> a = Words(del.Text.Substring(del.Prefix)), b = Words(add.Text.Substring(add.Prefix));
             Func<string, string, bool> equal = (x, y) => x == y || (ignoreSpace && IsSpace(x) && IsSpace(y));
             bool[] keepA = new bool[a.Count], keepB = new bool[b.Count];
             int start = 0, endA = a.Count, endB = b.Count;

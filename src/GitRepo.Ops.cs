@@ -258,7 +258,8 @@ namespace Twigline
         public async Task OperationStepAsync(RepoOp op, string step)
         {
             string cmd = op == RepoOp.Merge ? "merge" : op == RepoOp.Rebase ? "rebase" : op == RepoOp.CherryPick ? "cherry-pick" : "revert";
-            NeedMerged(await GitRunner.RunAsync(Root, cmd, step), "Stopped again because of conflicts in the next commit.");
+            GitResult r = await (op == RepoOp.Rebase ? RebaseStepAsync(step) : GitRunner.RunAsync(Root, cmd, step));
+            NeedMerged(r, "Stopped again because of conflicts in the next commit.");
         }
 
         static void NeedMerged(GitResult r, string conflictText)

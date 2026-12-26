@@ -19,6 +19,7 @@ namespace Twigline
             if (!p.Any) return false;
             if (same && images != null && images.SameAs(p)) return true;
             images = p;
+            CloseConflict();
             diff = null;
             DiffList.ItemsSource = LeftList.ItemsSource = RightList.ItemsSource = null;
             ClearPicks();
