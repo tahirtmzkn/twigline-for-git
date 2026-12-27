@@ -2,13 +2,15 @@
 
 A free Git client for Windows with a visual commit graph.
 
-See your branches, merges and stashes as a graph, review changes side by side, compare any two versions, stage single lines, undo mistakes, see who changed a line, and commit, push, pull, stash, rebase and resolve conflicts from one window. It is a small, open source GitKraken alternative with no account and no telemetry.
+See your branches, merges and stashes as a graph, review changes side by side, compare any two versions, stage single lines, undo mistakes, see who changed a line, and commit, push, pull, stash, rebase interactively and resolve conflicts from one window. Dark and light theme. It is a small, open source GitKraken alternative with no account and no telemetry.
 
 ![Commit graph with branches, tags, a stash and the staging panel](docs/graph.png)
 
 ![Side-by-side diff with two lines selected for staging](docs/diff.png)
 
-> **Beta (0.3.0).** Discard, reset and force push can remove work. Try the app on a repository that has a backup first.
+![Commit graph with the light theme](docs/light.png)
+
+> **Beta (0.4.0).** Discard, reset and force push can remove work. Try the app on a repository that has a backup first.
 
 ## Requirements
 
@@ -35,40 +37,50 @@ Profiles, the repository list and your settings are saved per Windows user in `%
 
 ## Usage
 
-- **Add Repo**: open a folder that is already on your computer, clone a repository from a URL, or create a new one. Creating one in a folder with files keeps the files. A clone that fails or is cancelled leaves no half-finished folder behind.
-- **Graph**: click a commit to see its details and changed files. `// WIP` at the top opens the staging panel. In a narrow window the SHA, author and date columns hide to leave room for the message; hover over a message to see all of it. `+3` next to a label means that three more branches or tags are at the same commit: point at it and they open as a list. Double-click one to check it out, or right-click it for its menu.
+- **Repositories**: open repositories are tabs at the top. The green `+` next to them opens a folder that is already on your computer, clones a repository from a URL, creates a new one or opens a closed one again. Drag a tab to move it, and press Ctrl+Tab for the next one. Creating a repository in a folder with files keeps the files. A clone that fails or is cancelled leaves no half-finished folder behind.
+- **Graph**: click a commit to see its details and changed files. `// WIP` at the top opens the staging panel. Drag the edge of a column to change its width, and choose the columns with the button in the header. In a narrow window the SHA, author and date columns hide to leave room for the message; hover over a message to see all of it. Rest the mouse on a label or a line to fade everything that is not part of that branch. `+3` next to a label means that three more branches or tags are at the same commit: point at it and they open as a list. Double-click one to check it out, or right-click it for its menu.
 - **Solo**: point at a branch or tag in the sidebar and click the eye to show only its commits in the graph. Click the eye of other branches to add them. **Solo** is also in the right-click menu of a branch and of a commit with a branch label. A bar above the graph names the branches shown and tells you when the branch you are on is hidden; **Show all** brings everything back. Solo only changes what you see, search looks only in the commits shown, and each repository keeps its own choice until you close Twigline.
+- **Command palette**: press Ctrl+P and type to find a command, branch, tag, working tree or repository. Enter runs the selected line.
 - **Search**: press Ctrl+F or the magnifier button. It looks in commit messages, authors, branch and tag names and SHAs, ignores case and accents, and dims commits that do not match. Enter goes to the next match, Shift+Enter to the previous one.
-- **Diff**: click a file. **Split** shows the old and new versions side by side, **Unified** shows them in one column. Twigline remembers your choice. In lines that changed only in part, the changed words are highlighted. The arrows above the diff, or F7 and Shift+F7, go from change to change. **Whole file** shows the file from the first to the last line. **Ignore spaces** hides changes in spaces and tabs; lines cannot be staged while it is on.
+- **Diff**: click a file. **Split** shows the old and new versions side by side, **Unified** shows them in one column. Twigline remembers your choice. Code is colored, and in lines that changed only in part the changed words stand out. Shift and the mouse wheel scroll sideways. The arrows above the diff, or F7 and Shift+F7, go from change to change. **Whole file** shows the file from the first to the last line; it is on in the split view until you turn it off. **Ignore spaces** hides changes in spaces and tabs; lines cannot be staged while it is on.
+- **Images**: a changed image is shown next to its old version. **Swipe** and **Fade** put one over the other.
+- **File lists**: the numbers next to a file, and for a commit also next to the title, are its added and removed lines. The button above the list switches between a plain list and a folder tree. Stage, discard, stash and ignore also work on a whole folder.
 - **Compare**: click a commit and Ctrl+click another one to see everything that differs between them. Click a file for its diff. The `// WIP` row stands for the files on disk. You can also right-click a commit or branch and choose **Compare with** the current branch or **Compare with working tree**. For a branch this shows what merging it would bring; clear the check box in the panel to compare the two versions directly. The arrows in the panel swap the two sides. In a file history, right-click a version to compare it with the file on disk.
 - **File history**: right-click a file, or press **History** above its diff. It lists the commits that changed the file, also under its earlier names. Click one to see its change.
 - **Blame**: right-click a file, or press **Blame** above its diff, to see who last changed each line and when. Point at a name for the commit message and double-click a line to see that change. The right-click menu goes back to the version before it or shows the commit in the graph.
 - **Undo / Redo**: the arrows at the left of the toolbar, or Ctrl+Z and Ctrl+Y. Point at them to see what they will undo or redo. They cover commit, amend, checkout, merge, rebase, pull, cherry-pick, revert, reset, creating, renaming and deleting branches, creating and deleting tags, and deleting stashes. An operation with conflicts counts as one step. Uncommitted changes are never overwritten: if they are in the way, undo stops and tells you. See [Limits](#limits) for what cannot be undone.
 - **Stage / Unstage**: use the button on the file, double-click it, or use the "All" buttons. Ctrl/Shift selects several files.
-- **Stage lines**: open a changed file and click a line in the diff. Ctrl+click adds lines, Shift+click or dragging selects a range. Then stage or discard only those lines with the buttons above the diff or the right-click menu. In the split view a removed line and its replacement are selected together. **Stage hunk** and **Discard hunk** work on a whole block. In a staged file the same steps unstage lines.
+- **Stage lines**: open a changed file and click a line number in the diff. Ctrl+click adds lines, Shift+click or dragging over the numbers selects a range. You can also select part of the code with the mouse to copy it or to stage or discard its lines from the right-click menu. Then stage or discard only those lines with the buttons above the diff or the right-click menu. In the split view a removed line and its replacement are selected together. **Stage hunk** and **Discard hunk** work on a whole block and are there while **Whole file** is off. In a staged file the same steps unstage lines.
 - **Discard**: the trash button on a file, the trash button next to "Stage All" for everything, or the right-click menu. Discarding a staged file removes its staged and unstaged changes. The current files go to the Recycle Bin first.
 - **File menu**: right-click a staged or unstaged file to discard, stash or ignore it (the file, its extension or its folder), stop tracking it, open it or copy its path.
 - **Stash**: the **Stash** button stores all changes, including new files; the commit summary becomes its name. **Pop** restores the newest one. Right-click a stash in the list or graph to apply, pop or delete it. A stash that conflicts is kept.
 - **Pull menu**: the arrow next to **Pull** offers fetch, fast-forward only and rebase.
 - **Automatic fetch**: while its window is active, Twigline looks for new commits on the remotes every 5 minutes, so the numbers on **Pull** and **Push** stay current. It only fetches: your branches and files do not change, and it never opens a sign-in window. Turn it off in the Pull menu.
-- **Merge / Rebase**: right-click a branch. If there are conflicts, a yellow bar shows the progress. Edit the files marked with `!`, or right-click them to take the current or incoming version, stage them, then choose **Continue**, **Skip commit** or **Abort**.
+- **Merge / Rebase**: right-click a branch. If there are conflicts, a yellow bar shows the progress. Resolve the files with a warning sign, then choose **Continue**, **Skip commit** or **Abort**.
+- **Conflicts**: click a file with a warning sign. The current and the incoming version are next to each other and the result is below them. Take one side or both for each conflict, or write the result yourself. **Save and mark as resolved** stages the file. To take one version of the whole file, right-click it.
+- **Interactive rebase**: right-click a commit and choose **Interactive rebase from here**. Pick, reword, squash or drop the commits above it and drag them into another order. Undo takes back the whole rebase in one step.
 - **Commit menu**: right-click a commit to cherry-pick, revert or reset to it (soft, mixed, hard).
 - **Amend previous commit**: the checkbox above the commit button changes the last commit.
 - **Force push**: offered when a normal push is rejected after a rebase, amend or reset. It is refused if the remote has commits your branch never had.
 - **Create a branch**: the **Branch** button or the `+` next to LOCAL starts it at the current commit. Right-click any commit, branch or tag to start it there. The branch menu also renames and deletes.
 - **Tags**: right-click a commit, or use the `+` next to TAGS for the current one. A tag with a message also stores your name and the date. Right-click a tag to push or delete it; a new tag stays on your computer until you push it. Pushing and deleting on the server use `origin`, or the first remote if there is no `origin`.
-- **Checkout**: double-click a branch in the list or its label in the graph, or use the right-click menu. Checking out a remote branch creates a local one that tracks it. If uncommitted changes are in the way, **Stash and check out** in the error message puts them aside first; **Pop** brings them back.
+- **Checkout**: double-click a branch in the list or its label in the graph, or use the right-click menu. Checking out a remote branch creates a local one that tracks it.
+- **Changes in the way**: if uncommitted changes stop a checkout, pull, merge, rebase, cherry-pick or revert, a button in the error message stashes them and tries again. **Pop** brings them back.
 - **Working trees**: `+` creates one, double-click opens it.
 - **Messages**: results show up in the lower left corner for a few seconds. Errors stay there until you close them or the same action works.
+- **Theme and text size**: the palette button in the toolbar switches between the dark and the light theme and makes everything smaller or larger, from 90% to 150%.
+- **Profile pictures**: the author column shows the GitHub pictures of authors. Twigline asks GitHub for them with the address of the repository and a commit, or with the user in a GitHub noreply address; it does not send email addresses. The pictures are kept on your computer.
 - **Layout**: the size and position of the window and the widths of the panels are kept for the next start.
-- **Shortcuts**: F5 refresh, Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo (in a text box they undo typing), Ctrl+F search, F3 / Shift+F3 next and previous match, F7 / Shift+F7 next and previous change in a diff, Ctrl+Enter commit, Esc clear the selected lines or close the diff, the search or the comparison.
+- **Shortcuts**: F5 refresh, Ctrl+P command palette, Ctrl+Tab next repository, Ctrl+Plus, Ctrl+Minus and Ctrl+0 text size, Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo (in a text box they undo typing), Ctrl+F search, F3 / Shift+F3 next and previous match, F7 / Shift+F7 next and previous change or conflict, Ctrl+S save a resolved file, Ctrl+C copy the selected code, Ctrl+Enter commit, Esc clear the selected lines or close the diff, the search or the comparison.
 
 ## Limits
 
 - The graph and the search cover the newest 5000 commits.
 - Undo works on your computer only. It does not take back a push or a deletion on the server, and it does not cover discarding (look in the Recycle Bin), storing or restoring a stash, or the uncommitted changes that a hard reset removes. The undo list holds the last 50 steps and is empty after a restart. It is also cleared if you try to undo a step after the same branch was changed in another program.
 - A file history shows the newest 1000 commits. A diff and blame show the first 20,000 lines; a longer file is not shown whole, only its changes.
-- Not available yet: interactive rebase.
+- Interactive rebase works on a line of commits without merges.
+- The conflict editor opens text files. For images, binary files and files that one side deleted, take one version with the right-click menu.
+- Lines with more than 2000 characters are not colored.
 - SSH keys with a passphrase need a running ssh-agent.
 - Connect to a new SSH server once in a terminal (`ssh -T git@github.com`) to accept its fingerprint.
 
