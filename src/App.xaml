@@ -14,6 +14,7 @@
     <SolidColorBrush x:Key="Green" Color="#2E8B57"/>
     <SolidColorBrush x:Key="AddedText" Color="#5FBF5A"/>
     <SolidColorBrush x:Key="RemovedText" Color="#E0555A"/>
+    <SolidColorBrush x:Key="Red" Color="#D0454B"/>
     <SolidColorBrush x:Key="Yellow" Color="#D9B43A"/>
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#1C1E26"/>
 
@@ -65,6 +66,43 @@
           </ControlTemplate>
         </Setter.Value>
       </Setter>
+    </Style>
+
+    <Style x:Key="BoxButton" TargetType="Button">
+      <Setter Property="Width" Value="16"/>
+      <Setter Property="Height" Value="16"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="FontSize" Value="8"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid Background="Transparent">
+              <Border Background="{TemplateBinding Background}" CornerRadius="4" TextBlock.FontFamily="Segoe MDL2 Assets">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <Border x:Name="B" CornerRadius="4" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="White"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value="0.75"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="CloseButton" TargetType="Button" BasedOn="{StaticResource BoxButton}">
+      <Setter Property="Background" Value="{StaticResource Red}"/>
+      <Setter Property="Content" Value="&#xE711;"/>
+    </Style>
+    <Style x:Key="AddButton" TargetType="Button" BasedOn="{StaticResource BoxButton}">
+      <Setter Property="Background" Value="{StaticResource Green}"/>
+      <Setter Property="Content" Value="&#xE710;"/>
     </Style>
 
     <Style TargetType="CheckBox">

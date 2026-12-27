@@ -39,7 +39,12 @@
           </ItemsControl>
           <CheckBox x:Name="Remember" Content="Keep me signed in on this computer" Margin="0,8,0,0"/>
           <Button x:Name="NewBtn" BorderBrush="{StaticResource Line}" Margin="0,16,0,0" Padding="10,8" Click="New_Click" AutomationProperties.Name="New profile">
-            <TextBlock><Run Text="+" Foreground="{StaticResource AddedText}"/><Run Text="  New profile"/></TextBlock>
+            <StackPanel Orientation="Horizontal">
+              <Border Width="16" Height="16" CornerRadius="4" Background="{StaticResource Green}" Margin="0,0,8,0" VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="8" Foreground="White" HorizontalAlignment="Center"/>
+              </Border>
+              <TextBlock Text="New profile" VerticalAlignment="Center"/>
+            </StackPanel>
           </Button>
         </StackPanel>
 
