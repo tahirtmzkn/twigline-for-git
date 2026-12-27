@@ -15,7 +15,8 @@ namespace Twigline
             LabelB.Text = labelB ?? "";
             if (labelB == null) { LabelB.Visibility = BoxB.Visibility = Visibility.Collapsed; BRequired = false; }
             OkBtn.Content = ok;
-            Native.DarkTitleBar(this);
+            Native.ColorTitleBar(this);
+            Width = Width * Theme.Size / 100;
             Loaded += (s, e) => BoxA.Focus();
         }
 

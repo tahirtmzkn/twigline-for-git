@@ -11,10 +11,11 @@ namespace Twigline
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
-        public static void DarkTitleBar(Window w)
+        /// <summary>Makes the title bar dark or bright, as the theme is.</summary>
+        public static void ColorTitleBar(Window w)
         {
-            int on = 1;
-            DwmSetWindowAttribute(new WindowInteropHelper(w).EnsureHandle(), 20, ref on, 4);
+            int dark = Theme.Light ? 0 : 1;
+            DwmSetWindowAttribute(new WindowInteropHelper(w).EnsureHandle(), 20, ref dark, 4);
         }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]

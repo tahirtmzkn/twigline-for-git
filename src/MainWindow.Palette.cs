@@ -144,6 +144,11 @@ namespace Twigline
             add(plus, "Clone from a URL…", null, null, () => CloneAsync());
             add(plus, "Create a new repository…", null, null, () => { CreateRepo_Click(null, null); return Task.FromResult(0); });
             press("\uE77B", "Switch profile", null, ProfileBtn, Profile_Click);
+            string look = "\uE790";
+            add(look, Theme.Light ? "Use the dark theme" : "Use the light theme", null, null, () => { ChangeLook(!Theme.Light, Theme.Size); return Task.FromResult(0); });
+            add(look, "Larger text", "Ctrl++", () => Theme.Size < Theme.Sizes.Last(), () => { StepTextSize(1); return Task.FromResult(0); });
+            add(look, "Smaller text", "Ctrl+-", () => Theme.Size > Theme.Sizes[0], () => { StepTextSize(-1); return Task.FromResult(0); });
+            add(look, "Normal text size", "Ctrl+0", () => Theme.Size != 100, () => { StepTextSize(0); return Task.FromResult(0); });
             foreach (string path in tabs.Concat(store.Repos).Distinct(StringComparer.OrdinalIgnoreCase).Where(p => repo == null || !SamePath(p, repo.Root)))
             {
                 string p = path;

@@ -32,14 +32,16 @@ namespace Twigline
             set { SetValue(HighlightProperty, value); }
         }
 
-        static readonly Pen[] Solid = Palette.Lane.Select(b => MakePen(b, 2, false)).ToArray();
-        static readonly Pen[] Dashed = Palette.Lane.Select(b => MakePen(b, 2, true)).ToArray();
-        static readonly Pen[] Link = Palette.LaneDim.Select(b => MakePen(b, 1.5, false)).ToArray();
-        static readonly Pen HeadRing = MakePen(Brushes.White, 2, false);
-        static readonly Brush Bg = Palette.Brush("#1C1E26");
+        static readonly Themed<Pen>[] Solid = Palette.Lane.Select(b => MakePen(b, 2, false)).ToArray();
+        static readonly Themed<Pen>[] Dashed = Palette.Lane.Select(b => MakePen(b, 2, true)).ToArray();
+        static readonly Themed<Pen>[] Link = Palette.LaneDim.Select(b => MakePen(b, 1.5, false)).ToArray();
+        static readonly Themed<Pen> HeadRing = MakePen(Palette.Brush("#FFFFFF", "#1F2430"), 2, false);
+        static readonly Themed<SolidColorBrush> Bg = Palette.Brush("#1C1E26", "#FFFFFF");
         static readonly Typeface Face = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
         public GraphCell() { ClipToBounds = true; }
+
+        static Themed<Pen> MakePen(Themed<SolidColorBrush> b, double w, bool dash) { return b.Select(x => MakePen(x, w, dash)); }
 
         static Pen MakePen(Brush b, double w, bool dash)
         {
@@ -48,6 +50,14 @@ namespace Twigline
             p.Freeze();
             return p;
         }
+
+        /// <summary>Half a unit above and below the row stays visible. The lines go that far, so that they have no gaps if a row does not fill whole pixels.</summary>
+        const double Bleed = 0.5;
+
+        protected override Geometry GetLayoutClip(Size layoutSlotSize) { return new RectangleGeometry(new Rect(0, -Bleed, ActualWidth, ActualHeight + 2 * Bleed)); }
+
+        /// <summary>Whether a row ends between two pixels of the screen because of the text size.</summary>
+        double Overlap { get { return ActualHeight * Theme.Size % 100 == 0 ? 0 : Bleed; } }
 
         static double X(int lane) { return Pad + lane * LaneW; }
 
@@ -91,17 +101,17 @@ namespace Twigline
 
         void DrawLines(DrawingContext dc, CommitRow row, Func<Seg, bool> which)
         {
-            double h = ActualHeight, mid = h / 2, cx = X(row.Column);
+            double h = ActualHeight, mid = h / 2, cx = X(row.Column), over = Overlap;
             int n = Palette.Lane.Length;
             foreach (Seg s in row.Segs.Where(which))
             {
                 int lane = s.Kind == SegKind.Out ? s.To : s.From;
                 Pen pen = (s.Dashed ? Dashed : Solid)[lane % n];
                 double x = X(lane);
-                if (s.Kind == SegKind.Pass) dc.DrawLine(pen, new Point(x, 0), new Point(x, h));
+                if (s.Kind == SegKind.Pass) dc.DrawLine(pen, new Point(x, -over), new Point(x, h + over));
                 else
                 {
-                    double end = s.Kind == SegKind.In ? 0 : h;
+                    double end = s.Kind == SegKind.In ? -over : h + over;
                     if (x == cx) dc.DrawLine(pen, new Point(x, end), new Point(x, mid));
                     else dc.DrawGeometry(null, pen, Elbow(x, end, cx, mid));
                 }

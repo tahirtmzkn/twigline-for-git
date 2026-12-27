@@ -16,12 +16,12 @@ namespace Twigline
             foreach (CommitRow r in labelled.Where(r => lines.Add(r.LineTop)))
             {
                 int c = r.Column % used.Length;
-                Paint(r.MainLabel, c);
+                r.MainLabel.Color = c;
                 used[c]++;
                 if (!colors.ContainsKey(KeyOf(r.MainLabel.Ref))) colors[KeyOf(r.MainLabel.Ref)] = c;
             }
             foreach (CommitRow r in labelled)
-                foreach (RefLabel l in r.Labels.Where(x => x.Edge == null))
+                foreach (RefLabel l in r.Labels.Where(x => x.Color < 0))
                 {
                     int c;
                     if (!colors.TryGetValue(KeyOf(l.Ref), out c))
@@ -31,16 +31,10 @@ namespace Twigline
                         used[c]++;
                         colors[KeyOf(l.Ref)] = c;
                     }
-                    Paint(l, c);
+                    l.Color = c;
                 }
         }
 
-        static void Paint(RefLabel l, int color)
-        {
-            l.Color = color;
-            l.Back = Palette.LaneDim[color];
-            l.Edge = Palette.Lane[color];
-        }
 
         static string KeyOf(GitRef r)
         {

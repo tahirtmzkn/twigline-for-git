@@ -184,8 +184,10 @@ namespace Twigline
     {
         public event PropertyChangedEventHandler PropertyChanged;
 
-        static readonly Brush[] Backs = { Palette.Brush("#1F3A47"), Palette.Brush("#372C50") }, MarkBacks = { Palette.Brush("#702BB6D6"), Palette.Brush("#70A06BE0") };
-        static readonly Brush HeadB = Palette.Brush("#2A2E3A"), FillB = Palette.Brush("#15171D");
+        /// <summary>The background of each side, also used in the result.</summary>
+        public static readonly Themed<SolidColorBrush>[] Backs = { Palette.Brush("#1F3A47", "#D8EEF6"), Palette.Brush("#372C50", "#EAE1F9") };
+        static readonly Themed<SolidColorBrush>[] MarkBacks = { Palette.Brush("#702BB6D6", "#602BA8CC"), Palette.Brush("#70A06BE0", "#609A66E0") };
+        static readonly Themed<SolidColorBrush> HeadB = Palette.Brush("#2A2E3A", "#E6E9EE"), FillB = Palette.Brush("#15171D", "#ECEEF2");
 
         public Side Side;
         /// <summary>Null for lines that both sides have in common.</summary>

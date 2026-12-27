@@ -100,6 +100,19 @@ namespace Twigline
             set { Set("imagediff", value.ToString().ToLowerInvariant()); }
         }
 
+        public static bool LightTheme
+        {
+            get { return Get("theme") == "light"; }
+            set { Set("theme", value ? "light" : "dark"); }
+        }
+
+        /// <summary>The size of the text and everything else, in percent.</summary>
+        public static int TextSize
+        {
+            get { int n; return int.TryParse(Get("textsize"), out n) ? n : 100; }
+            set { Set("textsize", value.ToString()); }
+        }
+
         public static bool AutoFetch
         {
             get { return Get("autofetch") != "off"; }

@@ -2,22 +2,22 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Width="460" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner" Background="{StaticResource Panel}" Foreground="{StaticResource Fg}"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource Panel}" Foreground="{DynamicResource Fg}"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
-  <StackPanel Margin="18">
+  <StackPanel Margin="18" LayoutTransform="{DynamicResource Zoom}">
     <TextBlock x:Name="Info" TextWrapping="Wrap" Margin="0,0,0,12"/>
-    <TextBlock x:Name="LabelA" Foreground="{StaticResource Dim}" Margin="0,0,0,4"/>
+    <TextBlock x:Name="LabelA" Foreground="{DynamicResource Dim}" Margin="0,0,0,4"/>
     <TextBox x:Name="BoxA" Margin="0,0,0,10"/>
-    <TextBlock x:Name="LabelB" Foreground="{StaticResource Dim}" Margin="0,0,0,4"/>
+    <TextBlock x:Name="LabelB" Foreground="{DynamicResource Dim}" Margin="0,0,0,4"/>
     <DockPanel Margin="0,0,0,10">
-      <Button x:Name="BrowseBtn" DockPanel.Dock="Right" Content="Browse…" BorderBrush="{StaticResource Line}" Margin="6,0,0,0" Visibility="Collapsed" Click="Browse_Click"/>
+      <Button x:Name="BrowseBtn" DockPanel.Dock="Right" Content="Browse…" BorderBrush="{DynamicResource Line}" Margin="6,0,0,0" Visibility="Collapsed" Click="Browse_Click"/>
       <TextBox x:Name="BoxB"/>
     </DockPanel>
     <CheckBox x:Name="Check" Margin="0,2,0,10" Visibility="Collapsed"/>
-    <TextBlock x:Name="ErrorLine" Foreground="#FF8A90" TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed"/>
+    <TextBlock x:Name="ErrorLine" Foreground="{DynamicResource ErrorText}" TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
       <Button x:Name="CancelBtn" Content="Cancel" IsCancel="True" Margin="0,0,8,0"/>
-      <Button x:Name="OkBtn" IsDefault="True" Background="{StaticResource Green}" Click="Ok_Click"/>
+      <Button x:Name="OkBtn" IsDefault="True" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}" Click="Ok_Click"/>
     </StackPanel>
   </StackPanel>
 </Window>

@@ -112,7 +112,7 @@ namespace Twigline
         {
             foreach (Button b in new[] { FileTreeBtn, DetailTreeBtn })
             {
-                b.Background = (Brush)(Settings.FileTree ? FindResource("Sel") : Brushes.Transparent);
+                MarkOn(b, Settings.FileTree);
                 b.ToolTip = Settings.FileTree ? "Show files as a plain list" : "Show files in a folder tree";
             }
         }

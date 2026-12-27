@@ -22,7 +22,7 @@ namespace Twigline
         public string Sha, Author, Summary, Path;
         public string BeforeSha, BeforePath;
         public DateTime Date;
-        public Brush Color;
+        public Themed<SolidColorBrush> Color;
         public bool IsLocal { get { return Sha.Trim('0') == ""; } }
     }
 
@@ -33,7 +33,7 @@ namespace Twigline
         public string No { get; set; }
         public string Author { get { return !First ? "" : Commit.IsLocal ? "Not committed yet" : Commit.Author; } }
         public string DateText { get { return !First || Commit.IsLocal ? "" : Commit.Date.ToString("d MMM yyyy"); } }
-        public Brush Color { get { return Commit.Color; } }
+        public Brush Color { get { return (SolidColorBrush)Commit.Color ?? Brushes.Transparent; } }
         public Thickness Edge { get { return new Thickness(0, First && No != "1" ? 1 : 0, 0, 0); } }
         public string Tip
         {
@@ -130,7 +130,7 @@ namespace Twigline
                 }
             }
             int n = 0;
-            foreach (BlameCommit b in commits.Values) b.Color = b.IsLocal ? Brushes.Transparent : Palette.Lane[n++ % Palette.Lane.Length];
+            foreach (BlameCommit b in commits.Values.Where(b => !b.IsLocal)) b.Color = Palette.Lane[n++ % Palette.Lane.Length];
             return list;
         }
 

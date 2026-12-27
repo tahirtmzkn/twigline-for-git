@@ -34,8 +34,10 @@ namespace Twigline
 
         public MainWindow(string startPath)
         {
+            Theme.Load();
             InitializeComponent();
-            Native.DarkTitleBar(this);
+            Native.ColorTitleBar(this);
+            Theme.Fit(this, SmallestWidth, SmallestHeight);
             LoadColumns();
             RestoreLayout();
             Header.SizeChanged += (s, e) => FitColumns();
@@ -339,7 +341,8 @@ namespace Twigline
 
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
-            if (!Main.IsEnabled) { }
+            if (SizeKey(e.Key)) e.Handled = true;
+            else if (!Main.IsEnabled) { }
             else if (PaletteOpen) e.Handled = PaletteKey(e.Key);
             else if (IsPaletteShortcut(e.Key)) { OpenPalette(); e.Handled = true; }
             else if (e.Key == Key.F5 && RefreshBtn.IsEnabled) { Refresh_Click(null, null); e.Handled = true; }
@@ -611,8 +614,8 @@ namespace Twigline
             bool split = can && Settings.SplitDiff;
             SplitBtn.IsEnabled = can;
             SplitBtn.ToolTip = can ? "Show old and new versions side by side" : "Not available for files with merge conflicts";
-            SplitBtn.Background = (Brush)(split ? FindResource("Sel") : Brushes.Transparent);
-            UnifiedBtn.Background = (Brush)(split ? Brushes.Transparent : FindResource("Sel"));
+            MarkOn(SplitBtn, split);
+            MarkOn(UnifiedBtn, !split);
             SplitPanel.Visibility = Vis(split);
             DiffList.Visibility = Vis(!split);
             if (split)

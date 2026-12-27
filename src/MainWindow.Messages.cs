@@ -15,7 +15,7 @@ namespace Twigline
     /// <summary>A message box in the lower left corner of the window.</summary>
     public class Message
     {
-        static readonly Brush[] Colors = { Palette.Brush("#3FAE6E"), Palette.Brush("#2BB6D6"), Palette.Brush("#E0555A") };
+        static readonly Themed<SolidColorBrush>[] Colors = { Palette.Brush("#3FAE6E", "#2A8250"), Palette.Brush("#2BB6D6", "#1088A8"), Palette.Brush("#E0555A", "#C4303A") };
 
         public MessageKind Kind;
         public string Source;

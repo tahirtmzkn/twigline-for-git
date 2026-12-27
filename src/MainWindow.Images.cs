@@ -44,7 +44,7 @@ namespace Twigline
             foreach (Button b in ImageModes.Children)
             {
                 b.IsEnabled = images.Both;
-                b.Background = (Brush)((ImageMode)b.Tag == mode ? FindResource("Sel") : Brushes.Transparent);
+                MarkOn(b, (ImageMode)b.Tag == mode);
             }
             ImageView.Show(images, mode);
         }

@@ -126,7 +126,7 @@ namespace Twigline
         public static Mark? GetSelection(DependencyObject o) { return (Mark?)o.GetValue(SelectionProperty); }
         public static void SetSelection(DependencyObject o, Mark? value) { o.SetValue(SelectionProperty, value); }
 
-        static readonly SolidColorBrush SelectedB = Palette.Brush("#484C9BE8");
+        static readonly Themed<SolidColorBrush> SelectedB = Palette.Brush("#484C9BE8", "#583C8CE0");
         static readonly Dictionary<Brush, Brush> selectedMarks = new Dictionary<Brush, Brush>();
 
         /// <summary>The selection over the background of a changed word.</summary>
@@ -134,7 +134,7 @@ namespace Twigline
         {
             Brush b;
             if (selectedMarks.TryGetValue(mark, out b)) return b;
-            Color low = ((SolidColorBrush)mark).Color, top = SelectedB.Color;
+            Color low = ((SolidColorBrush)mark).Color, top = ((SolidColorBrush)SelectedB).Color;
             double t = top.A / 255.0, u = low.A / 255.0 * (1 - t), a = t + u;
             Func<byte, byte, byte> mix = (x, y) => (byte)Math.Round((x * t + y * u) / a);
             b = new SolidColorBrush(Color.FromArgb((byte)Math.Round(a * 255), mix(top.R, low.R), mix(top.G, low.G), mix(top.B, low.B)));

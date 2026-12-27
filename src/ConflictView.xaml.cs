@@ -210,14 +210,14 @@ namespace Twigline
         /// <summary>The height of a line of the result, the same as in the lists above it.</summary>
         public const double LineHeight = 19;
 
-        static readonly Brush OpenB = Palette.Brush("#40D9B43A"), CurrentB = Palette.Brush("#1F3A47"), IncomingB = Palette.Brush("#372C50"), OtherB = Palette.Brush("#223D2C");
-        static readonly Brush NumberF = Palette.Brush("#B38A90A0");
+        static readonly Themed<SolidColorBrush> OpenB = Palette.Brush("#40D9B43A", "#50E8B820"), OtherB = Palette.Brush("#223D2C", "#DFF4E4");
+        static readonly Themed<SolidColorBrush> NumberF = Palette.Brush("#B38A90A0", "#D05D6578");
         static readonly Typeface Font = new Typeface("Consolas");
 
         struct Band
         {
             public int From, To;
-            public Brush Brush;
+            public Themed<SolidColorBrush> Brush;
         }
 
         readonly List<Band> bands = new List<Band>();
@@ -250,7 +250,7 @@ namespace Twigline
                 {
                     int from = LineAt(f.Result, p.Start), to = LineAt(f.Result, p.End);
                     if (p.End > p.Start && f.Result[p.End - 1] != '\n') to++;
-                    bands.Add(new Band { From = from, To = to, Brush = !p.Resolved ? OpenB : p.Taken.Count != 1 ? OtherB : p.Taken[0] == Side.Current ? CurrentB : IncomingB });
+                    bands.Add(new Band { From = from, To = to, Brush = !p.Resolved ? OpenB : p.Taken.Count != 1 ? OtherB : ConflictRow.Backs[(int)p.Taken[0]] });
                 }
             InvalidateVisual();
         }
@@ -275,7 +275,7 @@ namespace Twigline
             }
             for (int i = (int)(offset / LineHeight); i < lines && i * LineHeight < offset + height; i++)
             {
-                var t = new FormattedText((i + 1).ToString(), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Font, 13, NumberF, null, TextFormattingMode.Display, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                var t = new FormattedText((i + 1).ToString(), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Font, 13, NumberF, null, TextOptions.GetTextFormattingMode(this), VisualTreeHelper.GetDpi(this).PixelsPerDip);
                 dc.DrawText(t, new Point(46 - t.Width, Math.Round(i * LineHeight - offset + (LineHeight - t.Height) / 2)));
             }
             dc.Pop();

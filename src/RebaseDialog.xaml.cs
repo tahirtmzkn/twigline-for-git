@@ -24,7 +24,10 @@ namespace Twigline
         {
             InitializeComponent();
             Owner = owner;
-            Native.DarkTitleBar(this);
+            Native.ColorTitleBar(this);
+            Width = Math.Min(Width * Theme.Size / 100, SystemParameters.WorkArea.Width);
+            Height = Math.Min(Height * Theme.Size / 100, SystemParameters.WorkArea.Height);
+            Theme.Fit(this, MinWidth, MinHeight);
             start = newestFirst;
             List.ItemsSource = steps = new ObservableCollection<RebaseStep>(newestFirst);
             Info.Text = (start.Count == 1 ? "The newest commit of " : "The newest " + start.Count + " commits of ") + branch + ", in the order of the graph. Drag a commit to move it.";
@@ -60,7 +63,7 @@ namespace Twigline
             foreach (Button b in new[] { PickBtn, RewordBtn, SquashBtn, DropBtn })
             {
                 b.IsEnabled = sel.Count > 0 && (b != RewordBtn || sel.Count == 1);
-                b.Background = sel.Count > 0 && sel.All(s => s.Action == (RebaseAction)b.Tag) ? (Brush)FindResource("Sel") : Brushes.Transparent;
+                MainWindow.MarkOn(b, sel.Count > 0 && sel.All(s => s.Action == (RebaseAction)b.Tag));
             }
             ShowLabel(sel);
         }

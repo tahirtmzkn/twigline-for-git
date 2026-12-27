@@ -23,7 +23,7 @@ namespace Twigline
         const int MaxLength = 2000;
         const int InTag = -1;
 
-        static readonly Brush[] Brushes = { Palette.Brush("#8FB8F5"), Palette.Brush("#E6B98A"), Palette.Brush("#A9B0BD"), Palette.Brush("#B9D4A0") };
+        static readonly Themed<SolidColorBrush>[] Brushes = { Palette.Brush("#8FB8F5", "#2257B0"), Palette.Brush("#E6B98A", "#9A4F12"), Palette.Brush("#A9B0BD", "#646C7C"), Palette.Brush("#B9D4A0", "#3F6B1E") };
         public static Brush BrushOf(Ink ink) { return Brushes[(int)ink]; }
 
         /// <summary>Something that can go on over several lines.</summary>

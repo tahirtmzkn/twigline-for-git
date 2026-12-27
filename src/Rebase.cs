@@ -12,8 +12,8 @@ namespace Twigline
     /// <summary>A commit in an interactive rebase and what happens to it.</summary>
     public class RebaseStep : INotifyPropertyChanged
     {
-        static readonly Brush[] Fores = { Palette.Brush("#8A90A0"), Palette.Lane[0], Palette.Lane[4], Palette.Lane[7] };
-        static readonly Brush[] Backs = { Palette.Brush("#338A90A0"), Palette.LaneDim[0], Palette.LaneDim[4], Palette.LaneDim[7] };
+        static readonly Themed<SolidColorBrush>[] Fores = { Palette.Brush("#8A90A0", "#5D6578"), Palette.Lane[0], Palette.Lane[4], Palette.Lane[7] };
+        static readonly Themed<SolidColorBrush>[] Backs = { Palette.Brush("#338A90A0", "#285D6578"), Palette.LaneDim[0], Palette.LaneDim[4], Palette.LaneDim[7] };
 
         public event PropertyChangedEventHandler PropertyChanged;
 

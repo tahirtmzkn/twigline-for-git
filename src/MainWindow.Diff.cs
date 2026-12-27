@@ -101,8 +101,8 @@ namespace Twigline
 
         void ShowDiffOptions()
         {
-            SpaceBtn.Background = (Brush)(ignoreSpace ? FindResource("Sel") : Brushes.Transparent);
-            WholeBtn.Background = (Brush)(WholeFile ? FindResource("Sel") : Brushes.Transparent);
+            MarkOn(SpaceBtn, ignoreSpace);
+            MarkOn(WholeBtn, WholeFile);
         }
 
         async void Space_Click(object sender, RoutedEventArgs e)

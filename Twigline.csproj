@@ -83,6 +83,8 @@
     <Compile Include="src\Highlight.cs" />
     <Compile Include="src\MainWindow.Files.cs" />
     <Compile Include="src\MainWindow.Highlight.cs" />
+    <Compile Include="src\Theme.cs" />
+    <Compile Include="src\MainWindow.Look.cs" />
     <Compile Include="src\Models.cs" />
     <Compile Include="src\GraphLayout.cs" />
     <Compile Include="src\GraphCell.cs" />

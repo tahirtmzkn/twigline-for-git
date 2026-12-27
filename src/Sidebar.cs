@@ -10,7 +10,7 @@ namespace Twigline
 
     public class SideNode
     {
-        static readonly Brush Normal = Palette.Brush("#C3C8D4"), Active = Palette.Brush("#4FD0EC"), Head = Palette.Brush("#8A90A0");
+        static readonly Themed<SolidColorBrush> Normal = Palette.Brush("#C3C8D4", "#333A49"), Active = Palette.Brush("#4FD0EC", "#0B7896"), Head = Palette.Brush("#8A90A0", "#5D6578");
 
         public string Key { get; set; }
         public NodeKind Kind;

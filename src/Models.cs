@@ -10,8 +10,11 @@ namespace Twigline
     public static class Palette
     {
         static readonly string[] Hex = { "#2BB6D6", "#A06BE0", "#E0609B", "#E8823A", "#D9B43A", "#5FBF5A", "#4E86F0", "#E0555A", "#35B79A", "#B48A6A" };
-        public static readonly SolidColorBrush[] Lane = Hex.Select(h => Brush(h)).ToArray();
-        public static readonly SolidColorBrush[] LaneDim = Hex.Select(h => Brush("#55" + h.Substring(1))).ToArray();
+        static readonly string[] LightHex = { "#1391B1", "#8A52D3", "#CC4585", "#CB6420", "#A67F0E", "#3B943A", "#3A70DC", "#C9414A", "#1F8F76", "#94694A" };
+        public static readonly Themed<SolidColorBrush>[] Lane = Hex.Zip(LightHex, (d, l) => Brush(d, l)).ToArray();
+        public static readonly Themed<SolidColorBrush>[] LaneDim = Hex.Zip(LightHex, (d, l) => Brush("#55" + d.Substring(1), "#38" + l.Substring(1))).ToArray();
+
+        public static Themed<SolidColorBrush> Brush(string dark, string light) { return new Themed<SolidColorBrush>(Brush(dark), Brush(light)); }
 
         public static SolidColorBrush Brush(string hex)
         {
@@ -45,12 +48,13 @@ namespace Twigline
     public class RefLabel
     {
         public GitRef Ref;
-        public int Color;
+        /// <summary>The number of the color; -1 until LabelColors has chosen one.</summary>
+        public int Color = -1;
         public string Text { get; set; }
         public string Glyph { get; set; }
         public FontWeight Weight { get; set; }
-        public Brush Back { get; set; }
-        public Brush Edge { get; set; }
+        public Brush Back { get { return Palette.LaneDim[Color]; } }
+        public Brush Edge { get { return Palette.Lane[Color]; } }
         public string Extra { get { return ((Ref.Ahead > 0 ? "↑" + Ref.Ahead + " " : "") + (Ref.Behind > 0 ? "↓" + Ref.Behind : "")).Trim(); } }
     }
 
@@ -227,8 +231,8 @@ namespace Twigline
         class Look
         {
             public string Name, Glyph;
-            public Brush Fore, Back;
-            public Look(string name, string glyph, int color) { Name = name; Glyph = glyph; Fore = Palette.Lane[color]; Back = Palette.LaneDim[color]; }
+            public int Color;
+            public Look(string name, string glyph, int color) { Name = name; Glyph = glyph; Color = color; }
         }
 
         static readonly Dictionary<char, Look> Looks = new Dictionary<char, Look>
@@ -241,8 +245,8 @@ namespace Twigline
         Look State { get { Look l; return Looks.TryGetValue(Code, out l) ? l : Looks['M']; } }
         public string StateName { get { return State.Name; } }
         public string StateGlyph { get { return State.Glyph; } }
-        public Brush StateFore { get { return State.Fore; } }
-        public Brush StateBack { get { return State.Back; } }
+        public Brush StateFore { get { return Palette.Lane[State.Color]; } }
+        public Brush StateBack { get { return Palette.LaneDim[State.Color]; } }
         public string ActionText { get { return Staged ? "Unstage" : "Stage"; } }
     }
 
@@ -260,11 +264,11 @@ namespace Twigline
     {
         public event PropertyChangedEventHandler PropertyChanged;
 
-        static readonly Brush AddB = Palette.Brush("#223D2C"), DelB = Palette.Brush("#472529"), HunkB = Palette.Brush("#25303F"), FillB = Palette.Brush("#15171D");
-        static readonly Brush TextF = Palette.Brush("#D5D8DF"), HunkF = Palette.Brush("#7FA6D8"), MetaF = Palette.Brush("#8A90A0");
-        static readonly Brush AddPickedB = Palette.Brush("#264533"), DelPickedB = Palette.Brush("#4E292E");
-        static readonly Brush NoF = Palette.Brush("#B38A90A0"), PickedB = Palette.Brush("#2A5268");
-        static readonly Brush AddMarkB = Palette.Brush("#6048D080"), DelMarkB = Palette.Brush("#70FF6B78");
+        static readonly Themed<SolidColorBrush> AddB = Palette.Brush("#223D2C", "#DFF4E4"), DelB = Palette.Brush("#472529", "#FBE3E4"), HunkB = Palette.Brush("#25303F", "#E4ECF7"), FillB = Palette.Brush("#15171D", "#ECEEF2");
+        static readonly Themed<SolidColorBrush> TextF = Palette.Brush("#D5D8DF", "#1F2430"), HunkF = Palette.Brush("#7FA6D8", "#35609A"), MetaF = Palette.Brush("#8A90A0", "#5D6578");
+        static readonly Themed<SolidColorBrush> AddPickedB = Palette.Brush("#264533", "#D0EDD8"), DelPickedB = Palette.Brush("#4E292E", "#F7D3D6");
+        static readonly Themed<SolidColorBrush> NoF = Palette.Brush("#B38A90A0", "#D05D6578"), PickedB = Palette.Brush("#2A5268", "#A9D3EA"), PickedF = Palette.Brush("#FFFFFF", "#1F2430");
+        static readonly Themed<SolidColorBrush> AddMarkB = Palette.Brush("#6048D080", "#703CB868"), DelMarkB = Palette.Brush("#70FF6B78", "#60EE5564");
 
         public string OldNo { get; set; }
         public string NewNo { get; set; }
@@ -325,7 +329,7 @@ namespace Twigline
 
         /// <summary>The line numbers show the selection, so that the code itself stays easy to read.</summary>
         public Brush NoBack { get { return picked ? PickedB : Brushes.Transparent; } }
-        public Brush NoFore { get { return picked ? Brushes.White : NoF; } }
+        public Brush NoFore { get { return picked ? PickedF : NoF; } }
         public Brush Back { get { return Kind == '+' ? picked ? AddPickedB : AddB : Kind == '-' ? picked ? DelPickedB : DelB : Kind == '@' ? HunkB : Kind == 'x' ? FillB : Brushes.Transparent; } }
         public Brush Fore { get { return Kind == '@' ? HunkF : Kind == 'm' ? MetaF : TextF; } }
     }

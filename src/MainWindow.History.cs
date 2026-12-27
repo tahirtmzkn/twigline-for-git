@@ -65,8 +65,8 @@ namespace Twigline
             ConflictBody.Visibility = Vis(!blameOn && conflict != null);
             DiffBody.Visibility = LineModes.Visibility = ChangeBar.Visibility = Vis(!blameOn && images == null && conflict == null);
             ImageBody.Visibility = ImageModes.Visibility = ImageText.Visibility = Vis(!blameOn && images != null);
-            HistoryBtn.Background = (Brush)(historyOn ? FindResource("Sel") : Brushes.Transparent);
-            BlameBtn.Background = (Brush)(blameOn ? FindResource("Sel") : Brushes.Transparent);
+            MarkOn(HistoryBtn, historyOn);
+            MarkOn(BlameBtn, blameOn);
             bool can = diffFile != null && HasHistory(diffFile, diffSha);
             HistoryBtn.IsEnabled = can || historyOn;
             BlameBtn.IsEnabled = can || blameOn;

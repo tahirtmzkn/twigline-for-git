@@ -118,7 +118,8 @@ namespace Twigline
     {
         const double Gap = 16, TrackSpace = 40, TrackWidth = 220, Small = 128;
 
-        static readonly Brush TextB = Palette.Brush("#8A90A0"), HandleB = Palette.Brush("#F2F4F8"), TrackB = Palette.Brush("#383D4B");
+        static readonly Brush HandleB = Palette.Brush("#F2F4F8");
+        static readonly Themed<SolidColorBrush> TextB = Palette.Brush("#8A90A0", "#5D6578"), TrackB = Palette.Brush("#383D4B", "#C3C9D4"), KnobB = Palette.Brush("#F2F4F8", "#5D6578");
         static readonly Pen OldPen = MakePen("#C0555A"), NewPen = MakePen("#4FA36A"), HandlePen = MakePen("#F2F4F8", 2), ShadowPen = MakePen("#A0000000", 4);
         static readonly Brush Checks = MakeChecks();
 
@@ -220,7 +221,7 @@ namespace Twigline
             double track = Math.Min(TrackWidth, Math.Max(20, ActualWidth - 2 * (Math.Max(left.Width, right.Width) + 2 * Gap))), y = ActualHeight - TrackSpace / 2;
             range = new Rect((ActualWidth - track) / 2, y - 2, track, 4);
             dc.DrawRoundedRectangle(TrackB, null, range, 2, 2);
-            dc.DrawEllipse(HandleB, null, new Point(range.Left + at * track, y), 7, 7);
+            dc.DrawEllipse(KnobB, null, new Point(range.Left + at * track, y), 7, 7);
             dc.DrawText(left, new Point(range.Left - 14 - left.Width, y - left.Height / 2));
             dc.DrawText(right, new Point(range.Right + 14, y - right.Height / 2));
         }
