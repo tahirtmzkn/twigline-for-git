@@ -587,6 +587,8 @@
               <Path Style="{StaticResource TreeIcon}"/>
             </Button>
             <TextBlock x:Name="DetailFilesTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+            <TextBlock x:Name="DetailAdded" Foreground="{StaticResource AddedText}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="DetailRemoved" Foreground="{StaticResource RemovedText}" VerticalAlignment="Center"/>
           </DockPanel>
         </Border>
         <ListBox x:Name="DetailFiles" ItemTemplateSelector="{StaticResource PlainRows}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"

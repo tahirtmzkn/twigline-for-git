@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -41,7 +42,17 @@ namespace Twigline
             fileLists.Remove(list);
             list.ItemsSource = null;
             closedFolders.RemoveWhere(k => k.StartsWith(list.Name + ":"));
-            if (list == DetailFiles && detailCount != null) { detailCount.Cancel(); detailCount = null; }
+            if (list != DetailFiles) return;
+            if (detailCount != null) { detailCount.Cancel(); detailCount = null; }
+            ShowTotals(new List<FileItem>());
+        }
+
+        /// <summary>Shows the added and removed lines of all files next to the title of the list. Like in the rows, a zero is left out.</summary>
+        void ShowTotals(List<FileItem> files)
+        {
+            int added = files.Sum(f => Math.Max(0, f.Added)), removed = files.Sum(f => Math.Max(0, f.Removed));
+            DetailAdded.Text = added > 0 ? "+" + added : "";
+            DetailRemoved.Text = removed > 0 ? "−" + removed : "";
         }
 
         /// <summary>Keeps the selected files and the scroll position.</summary>
@@ -167,7 +178,7 @@ namespace Twigline
             try { await repo.CountLinesAsync(files, sha, c.Token); }
             catch (GitException) { }
             if (c.IsCancellationRequested) return;
-            if (details) detailCount = null; else wipCount = null;
+            if (details) { detailCount = null; ShowTotals(files); } else wipCount = null;
             foreach (FolderRow r in lists.SelectMany(l => l.Items.OfType<FolderRow>())) r.Refresh();
         }
     }
