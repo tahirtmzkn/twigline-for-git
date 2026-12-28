@@ -95,9 +95,9 @@ namespace Twigline
 
             string[] solo = s.Refs.Where(r => r.Solo).Select(r => r.Sha).Distinct().ToArray();
             tips = solo.Length == 0 ? new[] { "--exclude=refs/stash", "--all" } : solo;
-            string log = Need(await GitRunner.RunAsync(Root, new[] { "log", "--topo-order", "-z",
+            string log = Need(await GitRunner.RunAsync(Root, new[] { "log", "--date-order", "-z",
                 "--no-show-signature", "-n", (MaxCommits + 1).ToString(),
-                "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%s" }.Concat(tips).Concat(new[] { "--" }).ToArray()));
+                "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ct%x1f%at%x1f%s" }.Concat(tips).Concat(new[] { "--" }).ToArray()));
             await Task.Run(() => BuildRows(s, log));
             return s;
         }
@@ -115,8 +115,8 @@ namespace Twigline
             });
             foreach (string rec in log.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries))
             {
-                string[] f = rec.Split(new[] { '\x1f' }, 6);
-                if (f.Length < 6) continue;
+                string[] f = rec.Split(new[] { '\x1f' }, 7);
+                if (f.Length < 7) continue;
                 if (rows.Count > MaxCommits) { s.Truncated = true; break; }
                 rows.Add(new CommitRow
                 {
@@ -125,7 +125,8 @@ namespace Twigline
                     Author = f[2],
                     Email = f[3],
                     Date = UnixTime(f[4]),
-                    Subject = f[5],
+                    Authored = UnixTime(f[5]),
+                    Subject = f[6],
                     IsHead = f[0] == s.Status.Head,
                     Refs = refs[f[0]].ToList()
                 });
@@ -337,7 +338,7 @@ namespace Twigline
         /// <summary>The full message of every commit in the graph, by SHA.</summary>
         public async Task<Dictionary<string, string>> MessagesAsync()
         {
-            string raw = Need(await GitRunner.RunAsync(Root, new[] { "log", "--topo-order", "-z",
+            string raw = Need(await GitRunner.RunAsync(Root, new[] { "log", "--date-order", "-z",
                 "--no-show-signature", "-n", MaxCommits.ToString(), "--format=%H%x1f%B" }.Concat(tips).Concat(new[] { "--" }).ToArray()));
             return raw.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries).Select(r => r.Split(new[] { '\x1f' }, 2))
                 .Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);

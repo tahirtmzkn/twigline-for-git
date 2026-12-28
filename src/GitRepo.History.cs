@@ -54,16 +54,16 @@ namespace Twigline
         public async Task<List<HistoryRow>> FileHistoryAsync(string path, string start, CancellationToken ct)
         {
             string raw = Need(await GitRunner.RunAsync(Root, ct, "log", "--follow", "--no-show-signature", "-z", "-M", "--name-status", "-n", MaxHistory.ToString(),
-                "--format=%x1e%H%x1f%an%x1f%ae%x1f%at%x1f%s%x1f", start, "--", ":(literal)" + path));
+                "--format=%x1e%H%x1f%an%x1f%ae%x1f%ct%x1f%at%x1f%s%x1f", start, "--", ":(literal)" + path));
             var list = new List<HistoryRow>();
-            foreach (string[] f in raw.Split('\x1e').Select(r => r.Split(new[] { '\x1f' }, 6)).Where(f => f.Length == 6))
+            foreach (string[] f in raw.Split('\x1e').Select(r => r.Split(new[] { '\x1f' }, 7)).Where(f => f.Length == 7))
             {
-                string[] t = f[5].Split('\0').Select(x => x.TrimStart('\n')).Where(x => x != "").ToArray();
+                string[] t = f[6].Split('\0').Select(x => x.TrimStart('\n')).Where(x => x != "").ToArray();
                 if (t.Length < 2) continue;
                 bool two = (t[0][0] == 'R' || t[0][0] == 'C') && t.Length > 2;
                 list.Add(new HistoryRow
                 {
-                    Commit = new CommitRow { Sha = f[0], Author = f[1], Email = f[2], Date = UnixTime(f[3]), Subject = f[4] },
+                    Commit = new CommitRow { Sha = f[0], Author = f[1], Email = f[2], Date = UnixTime(f[3]), Authored = UnixTime(f[4]), Subject = f[5] },
                     File = new FileItem { Code = t[0][0], OldPath = two ? t[1] : null, Path = two ? t[2] : t[1] }
                 });
             }

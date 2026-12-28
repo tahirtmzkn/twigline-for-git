@@ -519,7 +519,7 @@ namespace Twigline
             detailSha = row.Sha;
             DetailMessage.Text = row.Subject;
             DetailAuthor.Text = row.Stash != null ? "Stash by " + row.Author : row.Author + " <" + row.Email + ">";
-            DetailDate.Text = row.Date.ToString("d MMMM yyyy HH:mm");
+            DetailDate.Text = row.LongDate;
             ShowIds(row);
             DetailFilesTitle.Text = "Changed files";
             ClearFiles(DetailFiles);

@@ -88,7 +88,10 @@ namespace Twigline
         public string[] Parents = new string[0];
         public string Author { get; set; }
         public string Email;
+        /// <summary>When the commit was made or last rewritten, for example by a rebase. The graph is in this order.</summary>
         public DateTime Date;
+        /// <summary>When the change was first written.</summary>
+        public DateTime Authored;
         public bool IsWip { get; set; }
         public bool IsHead;
         public Stash Stash;
@@ -172,7 +175,10 @@ namespace Twigline
         public string ShortSha { get { return IsWip ? "" : Sha.Substring(0, 7); } }
         /// <summary>Short for the list: the time for this year, the year for older commits. RowTip has both.</summary>
         public string DateText { get { return IsWip ? "" : Date.ToString(Date.Year == DateTime.Now.Year ? "d MMM HH:mm" : "d MMM yyyy"); } }
-        public string RowTip { get { return IsWip ? null : Subject + "\n\n" + Author + "\n" + Date.ToString("d MMMM yyyy HH:mm") + "\n" + ShortSha; } }
+        /// <summary>Has both dates if they are different.</summary>
+        public string LongDate { get { return Authored == Date ? Long(Date) : "authored " + Long(Authored) + "\ncommitted " + Long(Date); } }
+        public string RowTip { get { return IsWip ? null : Subject + "\n\n" + Author + "\n" + LongDate + "\n" + ShortSha; } }
+        static string Long(DateTime d) { return d.ToString("d MMMM yyyy HH:mm"); }
         public FontWeight SubjectWeight { get { return IsHead ? FontWeights.SemiBold : FontWeights.Normal; } }
 
         public string Initials

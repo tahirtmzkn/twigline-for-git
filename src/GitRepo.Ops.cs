@@ -63,16 +63,16 @@ namespace Twigline
             return list;
         }
 
-        /// <summary>Adds each stash as its own node directly above the commit it was taken from.</summary>
+        /// <summary>Adds each stash as its own node. It is placed by its date like a commit, and always above the commit it was taken from.</summary>
         static void InsertStashes(List<CommitRow> rows, List<Stash> stashes)
         {
             foreach (Stash s in stashes)
             {
-                int i = rows.FindIndex(r => r.Sha == s.Base);
+                int i = rows.FindIndex(r => r.Sha == s.Base), newer = rows.FindIndex(r => !r.IsWip && (r.Date < s.Date || (r.Date == s.Date && r.Stash == null)));
                 if (i < 0) continue;
-                rows.Insert(i, new CommitRow
+                rows.Insert(newer < 0 ? i : Math.Min(i, newer), new CommitRow
                 {
-                    Stash = s, Sha = s.Sha, Parents = new[] { s.Base }, Author = s.Author, Email = "", Date = s.Date, Subject = s.Text
+                    Stash = s, Sha = s.Sha, Parents = new[] { s.Base }, Author = s.Author, Email = "", Date = s.Date, Authored = s.Date, Subject = s.Text
                 });
             }
         }
