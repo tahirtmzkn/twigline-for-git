@@ -34,22 +34,24 @@ namespace Twigline
                 .Where(g => !avatars.ContainsKey(g.Key)).Select(g => g.Last()).ToList();
             if (wanted.Count == 0) return;
             string slug = await r.GitHubSlugAsync();
+            string asked = (GitRunner.Current == null ? "" : GitRunner.Current.Username) + " " + slug + " ";
+            var token = new Lazy<string>(() => r.GitHubToken(slug));
             for (int i = 0; i < wanted.Count; i += AvatarsAtOnce)
             {
                 if (r != repo) return;
-                List<CommitRow> part = wanted.Skip(i).Take(AvatarsAtOnce).Where(x => avatarsAsked.Add(slug + " " + x.Email)).ToList();
-                bool[] reached = await Task.WhenAll(part.Select(x => FindAvatarAsync(x, slug)));
+                List<CommitRow> part = wanted.Skip(i).Take(AvatarsAtOnce).Where(x => avatarsAsked.Add(asked + x.Email)).ToList();
+                bool[] reached = await Task.WhenAll(part.Select(x => FindAvatarAsync(x, slug, token)));
                 if (reached.All(x => x)) continue;
-                foreach (CommitRow x in part) avatarsAsked.Remove(slug + " " + x.Email);
+                foreach (CommitRow x in part) avatarsAsked.Remove(asked + x.Email);
                 return;
             }
         }
 
         /// <returns>false if GitHub cannot be reached.</returns>
-        async Task<bool> FindAvatarAsync(CommitRow of, string slug)
+        async Task<bool> FindAvatarAsync(CommitRow of, string slug, Lazy<string> token)
         {
             ImageSource image;
-            try { image = await Task.Run(() => Avatars.Find(of.Email, slug, of.Sha)); }
+            try { image = await Task.Run(() => Avatars.Find(of.Email, slug, of.Sha, () => token.Value)); }
             catch (WebException) { return false; }
             if (image == null) return true;
             avatars[of.Email] = image;

@@ -67,9 +67,15 @@ namespace Twigline
             return Task.Run(() => Run(cwd, CancellationToken.None, new UTF8Encoding(false), args, env));
         }
 
+        /// <param name="input">What git reads from its standard input.</param>
+        public static Task<GitResult> RunAsync(string cwd, CancellationToken ct, string input, IDictionary<string, string> env, params string[] args)
+        {
+            return Task.Run(() => Run(cwd, ct, new UTF8Encoding(false), args, env, input));
+        }
+
         static readonly string[] PathCommands = { "add", "reset", "restore", "rm", "checkout", "diff", "show" };
 
-        static GitResult Run(string cwd, CancellationToken ct, Encoding output, string[] args, IDictionary<string, string> more = null)
+        static GitResult Run(string cwd, CancellationToken ct, Encoding output, string[] args, IDictionary<string, string> more = null, string input = null)
         {
             bool literal = Array.IndexOf(PathCommands, args[0]) >= 0;
             var sb = new StringBuilder("--no-pager " + (literal ? "--literal-pathspecs " : "") + "-c core.quotepath=false -c color.ui=false");
@@ -112,6 +118,7 @@ namespace Twigline
                 }
                 using (ct.Register(() => KillTree(p)))
                 {
+                    if (input != null) Feed(p.StandardInput.BaseStream, input);
                     p.StandardInput.Close();
                     Task<string> o = p.StandardOutput.ReadToEndAsync();
                     Task<string> e = p.StandardError.ReadToEndAsync();
@@ -121,6 +128,17 @@ namespace Twigline
                     return r;
                 }
             }
+        }
+
+        static void Feed(Stream to, string text)
+        {
+            byte[] b = new UTF8Encoding(false).GetBytes(text);
+            try
+            {
+                to.Write(b, 0, b.Length);
+                to.Flush();
+            }
+            catch (IOException) { }
         }
 
         static void KillTree(Process p)

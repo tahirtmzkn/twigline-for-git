@@ -19,6 +19,27 @@ namespace Twigline
                 .Select(Avatars.SlugOf).FirstOrDefault(s => s != null);
         }
 
+        /// <summary>The access token that git has stored for this repository on GitHub, else null. Never opens a sign-in window.</summary>
+        /// <param name="slug">owner/name on GitHub.</param>
+        public string GitHubToken(string slug)
+        {
+            var env = new Dictionary<string, string> { { "GCM_INTERACTIVE", "never" }, { "GIT_ASKPASS", "true" } };
+            var a = new List<string> { "-c", "credential.interactive=false" };
+            Profile who = GitRunner.Current;
+            if (who != null && who.Username != "") a.AddRange(new[] { "-c", "credential.username=" + who.Username });
+            a.AddRange(new[] { "credential", "fill" });
+            try
+            {
+                using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
+                {
+                    GitResult r = GitRunner.RunAsync(Root, limit.Token, "path=" + slug + ".git\nprotocol=https\nhost=github.com\n\n", env, a.ToArray()).GetAwaiter().GetResult();
+                    Match m = Regex.Match(r.Out, @"^password=([\x21-\x7E]+)\r?$", RegexOptions.Multiline);
+                    return r.Ok && m.Success ? m.Groups[1].Value : null;
+                }
+            }
+            catch (GitException) { return null; }
+        }
+
         /// <summary>Adds the https:// that is easily left out of a web address.</summary>
         public static string CloneUrl(string text)
         {

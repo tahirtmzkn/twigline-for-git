@@ -11,7 +11,9 @@ using System.Windows.Media;
 namespace Twigline
 {
     /// <summary>Profile pictures of commit authors, from GitHub. Email addresses are never sent: the address of a picture comes from the
-    /// user number in a GitHub noreply address, or from the public page of a commit. Pictures are kept in %APPDATA%\Twigline\avatars.</summary>
+    /// user number in a GitHub noreply address, or from GitHub's description of a commit.
+    /// If GitHub shows the repository only to its members, the token that git has stored for GitHub is used, and sent only to GitHub.
+    /// Pictures are kept in %APPDATA%\Twigline\avatars.</summary>
     public static class Avatars
     {
         const int Pixels = 48, MaxBytes = 1 << 20, KeepDays = 14;
@@ -21,7 +23,13 @@ namespace Twigline
         static readonly Regex GitHub = new Regex(@"(?:^|[/@])github\.com(?::\d+)?[:/]+([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", RegexOptions.IgnoreCase);
         static readonly Regex Author = new Regex("\"author\"\\s*:\\s*\\{\\s*\"login\"\\s*:[^{}]*?\"avatar_url\"\\s*:\\s*\"(https://avatars\\.githubusercontent\\.com/[^\"\\\\]+)\"");
 
+        /// <summary>Where GitHub describes commits.</summary>
+        public static string Api = "https://api.github.com";
+
         /// <summary>Repositories GitHub does not show without signing in, or not any more for now.</summary>
+        static readonly HashSet<string> closed = new HashSet<string>();
+
+        /// <summary>Repositories GitHub does not show to an account either.</summary>
         static readonly HashSet<string> refused = new HashSet<string>();
 
         /// <summary>Returns owner/name for the address of a GitHub repository, else null.</summary>
@@ -50,8 +58,9 @@ namespace Twigline
         /// <summary>Returns null if the author has no picture. Runs outside of the UI thread.</summary>
         /// <param name="slug">The repository on GitHub; null if it is not there.</param>
         /// <param name="sha">A commit of this author.</param>
+        /// <param name="token">Gives the access token for GitHub, or null. Called only if GitHub does not answer without it.</param>
         /// <exception cref="WebException">GitHub cannot be reached.</exception>
-        public static ImageSource Find(string email, string slug, string sha)
+        public static ImageSource Find(string email, string slug, string sha, Func<string> token)
         {
             string file = Path.Combine(Folder, NameOf(email));
             ImageSource kept = null;
@@ -65,7 +74,7 @@ namespace Twigline
 
             try
             {
-                string url = UrlOf(email) ?? Ask(slug, sha);
+                string url = UrlOf(email) ?? Ask(slug, sha, token);
                 byte[] data = url == null ? null : Get(url + (url.Contains("?") ? "&" : "?") + "s=" + Pixels, "image/*");
                 ImageSource image = data == null ? null : Pictures.Small(data, Pixels);
                 if (image == null) return kept;
@@ -88,28 +97,53 @@ namespace Twigline
                 return string.Concat(h.ComputeHash(Encoding.UTF8.GetBytes(email.ToLowerInvariant())).Take(16).Select(b => b.ToString("x2"))) + ".img";
         }
 
-        static string Ask(string slug, string sha)
+        static string Ask(string slug, string sha, Func<string> token)
         {
             if (slug == null) return null;
-            lock (refused) if (refused.Contains(slug)) return null;
-            try { return UrlInCommit(Encoding.UTF8.GetString(Get("https://api.github.com/repos/" + slug + "/commits/" + sha + "?per_page=1", "application/vnd.github+json"))); }
+            Profile who = GitRunner.Current;
+            string account = (who == null ? "" : who.Username) + " " + slug, url;
+            bool open;
+            lock (closed)
+            {
+                if (refused.Contains(account)) return null;
+                open = !closed.Contains(slug);
+            }
+            if (open && Describe(slug, sha, null, out url)) return url;
+            lock (closed) closed.Add(slug);
+            string key = token();
+            if (key != null && Describe(slug, sha, key, out url)) return url;
+            lock (closed) refused.Add(account);
+            return null;
+        }
+
+        /// <param name="url">The picture of the author, or null.</param>
+        /// <returns>false if GitHub does not show the repository this way.</returns>
+        static bool Describe(string slug, string sha, string key, out string url)
+        {
+            url = null;
+            try
+            {
+                url = UrlInCommit(Encoding.UTF8.GetString(Get(Api + "/repos/" + slug + "/commits/" + sha + "?per_page=1", "application/vnd.github+json", key)));
+                return true;
+            }
             catch (WebException ex)
             {
                 var r = ex.Response as HttpWebResponse;
                 if (r == null) throw;
                 int code = (int)r.StatusCode;
-                if (code == 401 || code == 403 || code == 404 || code == 429) lock (refused) refused.Add(slug);
-                return null;
+                return code != 401 && code != 403 && code != 404 && code != 429;
             }
         }
 
         /// <summary>Downloads something small.</summary>
-        internal static byte[] Get(string url, string accept)
+        /// <param name="key">An access token for this address, or null.</param>
+        internal static byte[] Get(string url, string accept, string key = null)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             var q = (HttpWebRequest)WebRequest.Create(url);
             q.UserAgent = "Twigline";
             q.Accept = accept;
+            if (key != null) q.Headers["Authorization"] = "Bearer " + key;
             q.Timeout = q.ReadWriteTimeout = 10000;
             using (WebResponse r = q.GetResponse())
             using (Stream s = r.GetResponseStream())
