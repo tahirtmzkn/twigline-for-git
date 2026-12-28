@@ -130,6 +130,7 @@ static class Compat
     extension(VectorEventArgs e)
     {
         public double HorizontalChange { get { return e.Vector.X; } }
+        public double VerticalChange { get { return e.Vector.Y; } }
     }
 
     extension(Dispatcher d)

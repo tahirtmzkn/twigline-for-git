@@ -42,6 +42,8 @@ namespace Twigline
             LoadColumns();
             RestoreLayout();
             Header.SizeChanged += (s, e) => FitColumns();
+            DetailPanel.SizeChanged += (s, e) => FitDetail();
+            FitDetail();
             Closing += (s, e) => SaveLayout();
             RefreshSide();
             LoadTabs();

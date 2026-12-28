@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 
 namespace Twigline
 {
@@ -11,7 +12,12 @@ namespace Twigline
     {
         const double StripWidth = 40, SideMin = 140, RightMin = 240;
 
+        const double DetailMin = 112, DetailFilesMin = 120;
+
         double sideWidth = 240, rightWidth = 350;
+
+        /// <summary>The height of the part above the changed files. It is the same for all commits.</summary>
+        double detailHeight = 238;
         bool sideFolded, rightFolded;
 
         bool FileOpen { get { return DiffPanel.Visibility == Visibility.Visible; } }
@@ -55,6 +61,28 @@ namespace Twigline
         string PackPanels()
         {
             return Pack(WidthOf(SideCol, SideStrip.Visibility == Visibility.Visible, sideWidth), WidthOf(RightCol, rightFolded, rightWidth), ColumnOf(RefKey).Width);
+        }
+
+        /// <summary>In a low window, some of the height is left for the files.</summary>
+        double DetailMax { get { return DetailPanel.ActualHeight > 0 ? Math.Max(DetailMin, DetailPanel.ActualHeight - DetailFilesMin) : double.PositiveInfinity; } }
+
+        void FitDetail()
+        {
+            DetailInfo.Height = Math.Min(detailHeight, DetailMax);
+            CompareInfo.MinHeight = DetailInfo.Height + 4;
+        }
+
+        void Detail_DragDelta(object sender, DragDeltaEventArgs e)
+        {
+            detailHeight = Math.Max(DetailMin, Math.Min(DetailInfo.Height + e.VerticalChange, DetailMax));
+            FitDetail();
+        }
+
+        void Detail_DragCompleted(object sender, DragCompletedEventArgs e)
+        {
+            try { Settings.Set("detailheight", Pack(detailHeight)); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         void LoadFolded()

@@ -45,8 +45,12 @@
           </Border>
         </ControlTemplate>
       </Setter>
-      <Style Selector="^:pointerover /template/ Border#B"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
       <Style Selector="^:focus /template/ Border#B"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
+      <Style Selector="^:pointerover"><Setter Property="Foreground" Value="White"/><Setter Property="g:LitButton.On" Value="True"/></Style>
+      <Style Selector="^:pointerover /template/ Border#B">
+        <Setter Property="Background" Value="{DynamicResource Lit}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Lit}"/>
+      </Style>
       <Style Selector="^:pressed /template/ Border#B"><Setter Property="Opacity" Value="0.75"/></Style>
       <Style Selector="^:disabled /template/ Border#B"><Setter Property="Opacity" Value="0.4"/></Style>
     </ControlTheme>
@@ -297,7 +301,16 @@
         <Setter Property="Background" Value="{DynamicResource Accent}"/>
       </Style>
     </ControlTheme>
+
+    <ControlTheme x:Key="RowGrip" TargetType="Thumb">
+      <Setter Property="Height" Value="4"/>
+      <Setter Property="Cursor" Value="SizeNorthSouth"/>
+      <Setter Property="Template">
+        <ControlTemplate><Border Background="{DynamicResource Line}"/></ControlTemplate>
+      </Setter>
+    </ControlTheme>
   </Application.Resources>
+
 
   <Application.Styles>
     <FluentTheme/>
@@ -332,7 +345,7 @@
         </ControlTemplate>
       </Setter>
     </Style>
-    <Style Selector="Button.box:pointerover /template/ Border#B"><Setter Property="BorderBrush" Value="{DynamicResource Fg}"/></Style>
+    <Style Selector="Button.box:pointerover /template/ Border#B"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="{DynamicResource Fg}"/></Style>
     <Style Selector="Button.box:focus /template/ Border#B"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
     <Style Selector="Button.box:pressed"><Setter Property="Opacity" Value="0.75"/></Style>
     <Style Selector="Button.box:disabled"><Setter Property="Opacity" Value="0.4"/></Style>
@@ -362,7 +375,7 @@
     <Style Selector="Panel.label:pointerover > Border.edge"><Setter Property="IsVisible" Value="True"/></Style>
     <Style Selector="Path.tree">
       <Setter Property="Data" Value="M0.5,1.5 H8 M3.5,1.5 V10.5 M3.5,6 H11.5 M3.5,10.5 H11.5"/>
-      <Setter Property="Stroke" Value="{DynamicResource Fg}"/>
+      <Setter Property="Stroke" Value="{Binding $self.(TextElement.Foreground)}"/>
       <Setter Property="StrokeThickness" Value="1"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>

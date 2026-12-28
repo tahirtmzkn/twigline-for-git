@@ -36,7 +36,7 @@
     <g:FileRowTemplates x:Key="PlainRows" File="{StaticResource CommitFileTpl}" Folder="{StaticResource CommitFolderTpl}"/>
     <Style x:Key="TreeIcon" TargetType="Path">
       <Setter Property="Data" Value="M0.5,1.5 H8 M3.5,1.5 V10.5 M3.5,6 H11.5 M3.5,10.5 H11.5"/>
-      <Setter Property="Stroke" Value="{DynamicResource Fg}"/>
+      <Setter Property="Stroke" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <DataTemplate x:Key="StripTpl">
@@ -172,7 +172,7 @@
           </Button>
           <Button x:Name="BranchBtn" Click="Branch_Click" ToolTip="Create a branch from the current commit" Margin="4,0">
             <StackPanel Orientation="Horizontal">
-              <Path Data="M3,3 V13 M11,3 V5 C11,9 3,7 3,11" Stroke="{DynamicResource Fg}" StrokeThickness="1.5" Width="14" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="Branch"/>
+              <Path Data="M3,3 V13 M11,3 V5 C11,9 3,7 3,11" Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" StrokeThickness="1.5" Width="14" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="Branch"/>
             </StackPanel>
           </Button>
           <Button x:Name="StashBtn" Click="Stash_Click" ToolTip="Put all changes aside, including new files. Text in the commit summary becomes the name of the stash." Margin="4,0">
@@ -196,7 +196,7 @@
         </StackPanel>
         <Button x:Name="ProfileBtn" Grid.Column="2" HorizontalAlignment="Right" Padding="6,3" Click="Profile_Click">
           <StackPanel Orientation="Horizontal">
-            <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource Accent}" Margin="0,0,8,0">
+            <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource Avatar}" Margin="0,0,8,0">
               <TextBlock x:Name="ProfileInitials" Foreground="White" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <TextBlock x:Name="ProfileName" MaxWidth="170" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
@@ -607,7 +607,7 @@
       </Grid>
 
       <DockPanel x:Name="DetailPanel" Background="{DynamicResource Panel}" Visibility="Collapsed">
-        <StackPanel x:Name="CompareInfo" MinHeight="242" DockPanel.Dock="Top" Margin="12,8,12,12" Visibility="Collapsed">
+        <StackPanel x:Name="CompareInfo" DockPanel.Dock="Top" Margin="12,8,12,12" Visibility="Collapsed">
           <DockPanel>
             <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Width="20" Height="20" FontSize="10" Margin="6,0,0,0" Click="CompareClose_Click" ToolTip="Stop comparing (Esc)" AutomationProperties.Name="Stop comparing"/>
             <Button x:Name="CompareSwap" DockPanel.Dock="Right" Click="CompareSwap_Click" Padding="7" Margin="0,0,2,0" ToolTip="Swap From and To" AutomationProperties.Name="Swap From and To">
@@ -631,7 +631,7 @@
           <CheckBox x:Name="CompareSince" Content="Only changes made in To since the split" FontSize="12" Margin="0,8,0,0" Click="CompareSince_Click"
                     ToolTip="Leaves out what was changed only in From. This is what merging To into From would bring."/>
         </StackPanel>
-        <DockPanel x:Name="DetailInfo" DockPanel.Dock="Top" Margin="12" Height="238">
+        <DockPanel x:Name="DetailInfo" DockPanel.Dock="Top" Margin="12">
           <StackPanel DockPanel.Dock="Bottom">
             <TextBlock x:Name="DetailAuthor" Margin="0,10,0,0" TextTrimming="CharacterEllipsis"/>
             <TextBlock x:Name="DetailDate" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Dim}" Margin="0,2,0,0"/>
@@ -651,6 +651,7 @@
           </StackPanel>
           <TextBox x:Name="DetailMessage" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0" Padding="8" FontSize="14"/>
         </DockPanel>
+        <Thumb x:Name="DetailGrip" DockPanel.Dock="Top" Style="{StaticResource RowGrip}" DragDelta="Detail_DragDelta" DragCompleted="Detail_DragCompleted"/>
         <Border DockPanel.Dock="Top" Background="{DynamicResource Bar}" Height="30">
           <DockPanel>
             <Button x:Name="DetailTreeBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4" Click="FileTree_Click" AutomationProperties.Name="Folder tree">

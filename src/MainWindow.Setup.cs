@@ -94,13 +94,15 @@ namespace Twigline
 
         void RestoreLayout()
         {
-            double[] p = Unpack("panels", 3), w = Unpack("window", 5);
+            double[] p = Unpack("panels", 3), w = Unpack("window", 5), d = Unpack("detailheight", 1);
             if (p != null)
             {
                 SideCol.Width = new GridLength(Math.Max(SideMin, Math.Min(p[0], 700)));
                 RightCol.Width = new GridLength(Math.Max(RightMin, Math.Min(p[1], 900)));
                 ColumnOf(RefKey).Width = Math.Max(ColumnOf(RefKey).Min, Math.Min(p[2], 500));
             }
+            if (d != null) detailHeight = Math.Max(DetailMin, Math.Min(d[0], 2000));
+            FitDetail();
             LoadFolded();
             if (w != null) RestoreWindow(w);
         }

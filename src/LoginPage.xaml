@@ -18,7 +18,7 @@
                   <Button Click="SignIn_Click" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" Padding="10,8"
                           HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Name}">
                     <DockPanel Width="270">
-                      <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource Accent}" Margin="0,0,12,0">
+                      <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource Avatar}" Margin="0,0,12,0">
                         <TextBlock Text="{Binding Initials}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Border>
                       <StackPanel VerticalAlignment="Center">

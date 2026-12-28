@@ -34,6 +34,8 @@ namespace Twigline
             { "Sel", Palette.Brush("#344258", "#CBE0F3") },
             { "Grip", Palette.Brush("#4A5062", "#B3BAC7") },
             { "Accent", Palette.Brush("#2BB6D6", "#1088A8") },
+            { "Avatar", Palette.Brush("#2BB6D6", "#1088A8") },
+            { "Lit", Palette.Brush("#1583A6", "#1088A8") },
             { "Green", Palette.Brush("#2E8B57", "#2A8250") },
             { "AddedText", Palette.Brush("#5FBF5A", "#25803A") },
             { "RemovedText", Palette.Brush("#E0555A", "#C4303A") },
