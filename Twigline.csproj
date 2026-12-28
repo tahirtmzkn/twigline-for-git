@@ -22,6 +22,9 @@
   <ItemGroup>
     <Reference Include="System"><Private>False</Private></Reference>
     <Reference Include="System.Core"><Private>False</Private></Reference>
+    <Reference Include="System.Runtime.Serialization"><Private>False</Private></Reference>
+    <Reference Include="System.Xml"><Private>False</Private></Reference>
+    <Reference Include="System.Xml.Linq"><Private>False</Private></Reference>
     <Reference Include="System.Xaml"><Private>False</Private></Reference>
     <Reference Include="WindowsBase"><Private>False</Private></Reference>
     <Reference Include="PresentationCore"><Private>False</Private></Reference>
@@ -105,6 +108,9 @@
     <Compile Include="src\CommitTip.cs" />
     <Compile Include="src\MainWindow.Tips.cs" />
     <Compile Include="src\MainWindow.Authors.cs" />
+    <Compile Include="src\MainWindow.Builds.cs" />
+    <Compile Include="src\Builds.cs" />
+    <Compile Include="src\Web.cs" />
     <Compile Include="src\LitButton.cs" />
     <Compile Include="src\GraphCell.cs" />
     <Compile Include="src\SplitDiff.cs" />

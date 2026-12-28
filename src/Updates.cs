@@ -28,7 +28,7 @@ namespace Twigline
         /// <summary>Returns the newest version if it is newer than this one, else null. Runs outside of the UI thread.</summary>
         /// <exception cref="WebException">GitHub cannot be reached or does not answer.</exception>
         /// <exception cref="IOException">The answer is not complete.</exception>
-        public static string Find() { return Newest(Encoding.UTF8.GetString(Avatars.Get(Address, "application/vnd.github+json"))); }
+        public static string Find() { return Newest(Encoding.UTF8.GetString(Web.Get(Address, "application/vnd.github+json"))); }
 
         /// <summary>The newest version in GitHub's list of releases that is newer than this one, else null. Test versions are only offered to those who use one.</summary>
         public static string Newest(string json)

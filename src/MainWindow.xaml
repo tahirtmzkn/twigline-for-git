@@ -322,7 +322,7 @@
         <Grid x:Name="Header" Margin="0,0,12,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="RefCol" Width="0"/><ColumnDefinition x:Name="GraphCol" Width="0"/><ColumnDefinition Width="*" MinWidth="80"/>
-            <ColumnDefinition x:Name="AuthorCol" Width="0"/><ColumnDefinition x:Name="DateCol" Width="0"/><ColumnDefinition x:Name="ShaCol" Width="0"/>
+            <ColumnDefinition x:Name="AuthorCol" Width="0"/><ColumnDefinition x:Name="DateCol" Width="0"/><ColumnDefinition x:Name="BuildCol" Width="0"/><ColumnDefinition x:Name="ShaCol" Width="0"/>
           </Grid.ColumnDefinitions>
           <Border x:Name="HRef"><TextBlock Text="BRANCH / TAG" TextTrimming="CharacterEllipsis" Margin="10,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
           <Border x:Name="HGraph" Grid.Column="1" Background="Transparent" ToolTip="Graph">
@@ -345,12 +345,14 @@
             </DockPanel>
           </Border>
           <Border x:Name="HDate" Grid.Column="4"><TextBlock Text="DATE" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
-          <Border x:Name="HSha" Grid.Column="5"><TextBlock Text="SHA" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="HBuild" Grid.Column="5"><TextBlock Text="BUILD" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="HSha" Grid.Column="6"><TextBlock Text="SHA" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
           <Thumb x:Name="RefGrip" Tag="ref" Style="{StaticResource ColumnGrip}" HorizontalAlignment="Right" Margin="0,0,-4,0" Panel.ZIndex="1" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
           <Thumb x:Name="GraphGrip" Tag="graph" Style="{StaticResource ColumnGrip}" Grid.Column="1" HorizontalAlignment="Right" Margin="0,0,-4,0" Panel.ZIndex="1" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
           <Thumb x:Name="AuthorGrip" Tag="author" Style="{StaticResource ColumnGrip}" Grid.Column="3" HorizontalAlignment="Left" Margin="-10,0,0,0" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
           <Thumb x:Name="DateGrip" Tag="date" Style="{StaticResource ColumnGrip}" Grid.Column="4" HorizontalAlignment="Left" Margin="-10,0,0,0" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
-          <Thumb x:Name="ShaGrip" Tag="sha" Style="{StaticResource ColumnGrip}" Grid.Column="5" HorizontalAlignment="Left" Margin="-10,0,0,0" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
+          <Thumb x:Name="BuildGrip" Tag="build" Style="{StaticResource ColumnGrip}" Grid.Column="5" HorizontalAlignment="Left" Margin="-10,0,0,0" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
+          <Thumb x:Name="ShaGrip" Tag="sha" Style="{StaticResource ColumnGrip}" Grid.Column="6" HorizontalAlignment="Left" Margin="-10,0,0,0" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
         </Grid>
         <Button x:Name="ColumnsBtn" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="4" Margin="0,0,4,0" Click="Columns_Click" ToolTip="Choose columns" AutomationProperties.Name="Choose columns">
           <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="11" Foreground="{DynamicResource Dim}"/>
@@ -365,9 +367,9 @@
                 <Grid x:Name="CommitRowGrid" Height="30" MouseEnter="Commit_MouseEnter">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
-                  <Border x:Name="ComparedMark" Grid.ColumnSpan="6" Margin="3,0" CornerRadius="6" Background="{DynamicResource Sel}" Visibility="Collapsed"/>
+                  <Border x:Name="ComparedMark" Grid.ColumnSpan="7" Margin="3,0" CornerRadius="6" Background="{DynamicResource Sel}" Visibility="Collapsed"/>
                   <Grid Width="{Binding ActualWidth, ElementName=HRef}" ToolTip="{Binding RefsTip}" MouseEnter="Refs_MouseEnter" MouseLeave="Refs_MouseLeave" PreviewMouseDown="Refs_MouseDown">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Border x:Name="Chip" Opacity="{Binding TextOpacity}" MouseLeftButtonDown="Chip_MouseDown" Margin="6,4,0,4" CornerRadius="7" BorderThickness="1" Padding="6,0" HorizontalAlignment="Right"
@@ -393,11 +395,20 @@
                     <TextBlock Text="{Binding Author}" Foreground="{DynamicResource Dim}" Padding="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   </DockPanel>
                   <TextBlock Grid.Column="4" Padding="0,0,8,0" TextTrimming="CharacterEllipsis" Text="{Binding DateText}" Width="{Binding ActualWidth, ElementName=HDate}" ToolTip="{Binding Tip}" ToolTipService.ShowDuration="60000" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="5" TextTrimming="CharacterEllipsis" Text="{Binding ShortSha}" Width="{Binding ActualWidth, ElementName=HSha}" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" FontFamily="Consolas" VerticalAlignment="Center"/>
+                  <Border Grid.Column="5" Width="{Binding ActualWidth, ElementName=HBuild}" Opacity="{Binding TextOpacity}">
+                    <Border x:Name="BuildMark" Width="26" HorizontalAlignment="Left" Margin="0,0,2,0" Background="Transparent" Cursor="Hand" MouseLeftButtonDown="Build_MouseDown" ToolTip="{Binding Build.Tip}" ToolTipService.ShowDuration="60000">
+                      <Grid>
+                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Build.Glyph}" Foreground="{Binding Build.Color}" FontSize="14" HorizontalAlignment="Center"/>
+                        <Ellipse Width="9" Height="9" Fill="{Binding Build.DotColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Grid>
+                    </Border>
+                  </Border>
+                  <TextBlock Grid.Column="6" TextTrimming="CharacterEllipsis" Text="{Binding ShortSha}" Width="{Binding ActualWidth, ElementName=HSha}" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" FontFamily="Consolas" VerticalAlignment="Center"/>
                 </Grid>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding MainLabel}" Value="{x:Null}"><Setter TargetName="Chip" Property="Visibility" Value="Collapsed"/></DataTrigger>
                   <DataTrigger Binding="{Binding MainLabel.RemoteGlyph}" Value="{x:Null}"><Setter TargetName="ChipRemote" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                  <DataTrigger Binding="{Binding Build}" Value="{x:Null}"><Setter TargetName="BuildMark" Property="Visibility" Value="Collapsed"/></DataTrigger>
                   <DataTrigger Binding="{Binding MoreText}" Value="{x:Null}"><Setter TargetName="More" Property="Visibility" Value="Collapsed"/></DataTrigger>
                   <DataTrigger Binding="{Binding Compared}" Value="True"><Setter TargetName="ComparedMark" Property="Visibility" Value="Visible"/></DataTrigger>
                   <DataTrigger Binding="{Binding IsWip}" Value="True">

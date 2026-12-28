@@ -113,6 +113,12 @@ namespace Twigline
             foreach (MenuItem i in m.Items.OfType<MenuItem>()) i.Click += (s, a) => HideLabels();
         }
 
-        void Commits_ScrollChanged(object sender, ScrollChangedEventArgs e) { if (e.VerticalChange != 0) HideLabels(); }
+        void Commits_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (e.VerticalChange == 0) return;
+            HideLabels();
+            buildDelay.Stop();
+            buildDelay.Start();
+        }
     }
 }

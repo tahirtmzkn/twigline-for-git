@@ -16,7 +16,7 @@ namespace Twigline
     /// Pictures are kept in %APPDATA%\Twigline\avatars.</summary>
     public static class Avatars
     {
-        const int Pixels = 48, MaxBytes = 1 << 20, KeepDays = 14;
+        const int Pixels = 48, KeepDays = 14;
 
         static readonly string Folder = Path.Combine(RepoStore.Folder, "avatars");
         static readonly Regex Noreply = new Regex(@"^(?:(\d+)\+)?([a-z0-9-]+(?:\[bot\])?)@users\.noreply\.github\.com$", RegexOptions.IgnoreCase);
@@ -75,7 +75,7 @@ namespace Twigline
             try
             {
                 string url = UrlOf(email) ?? Ask(slug, sha, token);
-                byte[] data = url == null ? null : Get(url + (url.Contains("?") ? "&" : "?") + "s=" + Pixels, "image/*");
+                byte[] data = url == null ? null : Web.Get(url + (url.Contains("?") ? "&" : "?") + "s=" + Pixels, "image/*");
                 ImageSource image = data == null ? null : Pictures.Small(data, Pixels);
                 if (image == null) return kept;
                 Directory.CreateDirectory(Folder);
@@ -123,39 +123,14 @@ namespace Twigline
             url = null;
             try
             {
-                url = UrlInCommit(Encoding.UTF8.GetString(Get(Api + "/repos/" + slug + "/commits/" + sha + "?per_page=1", "application/vnd.github+json", key)));
+                url = UrlInCommit(Encoding.UTF8.GetString(Web.Get(Api + "/repos/" + slug + "/commits/" + sha + "?per_page=1", "application/vnd.github+json", key == null ? null : "Bearer " + key)));
                 return true;
             }
             catch (WebException ex)
             {
-                var r = ex.Response as HttpWebResponse;
-                if (r == null) throw;
-                int code = (int)r.StatusCode;
+                int code = Web.CodeOf(ex);
+                if (code == 0) throw;
                 return code != 401 && code != 403 && code != 404 && code != 429;
-            }
-        }
-
-        /// <summary>Downloads something small.</summary>
-        /// <param name="key">An access token for this address, or null.</param>
-        internal static byte[] Get(string url, string accept, string key = null)
-        {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            var q = (HttpWebRequest)WebRequest.Create(url);
-            q.UserAgent = "Twigline";
-            q.Accept = accept;
-            if (key != null) q.Headers["Authorization"] = "Bearer " + key;
-            q.Timeout = q.ReadWriteTimeout = 10000;
-            using (WebResponse r = q.GetResponse())
-            using (Stream s = r.GetResponseStream())
-            using (var m = new MemoryStream())
-            {
-                var part = new byte[16384];
-                for (int n; (n = s.Read(part, 0, part.Length)) > 0; )
-                {
-                    m.Write(part, 0, n);
-                    if (m.Length > MaxBytes) throw new IOException("The answer is too large.");
-                }
-                return m.ToArray();
             }
         }
     }

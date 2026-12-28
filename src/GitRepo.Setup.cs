@@ -11,30 +11,55 @@ namespace Twigline
     /// <summary>Getting a new repository: clone and init.</summary>
     public partial class GitRepo
     {
-        /// <summary>Returns owner/name if a remote repository is on GitHub, else null. The remote named origin comes first.</summary>
-        public async Task<string> GitHubSlugAsync()
+        /// <summary>The addresses of the remote repositories; the one named origin comes first.</summary>
+        public async Task<string[]> RemoteUrlsAsync()
         {
             GitResult r = await GitRunner.RunAsync(Root, "config", "--get-regexp", @"^remote\..*\.url$");
-            return r.Out.Split('\n').OrderByDescending(l => l.StartsWith("remote.origin.url ")).Select(l => l.Substring(l.IndexOf(' ') + 1))
-                .Select(Avatars.SlugOf).FirstOrDefault(s => s != null);
+            return r.Out.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).OrderByDescending(l => l.StartsWith("remote.origin.url ")).Select(l => l.Substring(l.IndexOf(' ') + 1)).ToArray();
         }
+
+        /// <summary>Returns owner/name if a remote repository is on GitHub, else null.</summary>
+        public async Task<string> GitHubSlugAsync() { return (await RemoteUrlsAsync()).Select(Avatars.SlugOf).FirstOrDefault(s => s != null); }
 
         /// <summary>The access token that git has stored for this repository on GitHub, else null. Never opens a sign-in window.</summary>
         /// <param name="slug">owner/name on GitHub.</param>
         public string GitHubToken(string slug)
         {
-            var env = new Dictionary<string, string> { { "GCM_INTERACTIVE", "never" }, { "GIT_ASKPASS", "true" } };
-            var a = new List<string> { "-c", "credential.interactive=false" };
             Profile who = GitRunner.Current;
-            if (who != null && who.Username != "") a.AddRange(new[] { "-c", "credential.username=" + who.Username });
-            a.AddRange(new[] { "credential", "fill" });
+            StoredSignIn s = Stored("https", "github.com", slug + ".git", who == null ? "" : who.Username);
+            return s != null && Regex.IsMatch(s.Password, @"^[\x21-\x7E]+$") ? s.Password : null;
+        }
+
+        /// <summary>What git would use to sign in to this server, else null. Never opens a sign-in window.</summary>
+        /// <param name="scheme">http or https.</param>
+        /// <param name="host">With the port, if the address has one.</param>
+        public StoredSignIn SignInFor(string scheme, string host, RemoteAddress a)
+        {
+            if (host == "github.com")
+            {
+                string token = GitHubToken(a.Slug);
+                return token == null ? null : new StoredSignIn { User = "", Password = token };
+            }
+            string path = (a.Folder + "/" + a.Slug).TrimStart('/') + ".git";
+            if (!string.IsNullOrEmpty(a.Password)) return new StoredSignIn { User = a.User, Password = a.Password };
+            if (!string.IsNullOrEmpty(a.User)) return Stored(scheme, host, path, a.User);
+            Profile who = GitRunner.Current;
+            return (who == null || who.Username == "" ? null : Stored(scheme, host, path, who.Username)) ?? Stored(scheme, host, path, "");
+        }
+
+        /// <param name="user">Empty for any user.</param>
+        StoredSignIn Stored(string scheme, string host, string path, string user)
+        {
+            if (user.Any(char.IsControl)) return null;
+            var env = new Dictionary<string, string> { { "GCM_INTERACTIVE", "never" }, { "GIT_ASKPASS", "true" } };
+            string input = "path=" + path + "\nprotocol=" + scheme + "\nhost=" + host + (user == "" ? "" : "\nusername=" + user) + "\n\n";
             try
             {
                 using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
                 {
-                    GitResult r = GitRunner.RunAsync(Root, limit.Token, "path=" + slug + ".git\nprotocol=https\nhost=github.com\n\n", env, a.ToArray()).GetAwaiter().GetResult();
-                    Match m = Regex.Match(r.Out, @"^password=([\x21-\x7E]+)\r?$", RegexOptions.Multiline);
-                    return r.Ok && m.Success ? m.Groups[1].Value : null;
+                    GitResult r = GitRunner.RunAsync(Root, limit.Token, input, env, "-c", "credential.interactive=false", "credential", "fill").GetAwaiter().GetResult();
+                    Match u = Regex.Match(r.Out, @"^username=([^\r\n]*)", RegexOptions.Multiline), p = Regex.Match(r.Out, @"^password=([^\r\n]+)", RegexOptions.Multiline);
+                    return r.Ok && p.Success ? new StoredSignIn { User = u.Groups[1].Value, Password = p.Groups[1].Value } : null;
                 }
             }
             catch (GitException) { return null; }

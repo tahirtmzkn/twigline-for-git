@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -12,7 +13,7 @@ namespace Twigline
     /// <summary>The columns of the commit graph: their widths, and which ones are shown. The commit message takes the rest of the room.</summary>
     public partial class MainWindow
     {
-        const string RefKey = "ref", GraphKey = "graph", AuthorKey = "author", DateKey = "date", ShaKey = "sha";
+        const string RefKey = "ref", GraphKey = "graph", AuthorKey = "author", DateKey = "date", BuildKey = "build", ShaKey = "sha";
 
         /// <summary>A column is only shown if the message keeps this width. For a column the user has chosen the smaller one is enough.</summary>
         const double RoomyMessage = 260, SmallMessage = 120;
@@ -25,6 +26,9 @@ namespace Twigline
             public string Key, Name;
             public double Default, Min, Width;
             public bool Hidden, Chosen, LeftOfMessage;
+
+            /// <summary>There is nothing to show in it.</summary>
+            public bool Absent;
             public ColumnDefinition Definition;
             public UIElement Grip;
             public bool Visible { get { return Definition.Width.Value > 0; } }
@@ -42,10 +46,12 @@ namespace Twigline
                 new GraphColumn { Key = GraphKey, Name = "Graph", Default = 120, Min = GraphPlace.Pad * 2, LeftOfMessage = true, Definition = GraphCol, Grip = GraphGrip },
                 new GraphColumn { Key = AuthorKey, Name = "Author", Default = 112, Min = 48, Definition = AuthorCol, Grip = AuthorGrip },
                 new GraphColumn { Key = DateKey, Name = "Date", Default = 92, Min = 40, Definition = DateCol, Grip = DateGrip },
+                new GraphColumn { Key = BuildKey, Name = "Build", Default = 56, Min = 28, Absent = true, Definition = BuildCol, Grip = BuildGrip },
                 new GraphColumn { Key = ShaKey, Name = "SHA", Default = 64, Min = 40, Definition = ShaCol, Grip = ShaGrip }
             };
             foreach (GraphColumn c in columns) c.Width = c.Default;
-            double[] saved = Unpack("columns", 3);
+            double[] saved = Unpack("columns", 3), build = Unpack("buildcolumn", 1);
+            if (build != null) ColumnOf(BuildKey).Width = build[0];
             if (saved == null) return;
             ColumnOf(AuthorKey).Width = saved[0];
             ColumnOf(DateKey).Width = saved[1];
@@ -64,6 +70,7 @@ namespace Twigline
             try
             {
                 Settings.Set("columns", Pack(ColumnOf(AuthorKey).Width, ColumnOf(DateKey).Width, ColumnOf(ShaKey).Width));
+                Settings.Set("buildcolumn", Pack(ColumnOf(BuildKey).Width));
                 Settings.Set("hiddencolumns", string.Join(";", columns.Where(c => c.Hidden).Select(c => c.Key)));
                 Settings.Set("chosencolumns", string.Join(";", columns.Where(c => c.Chosen).Select(c => c.Key)));
             }
@@ -71,9 +78,9 @@ namespace Twigline
             catch (UnauthorizedAccessException) { }
         }
 
-        double SpaceOf(GraphColumn c) { return c.Hidden ? 0 : c.Key == AuthorKey ? c.Width + HAvatar.Width : c.Width; }
+        double SpaceOf(GraphColumn c) { return c.Hidden || c.Absent ? 0 : c.Key == AuthorKey ? c.Width + HAvatar.Width : c.Width; }
 
-        /// <summary>Hides the SHA, then the author, then the date while the commit message would get too little room.</summary>
+        /// <summary>Hides the SHA, then the author, the date and the build while the commit message would get too little room.</summary>
         void FitColumns()
         {
             double room = Header.ActualWidth;
@@ -84,7 +91,7 @@ namespace Twigline
             }
             HGraphText.Visibility = Vis(ColumnOf(GraphKey).Width >= GraphTitleWidth);
             HGraphIcon.Visibility = Vis(ColumnOf(GraphKey).Width < GraphTitleWidth);
-            GraphColumn[] optional = { ColumnOf(ShaKey), ColumnOf(AuthorKey), ColumnOf(DateKey) };
+            GraphColumn[] optional = { ColumnOf(ShaKey), ColumnOf(AuthorKey), ColumnOf(DateKey), ColumnOf(BuildKey) };
             for (int i = 0; i < optional.Length; i++)
                 Show(optional[i], room - optional.Skip(i).Sum(c => SpaceOf(c)) >= (optional[i].Chosen ? SmallMessage : RoomyMessage) ? SpaceOf(optional[i]) : 0);
         }
@@ -137,10 +144,10 @@ namespace Twigline
         void OpenColumnMenu(UIElement at, PlacementMode placement)
         {
             var m = new ContextMenu { PlacementTarget = at, Placement = placement };
-            foreach (GraphColumn column in columns)
+            foreach (GraphColumn column in columns.Where(x => x.Hidden || !x.Absent))
             {
                 GraphColumn c = column;
-                MenuItem i = AddItem(m, c.Name, (Func<System.Threading.Tasks.Task>)null);
+                MenuItem i = AddItem(m, c.Name, (Func<Task>)null);
                 i.IsCheckable = i.StaysOpenOnClick = true;
                 i.IsChecked = c.Visible;
                 i.Click += (s, e) => { ShowColumn(c.Key, !c.Visible); i.IsChecked = c.Visible; };
@@ -159,7 +166,8 @@ namespace Twigline
             HideLabels();
             FitColumns();
             SaveColumns();
-            if (show && !c.Visible) StatusText.Text = "There is not enough room for this column. Make the window wider or another column narrower.";
+            if (show && key == BuildKey) { Task builds = AskBuildsAsync(); }
+            if (show && !c.Visible && !c.Absent) StatusText.Text = "There is not enough room for this column. Make the window wider or another column narrower.";
         }
 
         void ResetColumns()

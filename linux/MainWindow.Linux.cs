@@ -30,7 +30,8 @@ namespace Twigline
         ColumnDefinition GraphCol { get { return Header.ColumnDefinitions[1]; } }
         ColumnDefinition AuthorCol { get { return Header.ColumnDefinitions[3]; } }
         ColumnDefinition DateCol { get { return Header.ColumnDefinitions[4]; } }
-        ColumnDefinition ShaCol { get { return Header.ColumnDefinitions[5]; } }
+        ColumnDefinition BuildCol { get { return Header.ColumnDefinitions[5]; } }
+        ColumnDefinition ShaCol { get { return Header.ColumnDefinitions[6]; } }
 
         /// <summary>Only for the designer and the XAML loader.</summary>
         public MainWindow() : this(null) { }
@@ -66,6 +67,7 @@ namespace Twigline
 
         void Refs_Pressed(object sender, PointerPressedEventArgs e) { Refs_MouseDown(sender, e); }
         void Chip_Pressed(object sender, PointerPressedEventArgs e) { if (IsLeft(e)) Chip_MouseDown(sender, e); }
+        void Build_Pressed(object sender, PointerPressedEventArgs e) { if (IsLeft(e)) Build_MouseDown(sender, e); }
         void Tab_Released(object sender, PointerReleasedEventArgs e) { Tab_MouseUp(sender, e); }
 
         internal static ScrollViewer FindScroll(AvaloniaObject o) { return ScrollViewer.Of((Visual)o); }

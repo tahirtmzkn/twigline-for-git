@@ -65,7 +65,8 @@ namespace Twigline
             ShowTreeButtons();
             Deactivated += (s, e) => { HideLabels(); AskHighlight(null); };
             Activated += async (s, e) => { await PollAsync(); await RefreshWipDiffAsync(); };
-            timer.Tick += async (s, e) => { if (IsActive) { await PollAsync(); await AutoFetchAsync(); await CheckUpdateAsync(); } };
+            timer.Tick += async (s, e) => { if (IsActive) { await PollAsync(); await AutoFetchAsync(); await CheckUpdateAsync(); await AskBuildsAsync(); } };
+            buildDelay.Tick += async (s, e) => { buildDelay.Stop(); await AskBuildsAsync(); };
             timer.Start();
         }
 
@@ -185,7 +186,7 @@ namespace Twigline
                 if (first || old.LaneCount != s.LaneCount)
                     FitGraphColumn();
                 RefreshSide();
-                Task pictures = ShowAvatarsAsync();
+                Task pictures = ShowAvatarsAsync(), results = ShowBuildsAsync();
                 ShowSolo();
                 if (compare == null) ShowSelectedCommit();
                 found = null;
@@ -312,6 +313,7 @@ namespace Twigline
 
         async void Refresh_Click(object sender, RoutedEventArgs e)
         {
+            ForgetBuilds();
             await RunAsync("Refreshing…", null, ct => ReloadAsync(true));
         }
 

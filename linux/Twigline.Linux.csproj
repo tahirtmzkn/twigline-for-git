@@ -19,7 +19,7 @@
   <ItemGroup>
     <Compile Include="..\src\GitRunner.cs;..\src\GitRepo.cs;..\src\GitRepo.Ops.cs;..\src\GitRepo.Setup.cs;..\src\GitRepo.Compare.cs;..\src\GitRepo.Counts.cs;..\src\GitRepo.History.cs;..\src\GitRepo.Undo.cs;..\src\GitRepo.Rebase.cs;..\src\GitRepo.Images.cs" LinkBase="Shared" />
     <Compile Include="..\src\Models.cs;..\src\ThemeColors.cs;..\src\GraphLayout.cs;..\src\GraphPlace.cs;..\src\CommitTip.cs;..\src\LabelColors.cs;..\src\Highlight.cs;..\src\Sidebar.cs;..\src\FileTree.cs;..\src\RepoStore.cs;..\src\Profile.cs" LinkBase="Shared" />
-    <Compile Include="..\src\WordDiff.cs;..\src\SplitDiff.cs;..\src\PartialPatch.cs;..\src\Syntax.cs;..\src\Rebase.cs;..\src\Conflict.cs;..\src\DiffText.cs;..\src\ImageDiff.cs;..\src\Avatars.cs;..\src\Updates.cs;..\src\Notices.cs" LinkBase="Shared" />
+    <Compile Include="..\src\WordDiff.cs;..\src\SplitDiff.cs;..\src\PartialPatch.cs;..\src\Syntax.cs;..\src\Rebase.cs;..\src\Conflict.cs;..\src\DiffText.cs;..\src\ImageDiff.cs;..\src\Web.cs;..\src\Avatars.cs;..\src\Builds.cs;..\src\Updates.cs;..\src\Notices.cs" LinkBase="Shared" />
     <Compile Include="..\src\MainWindow*.cs" Exclude="..\src\MainWindow.Wpf.cs" LinkBase="Shared" />
     <Compile Include="..\src\InputDialog.xaml.cs;..\src\LoginPage.xaml.cs;..\src\ConflictView.xaml.cs;..\src\RebaseDialog.xaml.cs;..\src\UpdateNote.xaml.cs" LinkBase="Shared" />
     <AvaloniaResource Include="..\src\app.ico" Link="app.ico" />

@@ -166,6 +166,19 @@ namespace Twigline
                 if (h != null) h(this, new PropertyChangedEventArgs("Avatar"));
             }
         }
+        BuildResult build;
+        /// <summary>The result of the build of this commit; null if there is none or if it is not known.</summary>
+        public BuildResult Build
+        {
+            get { return build; }
+            set
+            {
+                if (build == value) return;
+                build = value;
+                var h = PropertyChanged;
+                if (h != null) h(this, new PropertyChangedEventArgs("Build"));
+            }
+        }
         bool compared;
         /// <summary>true for the version that is compared with the selected one.</summary>
         public bool Compared
