@@ -243,7 +243,7 @@ namespace Twigline
             filledMessage = null;
             Summary.Text = Description.Text = "";
             Amend.IsChecked = false;
-            WipPanel.Visibility = DetailPanel.Visibility = SoloBar.Visibility = Visibility.Collapsed;
+            WipPanel.Visibility = DetailPanel.Visibility = MergeBar.Visibility = SoloBar.Visibility = Visibility.Collapsed;
             Welcome.Visibility = Visibility.Visible;
             RepoName.Text = "No repository selected";
             RepoName.ToolTip = null;

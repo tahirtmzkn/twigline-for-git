@@ -523,6 +523,7 @@ namespace Twigline
             if (row == null) return;
             WipPanel.Visibility = Vis(row.IsWip);
             DetailPanel.Visibility = Vis(!row.IsWip);
+            ShowOperationText(snap.Status);
             CompareInfo.Visibility = Visibility.Collapsed;
             DetailInfo.Visibility = Visibility.Visible;
             if (row.IsWip) { detailSha = null; return; }

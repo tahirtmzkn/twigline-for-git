@@ -500,12 +500,8 @@
       <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="Transparent"/>
 
       <g:Card Grid.Column="4">
-      <Grid>
-      <Grid x:Name="WipPanel" Background="{DynamicResource Panel}" Visibility="Collapsed">
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="60"/><RowDefinition Height="4"/><RowDefinition Height="*" MinHeight="60"/><RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-        <Border x:Name="MergeBar" Background="{DynamicResource MergeBack}" Padding="10,6" Visibility="Collapsed">
+      <DockPanel>
+        <Border x:Name="MergeBar" DockPanel.Dock="Top" Background="{DynamicResource MergeBack}" Padding="10,6" Visibility="Collapsed">
           <StackPanel>
             <TextBlock x:Name="OpText" TextWrapping="Wrap"/>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
@@ -515,7 +511,12 @@
             </StackPanel>
           </StackPanel>
         </Border>
-        <DockPanel Grid.Row="1">
+      <Grid>
+      <Grid x:Name="WipPanel" Background="{DynamicResource Panel}" Visibility="Collapsed">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*" MinHeight="60"/><RowDefinition Height="4"/><RowDefinition Height="*" MinHeight="60"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel>
           <DockPanel DockPanel.Dock="Top" Height="32" Background="{DynamicResource Bar}">
             <Button x:Name="StageAllBtn" DockPanel.Dock="Right" Content="Stage All" FontSize="11" Padding="8,2" Margin="4" BorderBrush="{DynamicResource Green}" Click="StageAll_Click"/>
             <Button x:Name="DiscardAllBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4,4,0,4" Click="DiscardAll_Click" ToolTip="Discard all changes" AutomationProperties.Name="Discard all changes">
@@ -531,8 +532,8 @@
             <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           </ListBox>
         </DockPanel>
-        <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-        <DockPanel Grid.Row="3">
+        <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <DockPanel Grid.Row="2">
           <DockPanel DockPanel.Dock="Top" Height="32" Background="{DynamicResource Bar}">
             <Button x:Name="UnstageAllBtn" DockPanel.Dock="Right" Content="Unstage All" FontSize="11" Padding="8,2" Margin="4" BorderBrush="{DynamicResource Line}" Click="UnstageAll_Click"/>
             <TextBlock x:Name="StagedTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
@@ -542,7 +543,7 @@
             <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           </ListBox>
         </DockPanel>
-        <StackPanel Grid.Row="4" Margin="10">
+        <StackPanel Grid.Row="3" Margin="10">
           <TextBlock Text="Commit summary" Foreground="{DynamicResource Dim}" FontSize="11" Margin="0,0,0,3"/>
           <TextBox x:Name="Summary" TextChanged="Summary_TextChanged" PreviewKeyDown="CommitBox_KeyDown"/>
           <TextBlock Text="Description (optional)" Foreground="{DynamicResource Dim}" FontSize="11" Margin="0,8,0,3"/>
@@ -600,6 +601,7 @@
         </ListBox>
       </DockPanel>
       </Grid>
+      </DockPanel>
       </g:Card>
     </Grid>
   </DockPanel>

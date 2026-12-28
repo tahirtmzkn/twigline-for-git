@@ -428,10 +428,7 @@ namespace Twigline
         {
             bool op = st.Op != RepoOp.None;
             MergeBar.Visibility = Vis(op || st.HasConflicts);
-            const string how = "Click a file with an orange warning sign to resolve its conflicts, or right-click it to take one version of the whole file.";
-            OpText.Text = !op ? "Conflicts found. " + how
-                : st.OpText + ". " + (st.HasConflicts ? how
-                    : st.Op == RepoOp.Merge ? "All conflicts are resolved. Commit to finish." : "Press Continue to go on.");
+            ShowOperationText(st);
             ContinueBtn.Visibility = Vis(op && st.Op != RepoOp.Merge);
             SkipBtn.Visibility = Vis(st.Op == RepoOp.Rebase || st.Op == RepoOp.CherryPick);
             AbortBtn.Visibility = Vis(op);
@@ -448,6 +445,18 @@ namespace Twigline
                 if (Summary.Text == filledMessage) Summary.Text = Description.Text = "";
                 filledMessage = null;
             }
+        }
+
+        /// <summary>Says what to do next. The files in conflict and the commit box are only on screen while the WIP row is selected.</summary>
+        void ShowOperationText(RepoStatus st)
+        {
+            bool op = st.Op != RepoOp.None, wip = WipPanel.Visibility == Visibility.Visible;
+            string how = wip ? "Click a file with an orange warning sign to resolve its conflicts, or right-click it to take one version of the whole file."
+                : "Click the // WIP row at the top of the graph to see the files in conflict.";
+            OpText.Text = !op ? "Conflicts found. " + how
+                : st.OpText + ". " + (st.HasConflicts ? how
+                    : st.Op != RepoOp.Merge ? "Press Continue to go on."
+                    : "All conflicts are resolved. " + (wip ? "Commit to finish." : "Click the // WIP row at the top of the graph and commit to finish."));
         }
 
         async void Continue_Click(object sender, RoutedEventArgs e)

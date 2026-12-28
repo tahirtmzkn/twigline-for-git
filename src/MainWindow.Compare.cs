@@ -136,6 +136,7 @@ namespace Twigline
             c.To.Compared = c.To != Commits.SelectedItem;
             WipPanel.Visibility = DetailInfo.Visibility = Visibility.Collapsed;
             DetailPanel.Visibility = CompareInfo.Visibility = Visibility.Visible;
+            ShowOperationText(snap.Status);
             detailSha = null;
             CompareFrom.Text = NameOf(c.From, c.FromName);
             CompareFromText.Text = c.From.Subject;
