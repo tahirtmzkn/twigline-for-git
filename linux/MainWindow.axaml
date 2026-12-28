@@ -260,7 +260,17 @@
           </Border>
           <Border x:Name="MessageHead" Grid.Column="2"><TextBlock Text="COMMIT MESSAGE" TextTrimming="CharacterEllipsis" Margin="8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
           <Border x:Name="HAvatar" Grid.Column="3" Width="0" HorizontalAlignment="Left"/>
-          <Border x:Name="HAuthor" Grid.Column="3"><TextBlock Text="AUTHOR" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="HAuthor" Grid.Column="3">
+            <DockPanel>
+              <Button x:Name="AuthorsBtn" DockPanel.Dock="Right" VerticalAlignment="Center" Padding="4" Margin="0,0,12,0" Click="Authors_Click" ToolTip.Tip="Filter by author" AutomationProperties.Name="Filter by author">
+                <Panel>
+                  <g:Icon Glyph="&#xE71C;" Width="11" Height="11" x:Name="AuthorsOffIcon" Foreground="{DynamicResource Dim}"/>
+                  <g:Icon Glyph="&#xE71C;" Width="11" Height="11" x:Name="AuthorsOnIcon" Foreground="{DynamicResource Accent}" IsVisible="False"/>
+                </Panel>
+              </Button>
+              <TextBlock Text="AUTHOR" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+            </DockPanel>
+          </Border>
           <Border x:Name="HDate" Grid.Column="4"><TextBlock Text="DATE" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
           <Border x:Name="HSha" Grid.Column="5"><TextBlock Text="SHA" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
           <Thumb x:Name="RefGrip" Tag="ref" Theme="{StaticResource ColumnGrip}" HorizontalAlignment="Right" Margin="0,0,-4,0" ZIndex="1" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
@@ -297,7 +307,7 @@
                       <TextBlock Text="{Binding MoreText}" FontSize="11" VerticalAlignment="Center"/>
                     </Border>
                   </Grid>
-                  <g:GraphCell Zoom="{DynamicResource Zoom}" Grid.Column="1" Row="{Binding}" Highlight="{Binding Highlight}" Selected="{Binding $parent[ListBoxItem].IsSelected}" PointerMoved="Graph_MouseMove" PointerExited="Graph_MouseLeave" Width="{Binding #HGraph.Bounds.Width}"/>
+                  <g:GraphCell Dimmed="{Binding Faded}" Zoom="{DynamicResource Zoom}" Grid.Column="1" Row="{Binding}" Highlight="{Binding Highlight}" Selected="{Binding $parent[ListBoxItem].IsSelected}" PointerMoved="Graph_MouseMove" PointerExited="Graph_MouseLeave" Width="{Binding #HGraph.Bounds.Width}"/>
                   <TextBlock x:Name="Msg" Classes="message" Classes.wip="{Binding IsWip}" Grid.Column="2" Text="{Binding Subject}" Background="Transparent" ToolTip.Tip="{Binding Tip}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   <DockPanel Grid.Column="3" Width="{Binding #HAuthor.Bounds.Width}" Background="Transparent" ToolTip.Tip="{Binding Tip}" Opacity="{Binding TextOpacity}">
                     <Border Width="{Binding #HAvatar.Bounds.Width}">
@@ -624,6 +634,36 @@
       </DataTemplate>
     </ItemsControl.ItemTemplate>
   </ItemsControl>
+  <Border x:Name="AuthorsLayer" Background="Transparent" IsVisible="False">
+    <Border x:Name="AuthorsCard" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="8" CornerRadius="10" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Grip}" BorderThickness="1">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top">
+          <w:TextBox x:Name="AuthorsBox" Edited="AuthorsBox_TextChanged" Padding="8,6" AutomationProperties.Name="Filter by author"/>
+          <TextBlock x:Name="AuthorsHint" Text="Search by name or email" Margin="11,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}" IsHitTestVisible="False"/>
+        </Grid>
+        <DockPanel DockPanel.Dock="Bottom" Margin="4,8,0,0">
+          <Button x:Name="AuthorsClearBtn" DockPanel.Dock="Right" Content="Clear" FontSize="11" Padding="10,3" Click="AuthorsClear_Click"/>
+          <TextBlock x:Name="AuthorsText" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <TextBlock x:Name="AuthorsEmpty" DockPanel.Dock="Top" Text="No author with this name." Margin="12,14,12,8" Foreground="{DynamicResource Dim}"/>
+        <w:ListBox x:Name="AuthorsList" Classes="still" RowHeight="30" MaxHeight="320" Margin="-3,8,-3,0" Focusable="False" PreviewMouseLeftButtonUp="AuthorsList_MouseUp" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <w:ListBox.ItemTemplate>
+            <DataTemplate x:DataType="g:AuthorItem">
+              <DockPanel Height="30" Background="Transparent">
+                <g:Icon Glyph="&#xE73E;" Width="12" Height="12" Opacity="{Binding TickOpacity}" Margin="10,0,10,0" Foreground="{DynamicResource Accent}"/>
+                <Border Width="{Binding AvatarWidth}">
+                  <Border Width="18" Height="18" CornerRadius="9" ClipToBounds="True" HorizontalAlignment="Left"><Image Source="{Binding Avatar}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border>
+                </Border>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" FontSize="11" Margin="12,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
+                <TextBlock Text="{Binding Name}" MaxWidth="180" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Email}" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+            </DataTemplate>
+          </w:ListBox.ItemTemplate>
+        </w:ListBox>
+      </DockPanel>
+    </Border>
+  </Border>
   <Border x:Name="PaletteLayer" Background="#73000000" IsVisible="False">
     <Border Width="620" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,84,0,20" Padding="8" CornerRadius="10" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
       <DockPanel>

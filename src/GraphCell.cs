@@ -42,6 +42,17 @@ namespace Twigline
             set { SetValue(SelectedProperty, value); }
         }
 
+        /// <summary>Whether the commit does not fit the search or the author filter. The lines stay as they are.</summary>
+        public static readonly DependencyProperty DimmedProperty = DependencyProperty.Register(
+            "Dimmed", typeof(bool), typeof(GraphCell),
+            new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public bool Dimmed
+        {
+            get { return (bool)GetValue(DimmedProperty); }
+            set { SetValue(DimmedProperty, value); }
+        }
+
         static readonly Themed<Pen>[] Solid = Palette.Lane.Select(b => MakePen(b, 2, false)).ToArray();
         static readonly Themed<Pen>[] Dashed = Palette.Lane.Select(b => MakePen(b, 2, true)).ToArray();
         static readonly Themed<Pen>[] Link = Palette.LaneDim.Select(b => MakePen(b, 1.5, false)).ToArray();
@@ -77,7 +88,7 @@ namespace Twigline
             var place = new GraphPlace(row, ActualWidth);
             double cx = place.Node;
             Highlight on = Highlight;
-            bool faded = on != null && !on.Has(row);
+            bool faded = Dimmed || (on != null && !on.Has(row));
 
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, h));
             if (faded) dc.PushOpacity(FadedLine);

@@ -45,6 +45,7 @@ namespace Twigline
             HeaderBar.PointerReleased += (s, e) => { if (e.InitialPressMouseButton == MouseButton.Right) Header_RightClick(HeaderBar, e); };
             DiffBody.AddHandler(PointerReleasedEvent, (s, e) => { if (e.InitialPressMouseButton == MouseButton.Left) Diff_MouseUp(DiffBody, e); }, RoutingStrategies.Tunnel);
             PaletteLayer.PointerPressed += (s, e) => { if (IsLeft(e)) PaletteLayer_MouseDown(PaletteLayer, e); };
+            AuthorsLayer.PointerPressed += (s, e) => { if (IsLeft(e)) AuthorsLayer_MouseDown(AuthorsLayer, e); };
             Side.AddHandler(KeyDownEvent, (s, e) => Side_KeyDown(Side, e), RoutingStrategies.Bubble, true);
             foreach (Control box in new Control[] { Summary, Description }) box.AddHandler(KeyDownEvent, (s, e) => CommitBox_KeyDown(s, e), RoutingStrategies.Tunnel);
             PositionChanged += (s, e) => RememberWindow();

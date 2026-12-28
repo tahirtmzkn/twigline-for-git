@@ -16,6 +16,8 @@ namespace Twigline
     {
         readonly DispatcherTimer searchDelay = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         List<CommitRow> hits = new List<CommitRow>();
+        /// <summary>The matches; null if nothing is searched.</summary>
+        HashSet<CommitRow> found;
         bool jumpLater;
 
         bool SearchOpen { get { return SearchBar.Visibility == Visibility.Visible; } }
@@ -40,7 +42,8 @@ namespace Twigline
             SearchBar.Visibility = Visibility.Collapsed;
             searchDelay.Stop();
             hits.Clear();
-            if (snap != null) foreach (CommitRow r in snap.Rows) r.Faded = false;
+            found = null;
+            if (snap != null) FadeRows();
         }
 
         /// <summary>Handles the search keys; returns false for any other key.</summary>
@@ -95,10 +98,10 @@ namespace Twigline
             jumpLater = loading && jump;
             if (loading) return;
             string[] words = Fold(SearchBox.Text).Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
-            hits = words.Length == 0 ? new List<CommitRow>() : snap.Rows.Where(r => !r.IsWip && words.All(w => Matches(r, w))).ToList();
-            var found = new HashSet<CommitRow>(hits);
-            foreach (CommitRow r in snap.Rows) r.Faded = words.Length > 0 && !r.IsWip && !found.Contains(r);
-            if (jump && hits.Count > 0 && !found.Contains(Commits.SelectedItem as CommitRow)) StepSearch(1);
+            hits = words.Length == 0 ? new List<CommitRow>() : snap.Rows.Where(r => !r.IsWip && ByShownAuthor(r) && words.All(w => Matches(r, w))).ToList();
+            found = words.Length == 0 ? null : new HashSet<CommitRow>(hits);
+            FadeRows();
+            if (jump && hits.Count > 0 && !hits.Contains(Commits.SelectedItem as CommitRow)) StepSearch(1);
             ShowSearchCount();
         }
 
@@ -130,7 +133,7 @@ namespace Twigline
             if (!SearchOpen) return;
             int i = hits.IndexOf(Commits.SelectedItem as CommitRow);
             SearchCount.Text = SearchBox.Text.Trim() == "" ? "" : hits.Count == 0 ? "No matches" : i < 0 ? hits.Count + " found" : (i + 1) + " of " + hits.Count;
-            SearchCount.ToolTip = repo.Solo.Count > 0 ? "Only the commits shown by solo are searched" : snap.Truncated ? "Only the newest " + GitRepo.MaxCommits + " commits are searched" : null;
+            SearchCount.ToolTip = shownAuthors.Count > 0 ? "Only the commits of the chosen authors are searched" : repo.Solo.Count > 0 ? "Only the commits shown by solo are searched" : snap.Truncated ? "Only the newest " + GitRepo.MaxCommits + " commits are searched" : null;
             SearchPrevBtn.IsEnabled = SearchNextBtn.IsEnabled = hits.Count > 0;
         }
 

@@ -188,6 +188,8 @@ namespace Twigline
             press("\uE7A7", log.Undo.Count == 0 ? "Undo" : "Undo " + log.Undo.Last().Text, "Ctrl+Z", UndoBtn, Undo_Click);
             press("\uE7A6", log.Redo.Count == 0 ? "Redo" : "Redo " + log.Redo.Last().Text, "Ctrl+Y", RedoBtn, Redo_Click);
             add("\uE721", "Search commits", "Ctrl+F", () => SearchBtn.IsEnabled, () => { OpenSearch(); return Task.FromResult(0); });
+            add("\uE71C", "Filter by author…", null, null, () => { OpenAuthors(); return Task.FromResult(0); });
+            if (shownAuthors.Count > 0) add("\uE71C", "Clear the author filter", null, null, () => { ClearAuthors(); return Task.FromResult(0); });
             press("\uE72C", "Refresh", "F5", RefreshBtn, Refresh_Click);
             add(see, "Show uncommitted changes", null, null, () => ShowRow(snap.Rows[0].Sha));
             if (st.Head != null) add(see, "Show the current commit", Current, null, () => ShowRow(snap.Status.Head));

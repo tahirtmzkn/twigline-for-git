@@ -178,6 +178,9 @@ namespace Twigline
                 Task pictures = ShowAvatarsAsync();
                 ShowSolo();
                 if (compare == null) ShowSelectedCommit();
+                found = null;
+                ApplyAuthors();
+                if (AuthorsOpen) FillAuthors();
                 RefreshSearch();
             }
 
@@ -341,6 +344,7 @@ namespace Twigline
             if (SizeKey(e.Key)) e.Handled = true;
             else if (!Main.IsEnabled) { }
             else if (PaletteOpen) e.Handled = PaletteKey(e.Key);
+            else if (AuthorsOpen) e.Handled = AuthorsKey(e.Key);
             else if (IsPaletteShortcut(e.Key)) { OpenPalette(); e.Handled = true; }
             else if (e.Key == Key.F5 && RefreshBtn.IsEnabled) { Refresh_Click(null, null); e.Handled = true; }
             else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && SearchBtn.IsEnabled) { OpenSearch(); e.Handled = true; }

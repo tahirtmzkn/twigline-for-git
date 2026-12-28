@@ -26,6 +26,10 @@ namespace Twigline
         public static readonly StyledProperty<bool> SelectedProperty = AvaloniaProperty.Register<GraphCell, bool>("Selected");
         public bool Selected { get { return GetValue(SelectedProperty); } set { SetValue(SelectedProperty, value); } }
 
+        /// <summary>Whether the commit does not fit the search or the author filter. The lines stay as they are.</summary>
+        public static readonly StyledProperty<bool> DimmedProperty = AvaloniaProperty.Register<GraphCell, bool>("Dimmed");
+        public bool Dimmed { get { return GetValue(DimmedProperty); } set { SetValue(DimmedProperty, value); } }
+
         static readonly Themed<Pen>[] Solid = Palette.Lane.Select(b => MakePen(b, 2, false)).ToArray();
         static readonly Themed<Pen>[] Dashed = Palette.Lane.Select(b => MakePen(b, 2, true)).ToArray();
         static readonly Themed<Pen>[] Link = Palette.LaneDim.Select(b => MakePen(b, 1.5, false)).ToArray();
@@ -33,7 +37,7 @@ namespace Twigline
         static readonly Themed<SolidColorBrush> Bg = Palette.Brush("#1C1E26", "#FFFFFF");
         static readonly Typeface Face = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
 
-        static GraphCell() { AffectsRender<GraphCell>(RowProperty, HighlightProperty, SelectedProperty, ZoomProperty); }
+        static GraphCell() { AffectsRender<GraphCell>(RowProperty, HighlightProperty, SelectedProperty, DimmedProperty, ZoomProperty); }
 
         static Themed<Pen> MakePen(Themed<SolidColorBrush> b, double w, bool dash)
         {
@@ -51,7 +55,7 @@ namespace Twigline
             var place = new GraphPlace(row, Bounds.Width);
             double cx = place.Node;
             Highlight on = Highlight;
-            bool faded = on != null && !on.Has(row);
+            bool faded = Dimmed || (on != null && !on.Has(row));
 
             dc.FillRectangle(Brushes.Transparent, new Rect(0, 0, Bounds.Width, h));
             using (dc.PushClip(new Rect(0, -2 * Bleed, Bounds.Width, h + 4 * Bleed)))

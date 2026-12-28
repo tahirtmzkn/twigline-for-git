@@ -99,6 +99,7 @@
     <Compile Include="src\GraphPlace.cs" />
     <Compile Include="src\CommitTip.cs" />
     <Compile Include="src\MainWindow.Tips.cs" />
+    <Compile Include="src\MainWindow.Authors.cs" />
     <Compile Include="src\GraphCell.cs" />
     <Compile Include="src\SplitDiff.cs" />
     <Compile Include="src\PartialPatch.cs" />

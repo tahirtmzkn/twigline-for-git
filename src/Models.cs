@@ -121,7 +121,7 @@ namespace Twigline
         public string SearchText;
 
         bool faded;
-        /// <summary>true while a search is open and this commit is not a match.</summary>
+        /// <summary>true if this commit does not fit the search or the author filter.</summary>
         public bool Faded
         {
             get { return faded; }
@@ -130,7 +130,9 @@ namespace Twigline
                 if (faded == value) return;
                 faded = value;
                 var h = PropertyChanged;
-                if (h != null) h(this, new PropertyChangedEventArgs("TextOpacity"));
+                if (h == null) return;
+                h(this, new PropertyChangedEventArgs("TextOpacity"));
+                h(this, new PropertyChangedEventArgs("Faded"));
             }
         }
         Highlight highlight;
