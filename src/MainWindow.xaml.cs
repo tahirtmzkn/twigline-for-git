@@ -338,6 +338,8 @@ namespace Twigline
                 catch (GitException ex) { error = ex.Message; }
                 if (error != null)
                 {
+                    if (remote != null && (error.Contains("(fetch first)") || error.Contains("(non-fast-forward)")))
+                        throw new GitException("The branch " + remote + "/" + st.Branch + " already has commits that are not in \"" + st.Branch + "\". Pull first, then push again.\n\n" + error);
                     if (error.Contains("(fetch first)")) error = "The remote has commits you do not have yet. Pull first, then push again.\n\n" + error;
                     if (!error.Contains("(non-fast-forward)")) throw new GitException(error);
                     if (!InputDialog.Confirm(this, "Push rejected", "The remote branch has commits that are not in \"" + st.Branch + "\". Normally you should cancel and pull first.\n\n"

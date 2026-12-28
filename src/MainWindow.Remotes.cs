@@ -69,6 +69,39 @@ namespace Twigline
             await GitOp("Deleting " + r.Name + "…", "Deleted the remote " + r.Name + ".", ct => repo.RemoveRemoteAsync(r.Name));
         }
 
+        /// <summary>
+        /// Pulls into a branch that follows no remote branch yet, or that has no commit in common with it. The latter
+        /// happens when the repository on the server was created with a file, so that Push alone can never succeed.
+        /// </summary>
+        /// <param name="upstream">null for the branch of the same name on the default remote.</param>
+        async Task FirstPullAsync(PullMode mode, string upstream)
+        {
+            if (busy) return;
+            if (snap.Remotes.Count == 0) { ShowError("This repository has no remote. Add one with the + next to REMOTE."); return; }
+            string branch = Current, from = upstream;
+            bool unborn = snap.Status.Head == null, shared = true;
+            bool ok = await GitOp("Fetching…", null, async ct =>
+            {
+                string remote = await repo.DefaultRemoteAsync();
+                if (from == null) from = remote + "/" + branch;
+                await repo.FetchAsync(ct, false, upstream == null ? remote : null);
+                if (!unborn) shared = await repo.SharesHistoryAsync(from);
+            }, true);
+            if (!ok) return;
+            if (!snap.Refs.Any(r => r.Kind == RefKind.Remote && r.Name == from)) { ShowError("There is no branch " + from + " to pull from. If \"" + branch + "\" is new, push it first."); return; }
+            if (!InputDialog.Confirm(this, "Pull", shared
+                ? "\"" + branch + "\" is not connected to a remote branch yet. Pull from " + from + " and use it for Pull and Push from now on?"
+                : "\"" + branch + "\" and " + from + " have no commits in common. This is normal if the repository on the server was created with a README or a license.\n\n"
+                    + "Pull can join them with a merge commit. All commits and files of both sides stay, and you can push after that. If it is the wrong repository, cancel and correct the address of the remote.", shared ? "Pull" : "Join and pull")) return;
+            if (unborn) await GitOp("Pulling…", "Pull completed.", ct => repo.JoinAsync(branch, from));
+            else await StashableOp("pull", "pull", "Pulling…", async ct =>
+            {
+                if (shared) { await repo.FollowAsync(branch, from); await repo.PullAsync(mode, ct); }
+                else await repo.JoinAsync(branch, from);
+                return "Pull completed.";
+            }, true);
+        }
+
         void AddWorktreeItems(ItemsControl m, SideNode n)
         {
             Worktree w = n.Tree;

@@ -46,6 +46,20 @@ namespace Twigline
         /// <summary>Changes nothing on the server.</summary>
         public async Task RemoveRemoteAsync(string name) { Need(await GitRunner.RunAsync(Root, "remote", "remove", "--", name)); }
 
+        /// <summary>Returns false if the current branch and the other one have no commit in common.</summary>
+        public async Task<bool> SharesHistoryAsync(string other) { return (await GitRunner.RunAsync(Root, "merge-base", "HEAD", other)).ExitCode != 1; }
+
+        /// <summary>From now on, Pull and Push use this remote branch.</summary>
+        public async Task FollowAsync(string branch, string upstream) { Need(await GitRunner.RunAsync(Root, "branch", "--set-upstream-to=" + upstream, branch)); }
+
+        /// <summary>Merges a remote branch that has no commit in common with this one, or takes it over if there are no commits yet.</summary>
+        public async Task JoinAsync(string branch, string upstream)
+        {
+            GitResult r = await GitRunner.RunAsync(Root, "merge", "--no-edit", "--ff", "--allow-unrelated-histories", upstream);
+            if (r.Ok || InOperation) await FollowAsync(branch, upstream);
+            NeedMerged(r, "Pull stopped because of conflicts.");
+        }
+
         /// <summary>The number of files with uncommitted changes in another working tree.</summary>
         public static async Task<int> CountChangesAsync(Worktree w)
         {
