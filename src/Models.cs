@@ -226,10 +226,6 @@ namespace Twigline
         public CommitTip Tip { get { return IsWip ? null : tip ?? (tip = new CommitTip(this)); } }
         static string Long(DateTime d) { return d.ToString("d MMMM yyyy HH:mm"); }
         static string Middle(DateTime d) { return d.ToString("d MMM yyyy HH:mm"); }
-
-        /// <summary>The row of the commit that is checked out has a frame and a tint in the color of its line; null for the others.</summary>
-        public Brush HeadEdge { get { return IsHead ? Palette.Lane[Column % Palette.Lane.Length] : null; } }
-        public Brush HeadBack { get { return IsHead ? Palette.LaneBand[Column % Palette.Lane.Length] : null; } }
         public FontWeight SubjectWeight { get { return IsHead ? FontWeights.SemiBold : FontWeights.Normal; } }
 
         public string Initials

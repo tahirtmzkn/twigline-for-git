@@ -371,7 +371,6 @@
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
                   <Border x:Name="ComparedMark" Grid.ColumnSpan="7" Margin="3,0" CornerRadius="6" Background="{DynamicResource Sel}" Visibility="Collapsed"/>
-                  <Border x:Name="HeadMark" Grid.ColumnSpan="7" Margin="3,0" CornerRadius="6" BorderThickness="1" Background="{Binding HeadBack}" BorderBrush="{Binding HeadEdge}" Opacity="{Binding TextOpacity}" IsHitTestVisible="False"/>
                   <Grid Grid.Column="{Binding (Grid.Column), ElementName=HRef}" Width="{Binding ActualWidth, ElementName=HRef}" ToolTip="{Binding RefsTip}" MouseEnter="Refs_MouseEnter" MouseLeave="Refs_MouseLeave" PreviewMouseDown="Refs_MouseDown">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Border x:Name="Chip" Opacity="{Binding TextOpacity}" MouseLeftButtonDown="Chip_MouseDown" Margin="6,4,0,4" CornerRadius="7" BorderThickness="1" Padding="6,0" HorizontalAlignment="Right"
