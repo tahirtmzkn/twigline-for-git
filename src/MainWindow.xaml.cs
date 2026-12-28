@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -44,10 +43,14 @@ namespace Twigline
             Header.SizeChanged += (s, e) => FitColumns();
             DetailPanel.SizeChanged += (s, e) => FitDetail();
             FitDetail();
-            Closing += (s, e) => SaveLayout();
+            Closing += (s, e) =>
+            {
+                SaveLayout();
+                if (ByUser(e)) TellUpdateAtEnd();
+            };
             RefreshSide();
             LoadTabs();
-            VersionText.Text = ((AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(typeof(MainWindow).Assembly, typeof(AssemblyInformationalVersionAttribute))).InformationalVersion;
+            VersionText.Text = Updates.Own;
             UpdateButtons();
             searchDelay.Tick += (s, e) => RunSearch(true);
             this.startPath = startPath;
@@ -55,14 +58,18 @@ namespace Twigline
             if (profiles.Remembered != null) Loaded += (s, e) => SignIn(profiles.Remembered);
             else ShowLogin();
             MessageList.ItemsSource = messages;
+            NoticesLayer.SizeChanged += (s, e) => { if (NoticesOpen) PlaceNotices(); };
+            notices.Load();
+            ShowUnread();
+            Loaded += async (s, e) => await CheckUpdateAsync();
             ShowTreeButtons();
             Deactivated += (s, e) => { HideLabels(); AskHighlight(null); };
             Activated += async (s, e) => { await PollAsync(); await RefreshWipDiffAsync(); };
-            timer.Tick += async (s, e) => { if (IsActive) { await PollAsync(); await AutoFetchAsync(); } };
+            timer.Tick += async (s, e) => { if (IsActive) { await PollAsync(); await AutoFetchAsync(); await CheckUpdateAsync(); } };
             timer.Start();
         }
 
-        /// <summary>Connects the events that the XAML of the Linux version cannot name.</summary>
+        /// <summary>Connects the events that the XAML cannot name.</summary>
         partial void Wire();
 
         void ShowLogin()
@@ -80,6 +87,7 @@ namespace Twigline
             CommittingAs.Text = "Committing as " + p.Name + " <" + p.Email + ">";
             Login.Visibility = Visibility.Collapsed;
             Main.IsEnabled = true;
+            TellUpdate();
             if (repo != null) return;
             string path = startPath ?? store.Last;
             if (path != "") await OpenAsync(path, startPath != null);
@@ -346,6 +354,7 @@ namespace Twigline
             if (SizeKey(e.Key)) e.Handled = true;
             else if (!Main.IsEnabled) { }
             else if (PaletteOpen) e.Handled = PaletteKey(e.Key);
+            else if (NoticesOpen && e.Key == Key.Escape) { CloseNotices(); e.Handled = true; }
             else if (AuthorsOpen) e.Handled = AuthorsKey(e.Key);
             else if (IsPaletteShortcut(e.Key)) { OpenPalette(); e.Handled = true; }
             else if (e.Key == Key.F5 && RefreshBtn.IsEnabled) { Refresh_Click(null, null); e.Handled = true; }

@@ -124,6 +124,13 @@ namespace Twigline
             set { Set("textsize", value.ToString()); }
         }
 
+        /// <summary>Looks for new versions of Twigline and tells about them.</summary>
+        public static bool TellUpdates
+        {
+            get { return Get("updates") != "off"; }
+            set { Set("updates", value ? "on" : "off"); }
+        }
+
         public static bool AutoFetch
         {
             get { return Get("autofetch") != "off"; }

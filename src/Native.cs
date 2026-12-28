@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -20,6 +21,14 @@ namespace Twigline
             int dark = AppTheme.Light ? 0 : 1;
             DwmSetWindowAttribute(new WindowInteropHelper(w).EnsureHandle(), 20, ref dark, 4);
         }
+
+        /// <summary>Opens a web page in the browser. Returns false if that is not possible.</summary>
+        public static Func<string, bool> OpenLink = address =>
+        {
+            try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true }); }
+            catch (System.ComponentModel.Win32Exception) { return false; }
+            return true;
+        };
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         struct FileOp

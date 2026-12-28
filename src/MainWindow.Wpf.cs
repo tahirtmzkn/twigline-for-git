@@ -16,6 +16,13 @@ namespace Twigline
     /// <summary>What the window needs from WPF and Windows. The Linux version has its own file for this; the other MainWindow files are used by both.</summary>
     public partial class MainWindow
     {
+        bool signingOut;
+
+        partial void Wire() { Application.Current.SessionEnding += (s, e) => signingOut = true; }
+
+        /// <summary>While Windows shuts down no other window can open.</summary>
+        bool ByUser(System.ComponentModel.CancelEventArgs e) { return !signingOut; }
+
         internal static ScrollViewer FindScroll(DependencyObject o)
         {
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++)
@@ -192,6 +199,18 @@ namespace Twigline
                 Top = w[1];
             }
             if (w[4] == 1) WindowState = WindowState.Maximized;
+        }
+    }
+
+    public partial class UpdateNote
+    {
+        const double Edge = 12;
+
+        void Place()
+        {
+            Rect free = SystemParameters.WorkArea;
+            Left = free.Right - ActualWidth - Edge;
+            Top = free.Bottom - ActualHeight - Edge;
         }
     }
 }

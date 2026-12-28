@@ -103,7 +103,8 @@ namespace Twigline
             }
         }
 
-        static byte[] Get(string url, string accept)
+        /// <summary>Downloads something small.</summary>
+        internal static byte[] Get(string url, string accept)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             var q = (HttpWebRequest)WebRequest.Create(url);

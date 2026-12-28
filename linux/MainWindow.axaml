@@ -145,7 +145,16 @@
             <g:Icon Glyph="&#xE790;" Width="13" Height="13"/>
           </Button>
         </StackPanel>
-        <Button x:Name="ProfileBtn" Grid.Column="2" HorizontalAlignment="Right" Padding="6,3" Click="Profile_Click">
+        <DockPanel Grid.Column="2" HorizontalAlignment="Right">
+        <Button x:Name="BellBtn" VerticalAlignment="Center" Padding="5,4" Margin="0,0,6,0" Click="Bell_Click" ToolTip.Tip="Notifications" AutomationProperties.Name="Notifications">
+          <Panel Width="24" Height="20">
+            <g:Icon Glyph="&#xEA8F;" Width="16" Height="16"/>
+            <Border x:Name="BellCount" IsVisible="False" MinWidth="14" Height="14" CornerRadius="7" Padding="3,0" Margin="0,-4,-5,0" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource Red}">
+              <TextBlock x:Name="BellText" FontSize="9" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+          </Panel>
+        </Button>
+        <Button x:Name="ProfileBtn" Padding="6,3" Click="Profile_Click">
           <StackPanel Orientation="Horizontal">
             <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource Avatar}" Margin="0,0,8,0">
               <TextBlock x:Name="ProfileInitials" Foreground="White" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -154,6 +163,7 @@
             <g:Icon Glyph="&#xE70D;" Margin="8,0,2,0" Width="9" Height="9"/>
           </StackPanel>
         </Button>
+        </DockPanel>
       </Grid>
     </Border>
 
@@ -630,7 +640,7 @@
               <ScrollViewer MaxHeight="120" IsVisible="{Binding DetailsVis, Converter={x:Static s:Vis.Shown}}" Margin="0,3,0,0"><SelectableTextBlock Text="{Binding Details}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Dim}"/></ScrollViewer>
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,4,1">
                 <Button Content="{Binding ActionText}" IsVisible="{Binding ActionVis, Converter={x:Static s:Vis.Shown}}" Click="MessageAction_Click" FontSize="12" Padding="12,2" Margin="0,0,6,0" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}"
-                        ToolTip.Tip="Puts all changes aside, including new files. Bring them back with Pop."/>
+                        ToolTip.Tip="{Binding ActionTip}"/>
                 <Button Content="OK" IsVisible="{Binding OkVis, Converter={x:Static s:Vis.Shown}}" Click="MessageClose_Click" FontSize="12" Padding="16,2" BorderBrush="{DynamicResource Dim}"/>
               </StackPanel>
             </StackPanel>
@@ -639,6 +649,39 @@
       </DataTemplate>
     </ItemsControl.ItemTemplate>
   </ItemsControl>
+  <Border x:Name="NoticesLayer" IsVisible="False">
+    <Border x:Name="NoticesCard" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="8" CornerRadius="10" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Grip}" BorderThickness="1">
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="6,2,0,8">
+          <Button x:Name="NoticesClearBtn" DockPanel.Dock="Right" Content="Clear" FontSize="11" Padding="10,3" Click="NoticesClear_Click" ToolTip.Tip="Remove all notifications from the list"/>
+          <TextBlock Text="Notifications" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <TextBlock x:Name="NoticesSpan" FontSize="11" Margin="10,1,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
+        </DockPanel>
+        <CheckBox x:Name="UpdatesCheck" DockPanel.Dock="Bottom" Content="Tell me about new versions of Twigline" FontSize="12" Margin="6,10,0,2" Click="Updates_Click" ToolTip.Tip="Asks GitHub for the list of versions. Nothing about you or your repositories is sent."/>
+        <TextBlock x:Name="NoticesEmpty" DockPanel.Dock="Top" Text="Nothing happened lately. Results, errors and new versions will be listed here." TextWrapping="Wrap" Margin="6,10,6,10" Foreground="{DynamicResource Dim}"/>
+        <ScrollViewer x:Name="NoticesScroll" MaxHeight="440" Focusable="False" VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="NoticesList" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="g:Notice">
+                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}" Padding="6,8,10,9">
+                  <DockPanel>
+                    <g:Icon Glyph="{Binding Glyph}" Width="14" Height="14" Foreground="{Binding Color}" VerticalAlignment="Top" Margin="0,2,10,0"/>
+                    <Ellipse DockPanel.Dock="Right" Width="7" Height="7" VerticalAlignment="Top" Margin="8,6,0,0" Fill="{DynamicResource Accent}" IsVisible="{Binding FreshVis, Converter={x:Static s:Vis.Shown}}" ToolTip.Tip="New"/>
+                    <StackPanel>
+                      <SelectableTextBlock Text="{Binding Title}" TextWrapping="Wrap"/>
+                      <SelectableTextBlock Text="{Binding Short}" ToolTip.Tip="{Binding DetailsTip}" IsVisible="{Binding DetailsVis, Converter={x:Static s:Vis.Shown}}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,0" Foreground="{DynamicResource Dim}"/>
+                      <Button Content="{Binding LinkText}" IsVisible="{Binding LinkVis, Converter={x:Static s:Vis.Shown}}" Click="NoticeLink_Click" HorizontalAlignment="Left" FontSize="12" Padding="12,2" Margin="0,6,0,2" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}" ToolTip.Tip="Open the page of this version"/>
+                      <TextBlock Text="{Binding When}" ToolTip.Tip="{Binding WhenTip}" FontSize="11" Margin="0,3,0,0" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Dim}"/>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+  </Border>
   <Border x:Name="AuthorsLayer" IsVisible="False">
     <Border x:Name="AuthorsCard" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="8" CornerRadius="10" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Grip}" BorderThickness="1">
       <DockPanel>

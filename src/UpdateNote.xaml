@@ -1,0 +1,18 @@
+<Window x:Class="Twigline.UpdateNote"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Twigline update" SizeToContent="WidthAndHeight" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" Foreground="{DynamicResource Fg}" Icon="app.ico"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="{DynamicResource TextMode}">
+  <Border x:Name="Card" Width="340" LayoutTransform="{DynamicResource Zoom}" CornerRadius="10" BorderThickness="1" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Accent}">
+    <DockPanel Margin="14,12,12,12">
+      <Image Source="app.ico" Width="28" Height="28" VerticalAlignment="Top" Margin="0,1,12,0"/>
+      <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" VerticalAlignment="Top" Margin="8,1,0,0" Click="Close_Click" ToolTip="Close" AutomationProperties.Name="Close message"/>
+      <StackPanel>
+        <TextBlock x:Name="Head" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="Info" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Dim}"/>
+        <Button x:Name="GetBtn" HorizontalAlignment="Left" FontSize="12" Padding="12,3" Margin="0,10,0,0" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}" Click="Get_Click"/>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+</Window>

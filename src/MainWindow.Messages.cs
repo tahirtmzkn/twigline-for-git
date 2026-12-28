@@ -19,17 +19,29 @@ namespace Twigline
 
         public MessageKind Kind;
         public string Source;
+        /// <summary>The new version of Twigline this message is about, else null.</summary>
+        public string Version;
         public string Title { get; set; }
         public string Details { get; set; }
         public string ActionText { get; set; }
         public Func<Task> Action;
         public DispatcherTimer Timer;
 
-        public Brush Color { get { return Colors[(int)Kind]; } }
-        public string Glyph { get { return Kind == MessageKind.Done ? "\uE73E" : Kind == MessageKind.Info ? "\uE946" : "\uE783"; } }
+        public Brush Color { get { return ColorOf(Kind); } }
+        public string Glyph { get { return GlyphOf(Kind); } }
         public Visibility DetailsVis { get { return string.IsNullOrEmpty(Details) ? Visibility.Collapsed : Visibility.Visible; } }
-        public Visibility ActionVis { get { return Action == null ? Visibility.Collapsed : Visibility.Visible; } }
+        public Visibility ActionVis { get { return ActionText == null ? Visibility.Collapsed : Visibility.Visible; } }
+        public string ActionTip { get { return Version != null ? Updates.PageOf(Version) : "Puts all changes aside, including new files. Bring them back with Pop."; } }
         public Visibility OkVis { get { return Kind == MessageKind.Error ? Visibility.Visible : Visibility.Collapsed; } }
+
+        public static Brush ColorOf(MessageKind kind) { return Colors[(int)kind]; }
+        public static string GlyphOf(MessageKind kind) { return kind == MessageKind.Done ? "\uE73E" : kind == MessageKind.Info ? "\uE946" : "\uE783"; }
+
+        /// <summary>Tells about a new version, with a button that opens its page.</summary>
+        public static Message Update(string version)
+        {
+            return new Message { Kind = MessageKind.Info, Version = version, Title = "Twigline " + version + " is available", Details = "You are using " + Updates.Own + ".", ActionText = "Get " + version };
+        }
 
         /// <summary>Lines of git that say nothing about the reason.</summary>
         static readonly Regex Noise = new Regex(@"^(\s*|Aborting|Rebasing \(\d+/\d+\)|Merge with strategy \w+ failed\.|Updating [0-9a-f]+\.\.[0-9a-f]+)$");
@@ -72,8 +84,9 @@ namespace Twigline
             foreach (Message same in messages.Where(x => x.Kind == m.Kind && (x.Title == m.Title && x.Details == m.Details || x.Source != null && x.Source == m.Source)).ToList()) Dismiss(same);
             while (messages.Count >= MaxMessages) Dismiss(messages.FirstOrDefault(x => x.Kind != MessageKind.Error) ?? messages[0]);
             messages.Add(m);
+            Keep(m);
             if (m.Kind == MessageKind.Error) return;
-            m.Timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Min(10, 4 + m.Title.Length / 25)) };
+            m.Timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(m.Version != null ? 20 : Math.Min(10, 4 + m.Title.Length / 25)) };
             m.Timer.Tick += (s, e) =>
             {
                 FrameworkElement box = BoxOf(MessageList, m);
@@ -116,6 +129,7 @@ namespace Twigline
         async void MessageAction_Click(object sender, RoutedEventArgs e)
         {
             var m = (Message)((FrameworkElement)sender).DataContext;
+            if (m.Version != null) { Dismiss(m); OpenVersion(m.Version); return; }
             if (busy) return;
             Dismiss(m);
             await m.Action();

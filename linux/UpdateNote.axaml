@@ -1,0 +1,20 @@
+<s:Window x:Class="Twigline.UpdateNote" xmlns:s="using:System.Windows"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Twigline update" SizeToContent="WidthAndHeight" CanResize="False" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
+        WindowDecorations="None" TransparencyLevelHint="Transparent" Background="Transparent" Foreground="{DynamicResource Fg}" Icon="avares://twigline/app.ico"
+        FontSize="13">
+  <LayoutTransformControl LayoutTransform="{DynamicResource Zoom}">
+  <Border x:Name="Card" Width="340" CornerRadius="10" BorderThickness="1" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Accent}">
+    <DockPanel Margin="14,12,12,12">
+      <Image Source="avares://twigline/app.ico" Width="28" Height="28" VerticalAlignment="Top" Margin="0,1,12,0"/>
+      <Button DockPanel.Dock="Right" Classes="box close" VerticalAlignment="Top" Margin="8,1,0,0" Click="Close_Click" ToolTip.Tip="Close" AutomationProperties.Name="Close message"/>
+      <StackPanel>
+        <TextBlock x:Name="Head" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="Info" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Dim}"/>
+        <Button x:Name="GetBtn" HorizontalAlignment="Left" FontSize="12" Padding="12,3" Margin="0,10,0,0" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}" Click="Get_Click"/>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+  </LayoutTransformControl>
+</s:Window>

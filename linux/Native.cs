@@ -17,6 +17,16 @@ namespace Twigline
         /// <summary>The desktop colors the title bar itself.</summary>
         public static void ColorTitleBar(System.Windows.Window w) { }
 
+        /// <summary>Opens a web page in the browser. Returns false if that is not possible.</summary>
+        public static Func<string, bool> OpenLink = address =>
+        {
+            var i = new ProcessStartInfo("xdg-open");
+            i.ArgumentList.Add(address);
+            try { Process.Start(i); }
+            catch (System.ComponentModel.Win32Exception) { return false; }
+            return true;
+        };
+
         /// <summary>Moves files to the trash of the desktop.</summary>
         public static void Recycle(ICollection<string> files)
         {

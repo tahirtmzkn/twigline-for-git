@@ -62,6 +62,7 @@ namespace Twigline
         {
             if (busy) return;
             HideLabels();
+            CloseNotices();
             beforePalette = Keyboard.FocusedElement;
             paletteItems = BuildPalette();
             PaletteLayer.Visibility = Visibility.Visible;
@@ -144,6 +145,7 @@ namespace Twigline
             add(plus, "Clone from a URL…", null, null, () => CloneAsync());
             add(plus, "Create a new repository…", null, null, () => { CreateRepo_Click(null, null); return Task.FromResult(0); });
             press("\uE77B", "Switch profile", null, ProfileBtn, Profile_Click);
+            press("\uEA8F", "Show notifications", null, BellBtn, Bell_Click);
             string look = "\uE790";
             add(look, AppTheme.Light ? "Use the dark theme" : "Use the light theme", null, null, () => { ChangeLook(!AppTheme.Light, AppTheme.Size); return Task.FromResult(0); });
             add(look, "Larger text", "Ctrl++", () => AppTheme.Size < AppTheme.Sizes.Last(), () => { StepTextSize(1); return Task.FromResult(0); });

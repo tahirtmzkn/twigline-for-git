@@ -52,6 +52,9 @@ namespace Twigline
             Resized += (s, e) => RememberWindow();
         }
 
+        /// <summary>When the user signs out, the window closes without a last message.</summary>
+        static bool ByUser(WindowClosingEventArgs e) { return e.CloseReason == WindowCloseReason.WindowClosing; }
+
         static bool IsLeft(PointerEventArgs e) { return e.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed; }
 
         /// <summary>Avalonia gives the mouse to the row that was pressed; without this, dragging over the line numbers would not reach other rows.</summary>
@@ -232,6 +235,22 @@ namespace Twigline
             Rows.PointerMoved += (s, e) => Rows_MouseMove(Rows, e);
             Rows.PointerReleased += (s, e) => { if (e.InitialPressMouseButton == MouseButton.Left) Rows_MouseUp(Rows, e); };
             Rows.PointerCaptureLost += (s, e) => { if (e.Source == Rows) dragged = null; };
+        }
+    }
+
+    public partial class UpdateNote
+    {
+        const double Edge = 12;
+
+        /// <summary>Only for the XAML loader.</summary>
+        public UpdateNote() { InitializeComponent(); }
+
+        void Place()
+        {
+            var screen = Screens.Primary ?? Screens.All.FirstOrDefault();
+            if (screen == null) return;
+            PixelRect free = screen.WorkingArea;
+            Position = new PixelPoint(free.Right - (int)((Bounds.Width + Edge) * screen.Scaling), free.Bottom - (int)((Bounds.Height + Edge) * screen.Scaling));
         }
     }
 

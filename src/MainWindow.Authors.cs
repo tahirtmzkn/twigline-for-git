@@ -55,13 +55,13 @@ namespace Twigline
         void AuthorsBox_TextChanged(object sender, TextChangedEventArgs e) { ListAuthors(); }
         void AuthorsList_MouseUp(object sender, MouseButtonEventArgs e) { ToggleAuthor(Context<AuthorItem>(e.OriginalSource)); }
 
-        /// <summary>The rest of the window stays usable while the list is open; a click there also closes the list.</summary>
+        /// <summary>The rest of the window stays usable while the list of authors or notifications is open; a click there also closes the list.</summary>
         void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (!AuthorsOpen) return;
+            if (!AuthorsOpen && !NoticesOpen) return;
             for (DependencyObject d = VisualOf(e.OriginalSource); d is Visual; d = VisualTreeHelper.GetParent(d))
-                if (d == AuthorsCard || d == AuthorsBtn) return;
-            CloseAuthors();
+                if (AuthorsOpen ? d == AuthorsCard || d == AuthorsBtn : d == NoticesCard || d == BellBtn) return;
+            if (AuthorsOpen) CloseAuthors(); else CloseNotices();
         }
 
         /// <summary>One person can have commits under several names, so the email decides.</summary>
@@ -73,6 +73,7 @@ namespace Twigline
         {
             if (snap == null) return;
             CloseDiff();
+            CloseNotices();
             HideLabels();
             UpdateLayout();
             Button at = ColumnOf(AuthorKey).Visible ? AuthorsBtn : ColumnsBtn;
