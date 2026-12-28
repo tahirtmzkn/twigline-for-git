@@ -2,15 +2,15 @@
 
 A free Git client for Windows and Linux with a visual commit graph.
 
-See your branches, merges and stashes as a graph, review changes side by side, compare any two versions, stage single lines, undo mistakes, see who changed a line, and commit, push, pull, stash, rebase interactively and resolve conflicts from one window. Dark and light theme. It is a small, open source GitKraken alternative with no account and no telemetry.
+See your branches, merges and stashes as a graph, review changes side by side, compare any two versions, stage single lines, undo mistakes, see who changed a line, and commit, push, pull, stash, rebase interactively and resolve conflicts from one window. For repositories on GitHub and Gitea the graph also shows whether the build of a commit passed. Dark and light theme. It is a small, open source GitKraken alternative with no account and no telemetry.
 
-![Commit graph with branches, tags, a stash and the staging panel](docs/graph.png)
+![Commit graph with branches, tags, a stash, build results and the staging panel](docs/graph.png)
 
 ![Side-by-side diff with two lines selected for staging](docs/diff.png)
 
 ![Commit graph with the light theme](docs/light.png)
 
-> **Beta (1.0.0).** Discard, reset and force push can remove work. Try the app on a repository that has a backup first. The Linux version is new and has been tried on Ubuntu 24.04 only.
+> **Version 1.1.0.** Discard, reset and force push can remove work. Try the app on a repository that has a backup first. The Linux version has been tried on Ubuntu 24.04 only.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ There is no installer. Download the zip file, extract it to any folder and run `
 Download the `.deb` file and install it from its folder. This also installs Git if it is missing:
 
 ```bash
-sudo apt install ./twigline_1.0.0-beta_amd64.deb
+sudo apt install ./twigline_1.1.0_amd64.deb
 ```
 
 Then open Twigline from the application menu, or run `twigline`. To remove it, run `sudo apt remove twigline`.
@@ -54,8 +54,9 @@ Profiles, the repository list and your settings are saved per user in `%APPDATA%
 ## Usage
 
 - **Repositories**: open repositories are tabs at the top. The green `+` next to them opens a folder that is already on your computer, clones a repository from a URL, creates a new one or opens a closed one again. Drag a tab to move it, and press Ctrl+Tab for the next one. Creating a repository in a folder with files keeps the files. A clone that fails or is cancelled leaves no half-finished folder behind.
-- **Graph**: click a commit to see its details and changed files. `// WIP` at the top opens the staging panel. The graph is in the order of the commit dates, and a band in the color of its line leads from each commit to its message. Drag the edge of a column to change its width, and choose the columns with the button in the header. In a narrow window the SHA, author and date columns hide to leave room for the message; hover over a message to see all of it, also the text below the first line. Rest the mouse on a label or a line to fade everything that is not part of that branch.
-- **Labels**: the check mark stands for the branch you are on, the laptop for a branch on your computer, the cloud for a branch on the remote and the price tag for a tag. A branch and its remote branch share one label with both symbols while they are at the same commit. `+3` next to a label means that three more branches or tags are at the same commit: point at it and they open as a list. Double-click one to check it out, or right-click it for its menu.
+- **Graph**: click a commit to see its details and changed files. `// WIP` at the top opens the staging panel. The graph is in the order of the commit dates, and a band in the color of its line leads from each commit to its message. Drag the edge of a column to change its width, and drag its heading to move it; the labels and the graph move together. Choose the columns with the button in the header, which also resets them. In a narrow window the SHA, author and date columns hide to leave room for the message; hover over a message to see all of it, also the text below the first line. Rest the mouse on a label or a line to fade everything that is not part of that branch.
+- **Labels**: the filled label with the check mark is the branch you are on. If you checked out a commit without a branch, it is called HEAD. The laptop stands for a branch on your computer, the cloud for a branch on the remote and the price tag for a tag. A branch and its remote branch share one label with both symbols while they are at the same commit. `+3` next to a label means that three more branches or tags are at the same commit: point at it and they open as a list. Double-click one to check it out, or right-click it for its menu.
+- **Builds**: if the repository is on GitHub or on a Gitea server and has builds, a column shows how they went: a green dot for passed, a red one for failed, a yellow one while it is running and a dash for skipped or canceled. Rest the mouse on it to see the jobs, and click it to open the page of the build. For a private repository Twigline uses the sign-in that Git has stored for that server and sends it to no other one. Hide the column to stop asking the server.
 - **Commit details**: click the ID of a commit to copy it, and the ID of a parent to go to that commit. Drag the bar above the changed files to make more room for the message.
 - **Author filter**: the funnel in the author column lists the authors. Search by name or email and choose one or more; the commits of the others are dimmed. **Clear** removes the filter.
 - **Solo**: point at a branch or tag in the sidebar and click the eye to show only its commits in the graph. Click the eye of other branches to add them. **Solo** is also in the right-click menu of a branch and of a commit with a branch label. A bar above the graph names the branches shown and tells you when the branch you are on is hidden; **Show all** brings everything back. Solo only changes what you see, search looks only in the commits shown, and each repository keeps its own choice until you close Twigline.
@@ -73,6 +74,7 @@ Profiles, the repository list and your settings are saved per user in `%APPDATA%
 - **Discard**: the trash button on a file, the trash button next to "Stage All" for everything, or the right-click menu. Discarding a staged file removes its staged and unstaged changes. The current files go to the Recycle Bin (the trash on Linux) first.
 - **File menu**: right-click a staged or unstaged file to discard, stash or ignore it (the file, its extension or its folder), stop tracking it, open it or copy its path.
 - **Stash**: the **Stash** button stores all changes, including new files; the commit summary becomes its name. **Pop** restores the newest one. Right-click a stash in the list or graph to apply, pop or delete it. A stash that conflicts is kept.
+- **First pull**: if a branch is not connected to the remote yet, **Pull** offers to connect it to the remote branch of the same name. If the two have no commit in common, as with a repository that was created on the server with a README, it offers to join them, so that you can push after that.
 - **Pull menu**: the arrow next to **Pull** offers fetch, fast-forward only and rebase.
 - **Automatic fetch**: while its window is active, Twigline looks for new commits on the remotes every 5 minutes, so the numbers on **Pull** and **Push** stay current. It only fetches: your branches and files do not change, and it never opens a sign-in window. Turn it off in the Pull menu.
 - **Merge / Rebase**: right-click a branch. If there are conflicts, a yellow bar in the right panel shows the progress. Resolve the files with a warning sign, then choose **Continue**, **Skip commit** or **Abort**.
@@ -85,10 +87,13 @@ Profiles, the repository list and your settings are saved per user in `%APPDATA%
 - **Tags**: right-click a commit, or use the `+` next to TAGS for the current one. A tag with a message also stores your name and the date. Right-click a tag to push or delete it; a new tag stays on your computer until you push it. Pushing and deleting on the server use `origin`, or the first remote if there is no `origin`.
 - **Checkout**: double-click a branch in the list or its label in the graph, or use the right-click menu. Checking out a remote branch creates a local one that tracks it.
 - **Changes in the way**: if uncommitted changes stop a checkout, pull, merge, rebase, cherry-pick or revert, a button in the error message stashes them and tries again. **Pop** brings them back.
-- **Working trees**: `+` creates one, double-click opens it.
+- **Remotes**: the `+` next to REMOTE connects the repository to one on a server. Right-click a remote to fetch it, change its name or address, or delete it from this repository. Nothing changes on the server.
+- **Working trees**: `+` creates one, double-click opens it, and the right-click menu deletes it. Its folder goes to the Recycle Bin (the trash on Linux), and its branch stays. Twigline tells you first if it has uncommitted changes.
 - **Messages**: results show up in the lower left corner for a few seconds. Errors stay there until you close them or the same action works.
+- **Notifications**: the bell lists what happened in the last 30 days, also after a restart. A number on it counts new errors and new versions.
+- **New versions**: Twigline asks GitHub at the start and every 12 hours whether there is a new version, and tells you with a link to its page. It installs nothing by itself and sends nothing about you or your repositories. Turn it off in the list behind the bell.
 - **Theme and text size**: the palette button in the toolbar switches between the dark and the light theme and makes everything smaller or larger, from 90% to 150%.
-- **Profile pictures**: the author column shows the GitHub pictures of authors. Twigline asks GitHub for them with the address of the repository and a commit, or with the user in a GitHub noreply address; it does not send email addresses. The pictures are kept on your computer.
+- **Profile pictures**: the author column shows the GitHub pictures of authors. Twigline asks GitHub for them with the address of the repository and a commit, or with the user in a GitHub noreply address; it does not send email addresses. For a private repository it uses the GitHub sign-in that Git has stored. The pictures are kept on your computer.
 - **Side panels**: the arrow at the top of the left and the right panel folds it into a narrow strip with symbols and counts; click a symbol to open that part again. The left panel folds by itself while a file is open.
 - **Layout**: the size and position of the window and the sizes of the panels are kept for the next start.
 - **Shortcuts**: F5 refresh, Ctrl+P command palette, Ctrl+Tab next repository, Ctrl+Plus, Ctrl+Minus and Ctrl+0 text size, Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo (in a text box they undo typing), Ctrl+F search, F3 / Shift+F3 next and previous match, F7 / Shift+F7 next and previous change or conflict, Ctrl+S save a resolved file, Ctrl+C copy the selected code, Ctrl+Enter commit, Esc clear the selected lines or close the diff, the search or the comparison.
@@ -101,6 +106,7 @@ Profiles, the repository list and your settings are saved per user in `%APPDATA%
 - Interactive rebase works on a line of commits without merges.
 - The conflict editor opens text files. For images, binary files and files that one side deleted, take one version with the right-click menu.
 - Lines with more than 2000 characters are not colored.
+- The build column asks the first of the remotes that is on GitHub or Gitea. Without a sign-in, GitHub only shows the newest builds of public repositories.
 - On Linux, pulling and pushing over HTTPS need a credential helper if the server asks for a sign-in.
 - SSH keys with a passphrase need a running ssh-agent.
 - Connect to a new SSH server once in a terminal (`ssh -T git@github.com`) to accept its fingerprint.
@@ -110,6 +116,8 @@ Profiles, the repository list and your settings are saved per user in `%APPDATA%
 **Windows**: run `build.bat`. It uses the compiler that ships with Windows and creates `bin\Twigline.exe`. There are no third-party dependencies.
 
 **Linux**: install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and run `bash linux/package.sh`. It creates the `.deb` file in `linux/bin/package`. The Linux version uses [Avalonia](https://avaloniaui.net); most of the code in `src` is shared by both versions.
+
+GitHub builds both versions after every push to `main` and for pull requests.
 
 ## License and trademarks
 
