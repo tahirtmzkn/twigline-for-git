@@ -34,7 +34,8 @@ namespace Twigline
         public string Short { get { return Sha.Substring(0, 7); } }
     }
 
-    public enum RefKind { Local, Remote, Tag }
+    /// <summary>Head is only used for the label of a commit that is checked out without a branch.</summary>
+    public enum RefKind { Local, Remote, Tag, Head }
 
     public class GitRef
     {
@@ -85,7 +86,7 @@ namespace Twigline
         public FontWeight Weight { get; set; }
         static readonly Themed<SolidColorBrush> Ink = Palette.Brush("#D5D8DF", "#1F2430"), HeadInk = Palette.Brush("#11141B", "#FFFFFF"), Quiet = Palette.Brush("#8A90A0", "#5D6578");
 
-        /// <summary>The branch that is checked out is filled with its color.</summary>
+        /// <summary>The branch that is checked out, or HEAD if there is none, is filled with its color.</summary>
         public Brush Back { get { return (Ref.IsHead ? Palette.Lane : Palette.LaneDim)[Color]; } }
         public Brush Fore { get { return Ref.IsHead ? HeadInk : Ink; } }
         public Brush ExtraFore { get { return Ref.IsHead ? HeadInk : Quiet; } }
@@ -246,10 +247,13 @@ namespace Twigline
 
         /// <summary>A branch and its remote branch share a label when both are on this commit. LabelColors sets the colors.</summary>
         /// <param name="manyRemotes">Keeps the names of the remotes in the labels, except for origin.</param>
-        public void BuildLabels(bool manyRemotes)
+        /// <param name="detached">Adds a HEAD label, because this commit is checked out without a branch.</param>
+        public void BuildLabels(bool manyRemotes, bool detached)
         {
-            if (Refs.Count == 0) return;
-            Labels = Refs.OrderByDescending(r => r.IsHead).ThenBy(r => r.Kind).ThenBy(r => r.Name).Select(r => new RefLabel
+            List<GitRef> refs = Refs;
+            if (detached) refs = refs.Concat(new[] { new GitRef { Kind = RefKind.Head, Name = "HEAD", Sha = Sha, IsHead = true } }).ToList();
+            if (refs.Count == 0) return;
+            Labels = refs.OrderByDescending(r => r.IsHead).ThenBy(r => r.Kind).ThenBy(r => r.Name).Select(r => new RefLabel
             {
                 Ref = r,
                 Text = manyRemotes && !r.Name.StartsWith("origin/") ? r.Name : r.ShortName,
@@ -266,7 +270,7 @@ namespace Twigline
             }
             MainLabel = Labels[0];
             if (Labels.Count > 1) MoreText = "+" + (Labels.Count - 1);
-            else RefsTip = MainLabel.Ref.Name + (MainLabel.Remote == null ? "" : "\n" + MainLabel.Remote.Name) + (MainLabel.Ref.IsHead ? "" : "\nDouble-click to check out");
+            else RefsTip = MainLabel.Ref.Name + (MainLabel.Remote == null ? "" : "\n" + MainLabel.Remote.Name) + (detached ? "\nNo branch is checked out" : MainLabel.Ref.IsHead ? "" : "\nDouble-click to check out");
         }
 
         static string GlyphOf(GitRef r)

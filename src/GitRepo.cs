@@ -141,7 +141,7 @@ namespace Twigline
             foreach (CommitRow r in rows)
             {
                 r.LaneCount = s.LaneCount;
-                r.BuildLabels(manyRemotes);
+                r.BuildLabels(manyRemotes, r.IsHead && s.Status.Branch == null);
             }
             LabelColors.Assign(rows);
             s.Rows = rows;

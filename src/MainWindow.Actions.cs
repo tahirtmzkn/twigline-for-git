@@ -234,6 +234,7 @@ namespace Twigline
         {
             AddItem(m, r.IsHead ? r.Name + " is checked out" : "Checkout " + r.Name, () => CheckoutAsync(r), !r.IsHead);
             AddItem(m, "Create branch from " + r.Name + "…", () => CreateBranchAsync(r.Sha, r.Name));
+            if (r.Kind == RefKind.Head) return;
             AddRefItems(m, r);
             AddLine(m);
             AddItem(m, "Copy name", () => Copy(r.Name));
