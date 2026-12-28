@@ -83,7 +83,12 @@ namespace Twigline
         public string Glyph { get; set; }
         public string RemoteGlyph { get; set; }
         public FontWeight Weight { get; set; }
-        public Brush Back { get { return Palette.LaneDim[Color]; } }
+        static readonly Themed<SolidColorBrush> Ink = Palette.Brush("#D5D8DF", "#1F2430"), HeadInk = Palette.Brush("#11141B", "#FFFFFF"), Quiet = Palette.Brush("#8A90A0", "#5D6578");
+
+        /// <summary>The branch that is checked out is filled with its color.</summary>
+        public Brush Back { get { return (Ref.IsHead ? Palette.Lane : Palette.LaneDim)[Color]; } }
+        public Brush Fore { get { return Ref.IsHead ? HeadInk : Ink; } }
+        public Brush ExtraFore { get { return Ref.IsHead ? HeadInk : Quiet; } }
         public Brush Edge { get { return Palette.Lane[Color]; } }
         public string Extra { get { return ((Ref.Ahead > 0 ? "↑" + Ref.Ahead + " " : "") + (Ref.Behind > 0 ? "↓" + Ref.Behind : "")).Trim(); } }
     }
@@ -221,6 +226,10 @@ namespace Twigline
         public CommitTip Tip { get { return IsWip ? null : tip ?? (tip = new CommitTip(this)); } }
         static string Long(DateTime d) { return d.ToString("d MMMM yyyy HH:mm"); }
         static string Middle(DateTime d) { return d.ToString("d MMM yyyy HH:mm"); }
+
+        /// <summary>The row of the commit that is checked out has a frame and a tint in the color of its line; null for the others.</summary>
+        public Brush HeadEdge { get { return IsHead ? Palette.Lane[Column % Palette.Lane.Length] : null; } }
+        public Brush HeadBack { get { return IsHead ? Palette.LaneBand[Column % Palette.Lane.Length] : null; } }
         public FontWeight SubjectWeight { get { return IsHead ? FontWeights.SemiBold : FontWeights.Normal; } }
 
         public string Initials

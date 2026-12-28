@@ -371,10 +371,11 @@
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
                   <Border x:Name="ComparedMark" Grid.ColumnSpan="7" Margin="3,0" CornerRadius="6" Background="{DynamicResource Sel}" Visibility="Collapsed"/>
+                  <Border x:Name="HeadMark" Grid.ColumnSpan="7" Margin="3,0" CornerRadius="6" BorderThickness="1" Background="{Binding HeadBack}" BorderBrush="{Binding HeadEdge}" Opacity="{Binding TextOpacity}" IsHitTestVisible="False"/>
                   <Grid Grid.Column="{Binding (Grid.Column), ElementName=HRef}" Width="{Binding ActualWidth, ElementName=HRef}" ToolTip="{Binding RefsTip}" MouseEnter="Refs_MouseEnter" MouseLeave="Refs_MouseLeave" PreviewMouseDown="Refs_MouseDown">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Border x:Name="Chip" Opacity="{Binding TextOpacity}" MouseLeftButtonDown="Chip_MouseDown" Margin="6,4,0,4" CornerRadius="7" BorderThickness="1" Padding="6,0" HorizontalAlignment="Right"
-                            Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}">
+                            Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}" TextElement.Foreground="{Binding MainLabel.Fore}">
                       <DockPanel>
                         <TextBlock Style="{StaticResource Icon}" Text="{Binding MainLabel.Glyph}" FontSize="11" Margin="0,0,5,0"/>
                         <TextBlock x:Name="ChipRemote" Style="{StaticResource Icon}" Text="{Binding MainLabel.RemoteGlyph}" FontSize="11" Margin="0,0,5,0"/>
@@ -716,11 +717,11 @@
           <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           <ListBox.ItemTemplate>
             <DataTemplate>
-              <Border x:Name="Item" Margin="0,1" CornerRadius="6" BorderThickness="1" Padding="6,2" Background="{Binding Back}" BorderBrush="Transparent">
+              <Border x:Name="Item" Margin="0,1" CornerRadius="6" BorderThickness="1" Padding="6,2" Background="{Binding Back}" BorderBrush="Transparent" TextElement.Foreground="{Binding Fore}">
                 <DockPanel>
                   <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="11" Margin="0,0,6,0"/>
                   <TextBlock x:Name="Remote" Style="{StaticResource Icon}" Text="{Binding RemoteGlyph}" FontSize="11" Margin="0,0,6,0"/>
-                  <TextBlock DockPanel.Dock="Right" Text="{Binding Extra}" FontSize="11" Foreground="{DynamicResource Dim}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Extra}" FontSize="11" Foreground="{Binding ExtraFore}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                   <TextBlock Text="{Binding Text}" FontWeight="{Binding Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
               </Border>
