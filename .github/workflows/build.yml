@@ -1,0 +1,58 @@
+name: Build
+
+on:
+  push:
+    branches: [main, automatic-build]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        shell: cmd
+        run: call build.bat
+      - uses: actions/upload-artifact@v7
+        with:
+          name: twigline-windows
+          path: |
+            bin/Twigline.exe
+            bin/Twigline.exe.config
+          if-no-files-found: error
+          retention-days: 14
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the package
+        run: linux/package.sh
+      - name: Install the package
+        run: sudo apt-get update -q && sudo apt-get install -y ./linux/bin/package/twigline_*_amd64.deb
+      - name: Start Twigline
+        run: |
+          code=0
+          timeout 15 xvfb-run -a twigline || code=$?
+          test "$code" -eq 124
+      - uses: actions/upload-artifact@v7
+        with:
+          name: twigline-linux
+          path: linux/bin/package/twigline_*_amd64.deb
+          if-no-files-found: error
+          retention-days: 14
