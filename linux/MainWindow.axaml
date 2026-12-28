@@ -300,6 +300,7 @@
                             Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}">
                       <DockPanel>
                         <g:Icon Glyph="{Binding MainLabel.Glyph}" Margin="0,0,5,0" Width="11" Height="11"/>
+                        <g:Icon Glyph="{Binding MainLabel.RemoteGlyph}" IsVisible="{Binding MainLabel.RemoteGlyph, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="0,0,5,0" Width="11" Height="11"/>
                         <TextBlock Text="{Binding MainLabel.Text}" FontWeight="{Binding MainLabel.Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                       </DockPanel>
                     </Border>
@@ -603,6 +604,7 @@
               <Border Margin="0,1" CornerRadius="6" BorderThickness="1" Padding="6,2" Background="{Binding Back}" BorderBrush="Transparent">
                 <DockPanel>
                   <g:Icon Glyph="{Binding Glyph}" Margin="0,0,6,0" Width="11" Height="11"/>
+                  <g:Icon Glyph="{Binding RemoteGlyph}" IsVisible="{Binding RemoteGlyph, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="0,0,6,0" Width="11" Height="11"/>
                   <TextBlock DockPanel.Dock="Right" Text="{Binding Extra}" FontSize="11" Foreground="{DynamicResource Dim}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                   <TextBlock Text="{Binding Text}" FontWeight="{Binding Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>

@@ -364,6 +364,7 @@
                             Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}">
                       <DockPanel>
                         <TextBlock Style="{StaticResource Icon}" Text="{Binding MainLabel.Glyph}" FontSize="11" Margin="0,0,5,0"/>
+                        <TextBlock x:Name="ChipRemote" Style="{StaticResource Icon}" Text="{Binding MainLabel.RemoteGlyph}" FontSize="11" Margin="0,0,5,0"/>
                         <TextBlock Text="{Binding MainLabel.Text}" FontWeight="{Binding MainLabel.Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                       </DockPanel>
                     </Border>
@@ -386,6 +387,7 @@
                 </Grid>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding MainLabel}" Value="{x:Null}"><Setter TargetName="Chip" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                  <DataTrigger Binding="{Binding MainLabel.RemoteGlyph}" Value="{x:Null}"><Setter TargetName="ChipRemote" Property="Visibility" Value="Collapsed"/></DataTrigger>
                   <DataTrigger Binding="{Binding MoreText}" Value="{x:Null}"><Setter TargetName="More" Property="Visibility" Value="Collapsed"/></DataTrigger>
                   <DataTrigger Binding="{Binding Compared}" Value="True"><Setter TargetName="ComparedMark" Property="Visibility" Value="Visible"/></DataTrigger>
                   <DataTrigger Binding="{Binding IsWip}" Value="True">
@@ -686,12 +688,14 @@
               <Border x:Name="Item" Margin="0,1" CornerRadius="6" BorderThickness="1" Padding="6,2" Background="{Binding Back}" BorderBrush="Transparent">
                 <DockPanel>
                   <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="11" Margin="0,0,6,0"/>
+                  <TextBlock x:Name="Remote" Style="{StaticResource Icon}" Text="{Binding RemoteGlyph}" FontSize="11" Margin="0,0,6,0"/>
                   <TextBlock DockPanel.Dock="Right" Text="{Binding Extra}" FontSize="11" Foreground="{DynamicResource Dim}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                   <TextBlock Text="{Binding Text}" FontWeight="{Binding Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
               </Border>
               <DataTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Item" Property="BorderBrush" Value="{Binding Edge}"/></Trigger>
+                <DataTrigger Binding="{Binding RemoteGlyph}" Value="{x:Null}"><Setter TargetName="Remote" Property="Visibility" Value="Collapsed"/></DataTrigger>
               </DataTemplate.Triggers>
             </DataTemplate>
           </ListBox.ItemTemplate>

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -104,6 +105,11 @@ namespace Twigline
             m.Items.Clear();
             if (label == null || busy) { e.Handled = true; return; }
             AddBranchItems(m, label.Ref);
+            if (label.Remote != null)
+            {
+                AddLine(m);
+                AddBranchItems(AddItem(m, label.Remote.Name, (Func<Task>)null), label.Remote);
+            }
             foreach (MenuItem i in m.Items.OfType<MenuItem>()) i.Click += (s, a) => HideLabels();
         }
 

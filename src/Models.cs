@@ -60,10 +60,13 @@ namespace Twigline
     public class RefLabel
     {
         public GitRef Ref;
+        /// <summary>The remote branch of the same name on the same commit; null when there is none.</summary>
+        public GitRef Remote;
         /// <summary>The number of the color; -1 until LabelColors has chosen one.</summary>
         public int Color = -1;
         public string Text { get; set; }
         public string Glyph { get; set; }
+        public string RemoteGlyph { get; set; }
         public FontWeight Weight { get; set; }
         public Brush Back { get { return Palette.LaneDim[Color]; } }
         public Brush Edge { get { return Palette.Lane[Color]; } }
@@ -208,7 +211,7 @@ namespace Twigline
         public string MoreText { get; private set; }
         public string RefsTip { get; private set; }
 
-        /// <summary>LabelColors sets the colors.</summary>
+        /// <summary>A branch and its remote branch share a label when both are on this commit. LabelColors sets the colors.</summary>
         /// <param name="manyRemotes">Keeps the names of the remotes in the labels, except for origin.</param>
         public void BuildLabels(bool manyRemotes)
         {
@@ -220,9 +223,17 @@ namespace Twigline
                 Glyph = GlyphOf(r),
                 Weight = r.IsHead ? FontWeights.Bold : FontWeights.Normal
             }).ToList();
+            foreach (RefLabel local in Labels.Where(l => l.Ref.Kind == RefKind.Local).ToList())
+            {
+                RefLabel remote = Labels.FirstOrDefault(l => l.Ref.Kind == RefKind.Remote && l.Ref.ShortName == local.Text && l.Text == local.Text);
+                if (remote == null) continue;
+                local.Remote = remote.Ref;
+                local.RemoteGlyph = remote.Glyph;
+                Labels.Remove(remote);
+            }
             MainLabel = Labels[0];
             if (Labels.Count > 1) MoreText = "+" + (Labels.Count - 1);
-            else RefsTip = MainLabel.Ref.Name + (MainLabel.Ref.IsHead ? "" : "\nDouble-click to check out");
+            else RefsTip = MainLabel.Ref.Name + (MainLabel.Remote == null ? "" : "\n" + MainLabel.Remote.Name) + (MainLabel.Ref.IsHead ? "" : "\nDouble-click to check out");
         }
 
         static string GlyphOf(GitRef r)
