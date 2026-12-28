@@ -94,17 +94,42 @@ namespace Twigline
             if (rightFolded) RightPanel_Click(null, null);
         }
 
-        /// <summary>Opens the left panel with this section at the top.</summary>
-        void SideTab_Click(object sender, RoutedEventArgs e)
+        /// <summary>The strip of the right panel always has the changed files, also while a commit is selected.</summary>
+        void ShowFileCounts()
         {
-            var tab = Context<SideTab>(sender);
+            RightTabs.ItemsSource = snap == null ? null : new[]
+            {
+                FileCount("\uE70F", "Unstaged files", snap.Status.Unstaged.Count),
+                FileCount("\uE73E", "Staged files", snap.Status.Staged.Count)
+            };
+        }
+
+        static StripTab FileCount(string glyph, string name, int count) { return new StripTab { Glyph = glyph, Count = count.ToString(), Tip = name + ": " + count }; }
+
+        void StripTab_Click(object sender, RoutedEventArgs e)
+        {
+            var tab = Context<StripTab>(sender);
             if (tab == null) return;
-            sidebar.Open(tab.Key);
+            if (tab.Key != null) OpenSection(tab.Key);
+            else OpenChangedFiles();
+        }
+
+        /// <summary>Opens the right panel with the changed files. A changed file that is open stays open.</summary>
+        void OpenChangedFiles()
+        {
+            OpenRightPanel();
+            if (snap != null && WipPanel.Visibility != Visibility.Visible) GoToCommit(snap.Rows[0].Sha);
+        }
+
+        /// <summary>Opens the left panel with this section at the top.</summary>
+        void OpenSection(string key)
+        {
+            sidebar.Open(key);
             RefreshSide();
             SidePanel_Click(null, null);
             Main.UpdateLayout();
             ScrollViewer sv = FindScroll(Side);
-            if (sv != null) sv.ScrollToVerticalOffset(Side.Items.Cast<SideNode>().TakeWhile(n => n.Key != tab.Key).Count());
+            if (sv != null) sv.ScrollToVerticalOffset(Side.Items.Cast<SideNode>().TakeWhile(n => n.Key != key).Count());
         }
     }
 }

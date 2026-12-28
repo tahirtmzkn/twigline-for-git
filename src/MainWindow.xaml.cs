@@ -187,6 +187,7 @@ namespace Twigline
                 ShowFiles(StagedList, st.Staged);
                 UnstagedTitle.Text = "Unstaged Files (" + st.Unstaged.Count + ")";
                 StagedTitle.Text = "Staged Files (" + st.Staged.Count + ")";
+                ShowFileCounts();
                 ShowOperation(st, first ? null : old.Status);
                 SyncWipDiff();
             }
@@ -289,6 +290,7 @@ namespace Twigline
             List<SideNode> nodes = sidebar.Build(repo, snap);
             Side.ItemsSource = nodes;
             SideTabs.ItemsSource = Sidebar.Strip(nodes);
+            ShowFileCounts();
         }
 
         static string Files(int n) { return n + (n == 1 ? " file" : " files"); }

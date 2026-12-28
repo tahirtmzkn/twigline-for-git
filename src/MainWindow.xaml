@@ -39,6 +39,14 @@
       <Setter Property="Stroke" Value="{DynamicResource Fg}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
+    <DataTemplate x:Key="StripTpl">
+      <Button Padding="0,7" Click="StripTab_Click" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="14" HorizontalAlignment="Center" Foreground="{DynamicResource Dim}"/>
+          <TextBlock Text="{Binding Count}" FontSize="10" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource Accent}"/>
+        </StackPanel>
+      </Button>
+    </DataTemplate>
     <DataTemplate x:Key="FileTpl">
       <Grid Height="26" Background="Transparent">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -224,18 +232,7 @@
         <Button x:Name="SideOpenBtn" DockPanel.Dock="Top" Height="26" Padding="0" Click="SidePanel_Click" ToolTip="Show this panel" AutomationProperties.Name="Show the left panel">
           <TextBlock Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="10" Foreground="{DynamicResource Dim}"/>
         </Button>
-        <ItemsControl x:Name="SideTabs" Focusable="False">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Button Padding="0,7" Click="SideTab_Click" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
-                <StackPanel>
-                  <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="14" HorizontalAlignment="Center" Foreground="{DynamicResource Dim}"/>
-                  <TextBlock Text="{Binding Count}" FontSize="10" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource Accent}"/>
-                </StackPanel>
-              </Button>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <ItemsControl x:Name="SideTabs" Focusable="False" ItemTemplate="{StaticResource StripTpl}"/>
       </DockPanel>
       <DockPanel x:Name="SidePanel">
         <Grid DockPanel.Dock="Top" Height="26">
@@ -528,10 +525,11 @@
 
       <g:Card Grid.Column="4">
       <Grid>
-      <DockPanel x:Name="RightStrip" Visibility="Collapsed" LastChildFill="False">
+      <DockPanel x:Name="RightStrip" Visibility="Collapsed">
         <Button x:Name="RightOpenBtn" DockPanel.Dock="Top" Height="26" Padding="0" Click="RightPanel_Click" ToolTip="Show this panel" AutomationProperties.Name="Show the right panel">
           <TextBlock Style="{StaticResource Icon}" Text="&#xE76B;" FontSize="10" Foreground="{DynamicResource Dim}"/>
         </Button>
+        <ItemsControl x:Name="RightTabs" Focusable="False" ItemTemplate="{StaticResource StripTpl}"/>
       </DockPanel>
       <DockPanel x:Name="RightPanel">
         <Grid DockPanel.Dock="Top" Height="26">

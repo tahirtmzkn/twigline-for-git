@@ -39,8 +39,8 @@ namespace Twigline
         public SideNode() { AddVis = Visibility.Collapsed; }
     }
 
-    /// <summary>A section of the sidebar in the strip that is left when the panel is folded.</summary>
-    public class SideTab
+    /// <summary>An icon with a number in the strip that is left when a panel is folded.</summary>
+    public class StripTab
     {
         public string Key { get; set; }
         public string Glyph { get; set; }
@@ -69,9 +69,9 @@ namespace Twigline
         public void Open(string key) { collapsed.Remove(key); }
 
         /// <summary>The sections with the number of their entries.</summary>
-        public static List<SideTab> Strip(IEnumerable<SideNode> nodes)
+        public static List<StripTab> Strip(IEnumerable<SideNode> nodes)
         {
-            return nodes.Where(n => n.Kind == NodeKind.Section).Select(n => new SideTab { Key = n.Key, Glyph = Glyphs[n.Key], Count = n.Extra, Tip = n.Text[0] + n.Text.Substring(1).ToLowerInvariant() + ": " + n.Extra }).ToList();
+            return nodes.Where(n => n.Kind == NodeKind.Section).Select(n => new StripTab { Key = n.Key, Glyph = Glyphs[n.Key], Count = n.Extra, Tip = n.Text[0] + n.Text.Substring(1).ToLowerInvariant() + ": " + n.Extra }).ToList();
         }
 
         public List<SideNode> Build(GitRepo repo, Snapshot snap)
