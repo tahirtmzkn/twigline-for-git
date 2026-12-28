@@ -1,0 +1,74 @@
+<w:UserControl x:Class="Twigline.LoginPage" xmlns:g="using:Twigline" xmlns:s="using:System.Windows" xmlns:w="using:System.Windows.Controls"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="{DynamicResource Bg}">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <Border Width="440" Margin="20" Padding="28" CornerRadius="8" VerticalAlignment="Center"
+            Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+      <StackPanel>
+        <Image Source="avares://twigline/app.ico" Width="56" Height="56"/>
+        <TextBlock Text="Welcome to Twigline" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+        <TextBlock x:Name="Subtitle" Foreground="{DynamicResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,20"/>
+
+        <StackPanel x:Name="PickPanel">
+          <ItemsControl x:Name="Profiles">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="g:Profile">
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Button Click="SignIn_Click" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" Padding="10,8"
+                          HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Name}">
+                    <DockPanel Width="270">
+                      <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource Accent}" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Initials}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{DynamicResource Dim}" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Button>
+                  <Button Grid.Column="1" Click="Edit_Click" Padding="9" Margin="4,0,0,0" ToolTip.Tip="Edit profile" AutomationProperties.Name="Edit profile">
+                    <g:Icon Glyph="&#xE70F;" Width="12" Height="12"/>
+                  </Button>
+                  <Button Grid.Column="2" Click="Delete_Click" Padding="9" ToolTip.Tip="Delete profile" AutomationProperties.Name="Delete profile">
+                    <g:Icon Glyph="&#xE74D;" Foreground="{DynamicResource RemovedText}" Width="12" Height="12"/>
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <CheckBox x:Name="Remember" Content="Keep me signed in on this computer" Margin="0,8,0,0"/>
+          <Button x:Name="NewBtn" BorderBrush="{DynamicResource Line}" Margin="0,16,0,0" Padding="10,8" Click="New_Click" AutomationProperties.Name="New profile">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="16" Height="16" CornerRadius="4" Background="{DynamicResource Green}" Margin="0,0,8,0" VerticalAlignment="Center">
+                <g:Icon Glyph="&#xE710;" Foreground="White" HorizontalAlignment="Center" Width="8" Height="8"/>
+              </Border>
+              <TextBlock Text="New profile" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
+        <StackPanel x:Name="EditPanel" IsVisible="False">
+          <TextBlock Text="Name" Foreground="{DynamicResource Dim}" Margin="0,0,0,4"/>
+          <w:TextBox x:Name="NameBox"/>
+          <TextBlock Text="Email" Foreground="{DynamicResource Dim}" Margin="0,10,0,4"/>
+          <w:TextBox x:Name="EmailBox"/>
+          <TextBlock Text="GitHub / GitLab username (optional)" Foreground="{DynamicResource Dim}" Margin="0,10,0,4"/>
+          <w:TextBox x:Name="UserBox" ToolTip.Tip="Selects which account is used for HTTPS pull and push"/>
+          <TextBlock Text="SSH private key file (optional)" Foreground="{DynamicResource Dim}" Margin="0,10,0,4"/>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Browse…" BorderBrush="{DynamicResource Line}" Margin="6,0,0,0" Click="Browse_Click"/>
+            <w:TextBox x:Name="KeyBox" ToolTip.Tip="Only needed for SSH remotes when you do not want to use the default key"/>
+          </DockPanel>
+          <TextBlock x:Name="FormError" Foreground="{DynamicResource ErrorText}" TextWrapping="Wrap" Margin="0,12,0,0" IsVisible="False"/>
+          <TextBlock Text="Twigline never asks for or stores your password. If the server needs a sign-in, Git opens its own secure window on the first pull or push."
+                     Foreground="{DynamicResource Dim}" FontSize="11" TextWrapping="Wrap" Margin="0,14,0,0"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button x:Name="FormCancel" Content="Cancel" Margin="0,0,8,0" Click="FormCancel_Click"/>
+            <Button x:Name="FormSave" Content="Save profile" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}" Click="Save_Click"/>
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</w:UserControl>

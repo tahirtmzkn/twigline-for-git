@@ -68,7 +68,7 @@ namespace Twigline
 
         protected override Size MeasureOverride(Size room)
         {
-            List<UIElement> all = InternalChildren.Cast<UIElement>().ToList();
+            List<UIElement> all = this.InternalChildren.Cast<UIElement>().ToList();
             foreach (UIElement c in all) c.Measure(new Size(Widest, room.Height));
             if (all.Sum(c => c.DesiredSize.Width) > room.Width)
                 foreach (UIElement c in all) c.Measure(new Size(Math.Max(Narrowest, room.Width / all.Count), room.Height));
@@ -78,7 +78,7 @@ namespace Twigline
         protected override Size ArrangeOverride(Size size)
         {
             double x = 0;
-            foreach (UIElement c in InternalChildren)
+            foreach (UIElement c in this.InternalChildren)
             {
                 c.Arrange(new Rect(x, 0, c.DesiredSize.Width, size.Height));
                 x += c.DesiredSize.Width;
@@ -93,7 +93,7 @@ namespace Twigline
         List<string> tabs;
         TabDrag tabDrag;
 
-        static bool SamePath(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
+        static bool SamePath(string a, string b) { return Paths.Comparer.Equals(a, b); }
 
         void LoadTabs()
         {
@@ -111,7 +111,7 @@ namespace Twigline
         void ShowTabs()
         {
             EndTabDrag();
-            Func<string, string> name = p => Path.GetFileName(p.TrimEnd('\\'));
+            Func<string, string> name = Paths.NameOf;
             Tabs.ItemsSource = tabs.Select(p => new RepoTab
             {
                 Path = p, IsCurrent = repo != null && SamePath(p, repo.Root),
@@ -155,7 +155,7 @@ namespace Twigline
         void StartTabDrag(RepoTab tab, double x)
         {
             var all = (List<RepoTab>)Tabs.ItemsSource;
-            List<FrameworkElement> boxes = all.Select(t => (FrameworkElement)Tabs.ItemContainerGenerator.ContainerFromItem(t)).ToList();
+            List<FrameworkElement> boxes = all.Select(t => BoxOf(Tabs, t)).ToList();
             int i = all.IndexOf(tab);
             tabDrag = new TabDrag
             {
@@ -177,7 +177,7 @@ namespace Twigline
         void DragTab(double x)
         {
             tabDrag.Moving = true;
-            Panel.SetZIndex((UIElement)Tabs.ItemContainerGenerator.ContainerFromIndex(tabDrag.From), 1);
+            Panel.SetZIndex(BoxAt(Tabs, tabDrag.From), 1);
             tabDrag.MoveTo(x);
         }
 
@@ -206,7 +206,7 @@ namespace Twigline
             tabDrag = null;
             if (d == null || !d.Moving) return;
             foreach (RepoTab t in d.Tabs) t.Shift = 0;
-            var box = (UIElement)Tabs.ItemContainerGenerator.ContainerFromIndex(d.From);
+            FrameworkElement box = BoxAt(Tabs, d.From);
             if (box != null) Panel.SetZIndex(box, 0);
             Tabs.ReleaseMouseCapture();
         }
@@ -264,16 +264,16 @@ namespace Twigline
             if (busy) return;
             var m = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = PlacementMode.Bottom };
             List<string> closed = store.Repos.Where(p => !tabs.Any(t => SamePath(t, p))).ToList();
-            foreach (string p in closed) AddItem(m, Path.GetFileName(p.TrimEnd('\\')), () => OpenAsync(p, false)).ToolTip = p;
+            foreach (string p in closed) AddItem(m, Paths.NameOf(p), () => OpenAsync(p, false)).ToolTip = p;
             if (closed.Count > 0) AddLine(m);
             AddRepoItems(m);
             if (closed.Count > 0)
             {
                 AddLine(m);
                 MenuItem forget = AddItem(m, "Remove from this list", (Func<Task>)null);
-                foreach (string p in closed) AddItem(forget, Path.GetFileName(p.TrimEnd('\\')), () => ForgetRepo(p)).ToolTip = p + "\nThe files on disk are not touched";
+                foreach (string p in closed) AddItem(forget, Paths.NameOf(p), () => ForgetRepo(p)).ToolTip = p + "\nThe files on disk are not touched";
             }
-            m.IsOpen = true;
+            OpenMenu(m);
         }
 
         Task ForgetRepo(string path)

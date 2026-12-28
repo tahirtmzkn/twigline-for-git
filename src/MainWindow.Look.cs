@@ -15,21 +15,18 @@ namespace Twigline
     {
         const double SmallestWidth = 1000, SmallestHeight = 520;
 
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        static extern short VkKeyScan(char c);
-
         void Look_Click(object sender, RoutedEventArgs e)
         {
             var m = new ContextMenu { PlacementTarget = LookBtn, Placement = PlacementMode.Bottom };
-            AddChoice(m, "Dark theme", !Theme.Light, () => ChangeLook(false, Theme.Size));
-            AddChoice(m, "Light theme", Theme.Light, () => ChangeLook(true, Theme.Size));
+            AddChoice(m, "Dark theme", !AppTheme.Light, () => ChangeLook(false, AppTheme.Size));
+            AddChoice(m, "Light theme", AppTheme.Light, () => ChangeLook(true, AppTheme.Size));
             AddLine(m);
-            foreach (int size in Theme.Sizes)
+            foreach (int size in AppTheme.Sizes)
             {
                 int s = size;
-                AddChoice(m, "Text size " + s + "%", Theme.Size == s, () => ChangeLook(Theme.Light, s));
+                AddChoice(m, "Text size " + s + "%", AppTheme.Size == s, () => ChangeLook(AppTheme.Light, s));
             }
-            m.IsOpen = true;
+            OpenMenu(m);
         }
 
         static void AddChoice(ContextMenu m, string text, bool on, Action choose)
@@ -41,13 +38,13 @@ namespace Twigline
 
         void ChangeLook(bool light, int size)
         {
-            if (light == Theme.Light && size == Theme.Size) return;
-            bool colors = light != Theme.Light;
+            if (light == AppTheme.Light && size == AppTheme.Size) return;
+            bool colors = light != AppTheme.Light;
             HideLabels();
-            Theme.Set(light, size);
+            AppTheme.Set(light, size);
             Settings.LightTheme = light;
             Settings.TextSize = size;
-            Theme.Fit(this, SmallestWidth, SmallestHeight);
+            AppTheme.Fit(this, SmallestWidth, SmallestHeight);
             if (!colors) return;
             Native.ColorTitleBar(this);
             LabelList.ItemsSource = null;
@@ -57,30 +54,12 @@ namespace Twigline
             updating = was;
         }
 
-        /// <summary>Rebuilds the rows of all lists and draws everything again that takes its colors from code.</summary>
-        static void Recolor(DependencyObject o)
-        {
-            var list = o as ItemsControl;
-            if (list != null && list.ItemsSource != null)
-            {
-                ScrollViewer sv = FindScroll(list);
-                double x = sv == null ? 0 : sv.HorizontalOffset, y = sv == null ? 0 : sv.VerticalOffset;
-                list.Items.Refresh();
-                if (sv == null) return;
-                sv.ScrollToHorizontalOffset(x);
-                sv.ScrollToVerticalOffset(y);
-                return;
-            }
-            if (o is ImageCompare || o is ResultBack) ((UIElement)o).InvalidateVisual();
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) Recolor(VisualTreeHelper.GetChild(o, i));
-        }
-
         /// <param name="step">1 for the next larger size, -1 for the next smaller one, 0 for the normal size.</param>
         void StepTextSize(int step)
         {
-            int at = Array.IndexOf(Theme.Sizes, Theme.Size) + step;
-            int size = step == 0 ? 100 : Theme.Sizes[Math.Max(0, Math.Min(Theme.Sizes.Length - 1, at))];
-            ChangeLook(Theme.Light, size);
+            int at = Array.IndexOf(AppTheme.Sizes, AppTheme.Size) + step;
+            int size = step == 0 ? 100 : AppTheme.Sizes[Math.Max(0, Math.Min(AppTheme.Sizes.Length - 1, at))];
+            ChangeLook(AppTheme.Light, size);
             StatusText.Text = "Text size " + size + "%";
         }
 
@@ -96,17 +75,5 @@ namespace Twigline
             return true;
         }
 
-        static bool Types(Key key, bool shift, char c)
-        {
-            short scan = VkKeyScan(c);
-            return scan != -1 && (scan & 0xFF) == KeyInterop.VirtualKeyFromKey(key) && scan >> 8 == (shift ? 1 : 0);
-        }
-
-        /// <summary>Marks a button whose view or option is on.</summary>
-        internal static void MarkOn(Button b, bool on)
-        {
-            if (on) b.SetResourceReference(BackgroundProperty, "Sel");
-            else b.Background = Brushes.Transparent;
-        }
     }
 }

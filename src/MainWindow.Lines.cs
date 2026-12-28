@@ -167,7 +167,7 @@ namespace Twigline
             FileDiff d = diff;
             string n = LineCount(PartialPatch.Expand(d, lines).Count);
             if (act == LineAction.Discard && !InputDialog.Confirm(this, "Discard lines", "Discard " + n + " in \"" + f.Name
-                + "\"? The current version of the file is put in the Recycle Bin first.", "Discard", true)) return;
+                + "\"? The current version of the file is put in the " + Native.Bin + " first.", "Discard", true)) return;
             string done = act == LineAction.Stage ? " staged." : act == LineAction.Unstage ? " unstaged." : " discarded.";
             await GitOp(act == LineAction.Stage ? "Staging…" : act == LineAction.Unstage ? "Unstaging…" : "Discarding…", n + done,
                 ct => repo.ApplyLinesAsync(f, d, lines, act), quiet: act != LineAction.Discard);

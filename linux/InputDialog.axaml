@@ -1,0 +1,25 @@
+<s:Window x:Class="Twigline.InputDialog" xmlns:s="using:System.Windows" xmlns:w="using:System.Windows.Controls"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="460" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource Panel}" Foreground="{DynamicResource Fg}"
+        FontSize="13">
+  <LayoutTransformControl LayoutTransform="{DynamicResource Zoom}">
+  <StackPanel Margin="18">
+    <TextBlock x:Name="Info" TextWrapping="Wrap" Margin="0,0,0,12"/>
+    <TextBlock x:Name="LabelA" Foreground="{DynamicResource Dim}" Margin="0,0,0,4"/>
+    <w:TextBox x:Name="BoxA" Margin="0,0,0,10"/>
+    <TextBlock x:Name="LabelB" Foreground="{DynamicResource Dim}" Margin="0,0,0,4"/>
+    <DockPanel Margin="0,0,0,10">
+      <Button x:Name="BrowseBtn" DockPanel.Dock="Right" Content="Browse…" BorderBrush="{DynamicResource Line}" Margin="6,0,0,0" IsVisible="False" Click="Browse_Click"/>
+      <w:TextBox x:Name="BoxB"/>
+    </DockPanel>
+    <CheckBox x:Name="Check" Margin="0,2,0,10" IsVisible="False"/>
+    <TextBlock x:Name="ErrorLine" Foreground="{DynamicResource ErrorText}" TextWrapping="Wrap" Margin="0,0,0,10" IsVisible="False"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+      <Button x:Name="CancelBtn" Content="Cancel" IsCancel="True" Margin="0,0,8,0"/>
+      <Button x:Name="OkBtn" IsDefault="True" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}" Click="Ok_Click"/>
+    </StackPanel>
+  </StackPanel>
+  </LayoutTransformControl>
+</s:Window>

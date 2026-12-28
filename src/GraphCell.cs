@@ -57,7 +57,7 @@ namespace Twigline
         protected override Geometry GetLayoutClip(Size layoutSlotSize) { return new RectangleGeometry(new Rect(0, -Bleed, ActualWidth, ActualHeight + 2 * Bleed)); }
 
         /// <summary>Whether a row ends between two pixels of the screen because of the text size.</summary>
-        double Overlap { get { return ActualHeight * Theme.Size % 100 == 0 ? 0 : Bleed; } }
+        double Overlap { get { return ActualHeight * AppTheme.Size % 100 == 0 ? 0 : Bleed; } }
 
         static double X(int lane) { return Pad + lane * LaneW; }
 

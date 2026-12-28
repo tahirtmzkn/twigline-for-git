@@ -1,21 +1,32 @@
+using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 
 namespace Twigline
 {
     public class App : Application
     {
-        public override void Initialize() { AvaloniaXamlLoader.Load(this); }
+        public override void Initialize()
+        {
+            foreach (var t in new[] { typeof(Palette), typeof(DiffLine), typeof(Syntax), typeof(SideNode), typeof(ConflictRow), typeof(System.Windows.Media.Brushes) }) RuntimeHelpers.RunClassConstructor(t.TypeHandle);
+            AppTheme.Load();
+            AvaloniaXamlLoader.Load(this);
+        }
 
         public override void OnFrameworkInitializationCompleted()
         {
-            foreach (var t in new[] { typeof(Palette), typeof(DiffLine), typeof(Syntax), typeof(SideNode), typeof(System.Windows.Media.Brushes) }) RuntimeHelpers.RunClassConstructor(t.TypeHandle);
-            Theme.Set(Settings.LightTheme);
+            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
             var desktop = ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
-            if (desktop != null) desktop.MainWindow = new MainWindow(desktop.Args == null ? null : desktop.Args.FirstOrDefault());
+            if (desktop != null)
+            {
+                var w = new MainWindow(desktop.Args == null ? null : desktop.Args.FirstOrDefault());
+                Dispatcher.UIThread.UnhandledException += (s, e) => { e.Handled = true; w.ShowCrash(e.Exception); };
+                desktop.MainWindow = w;
+            }
             base.OnFrameworkInitializationCompleted();
         }
     }

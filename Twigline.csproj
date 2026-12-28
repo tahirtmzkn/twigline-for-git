@@ -86,6 +86,11 @@
     <Compile Include="src\Theme.cs" />
     <Compile Include="src\ThemeColors.cs" />
     <Compile Include="src\DiffText.cs" />
+    <Compile Include="src\DiffText.Wpf.cs" />
+    <Compile Include="src\MainWindow.Wpf.cs" />
+    <Compile Include="src\ResultBack.cs" />
+    <Compile Include="src\Pictures.cs" />
+    <Compile Include="src\ImageCompare.cs" />
     <Compile Include="src\FileRowTemplates.cs" />
     <Compile Include="src\MainWindow.Look.cs" />
     <Compile Include="src\Models.cs" />

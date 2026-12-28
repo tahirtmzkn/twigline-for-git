@@ -19,7 +19,7 @@ namespace Twigline
         {
             store = s;
             Remember.IsChecked = store.RememberedId != "";
-            Visibility = Visibility.Visible;
+            this.Visibility = Visibility.Visible;
             if (store.Items.Count == 0) ShowForm(null); else ShowPicker();
         }
 

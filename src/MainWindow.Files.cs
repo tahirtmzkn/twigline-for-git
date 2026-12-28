@@ -154,7 +154,7 @@ namespace Twigline
             list.UnselectAll();
             list.SelectedItem = now;
             list.UpdateLayout();
-            var row = list.ItemContainerGenerator.ContainerFromItem(now) as ListBoxItem;
+            FrameworkElement row = BoxOf(list, now);
             if (row != null) row.Focus();
         }
 

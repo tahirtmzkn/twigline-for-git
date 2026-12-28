@@ -1,152 +1,597 @@
-<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="using:Twigline"
-        x:Class="Twigline.MainWindow" Title="Twigline" Width="1360" Height="820" MinWidth="900" MinHeight="500">
-  <Window.Resources>
-    <DataTemplate x:Key="FileTpl" x:DataType="g:FileItem">
-      <DockPanel Height="26" Background="Transparent" ToolTip.Tip="{Binding Tip}">
-        <Border DockPanel.Dock="Left" Width="16" Height="16" CornerRadius="4" Margin="6,0,7,0" Background="{Binding StateBack}" ToolTip.Tip="{Binding StateName}">
-          <g:Icon Width="10" Height="10" Glyph="{Binding StateGlyph}" Foreground="{Binding StateFore}"/>
+<s:Window x:Class="Twigline.MainWindow" xmlns:s="using:System.Windows" xmlns:w="using:System.Windows.Controls"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:g="using:Twigline"
+        Title="Twigline" Width="1360" Height="820" Icon="avares://twigline/app.ico"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}"
+        FontSize="13">
+  <s:Window.Resources>
+    <DataTemplate x:Key="CommitFileTpl" x:DataType="g:FileItem">
+      <DockPanel Height="26" ToolTip.Tip="{Binding Tip}" Background="Transparent">
+        <Border DockPanel.Dock="Left" Padding="{Binding Indent}"/>
+        <Border Width="16" Height="16" CornerRadius="4" Margin="6,0,7,0" Background="{Binding StateBack}" ToolTip.Tip="{Binding StateName}" AutomationProperties.Name="{Binding StateName}">
+          <g:Icon Glyph="{Binding StateGlyph}" Foreground="{Binding StateFore}" HorizontalAlignment="Center" Width="9" Height="9"/>
         </Border>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,6,0" Spacing="4">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,6,0">
           <TextBlock Text="{Binding AddedText}" Foreground="{DynamicResource AddedText}" FontSize="11" VerticalAlignment="Center"/>
-          <TextBlock Text="{Binding RemovedText}" Foreground="{DynamicResource RemovedText}" FontSize="11" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding RemovedText}" Foreground="{DynamicResource RemovedText}" FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center"/>
         </StackPanel>
-        <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         <TextBlock Text="{Binding DirText}" Foreground="{DynamicResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
     </DataTemplate>
-  </Window.Resources>
-
-  <DockPanel>
-    <Border DockPanel.Dock="Top" Height="48" Padding="14,0,8,0" Background="{DynamicResource Bar}">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock x:Name="RepoName" FontWeight="SemiBold" Text="No repository selected"/>
-          <TextBlock x:Name="BranchName" FontSize="11" Foreground="{DynamicResource Dim}"/>
+    <DataTemplate x:Key="CommitFolderTpl" x:DataType="g:FolderRow">
+      <DockPanel Height="26" ToolTip.Tip="{Binding Tip}" Background="Transparent">
+        <Border DockPanel.Dock="Left" Padding="{Binding Indent}"/>
+        <g:Icon Glyph="{Binding Chevron}" RenderTransform="translateY(1px)" Width="20" Foreground="{DynamicResource Dim}" Height="8"/>
+        <g:Icon Glyph="{Binding Glyph}" Margin="0,0,6,0" Foreground="{DynamicResource Dim}" Width="13" Height="13"/>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,6,0" IsVisible="{Binding SumVis, Converter={x:Static s:Vis.Shown}}">
+          <TextBlock Text="{Binding AddedText}" Foreground="{DynamicResource AddedText}" FontSize="11" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding RemovedText}" Foreground="{DynamicResource RemovedText}" FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center"/>
         </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
-          <Button x:Name="OpenBtn" Classes="tool" Click="Open_Click">
-            <StackPanel Orientation="Horizontal" Spacing="7"><g:Icon Width="14" Height="14" Glyph="&#xED25;"/><TextBlock Text="Open repository"/></StackPanel>
+        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Text="{Binding CountText}" Foreground="{DynamicResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center"/>
+      </DockPanel>
+    </DataTemplate>
+    <g:FileRowTemplates x:Key="PlainRows" File="{StaticResource CommitFileTpl}" Folder="{StaticResource CommitFolderTpl}"/>
+    <DataTemplate x:Key="FileTpl" x:DataType="x:Object">
+      <Grid Height="26" Background="Transparent" ColumnDefinitions="*,Auto">
+        <ContentControl Content="{Binding}" Focusable="False" ContentTemplate="{StaticResource PlainRows}"/>
+        <StackPanel Grid.Column="1" Classes="act" Orientation="Horizontal">
+          <Button Padding="5,1" Margin="0,0,3,0" Click="DiscardFile_Click" ToolTip.Tip="Discard changes" AutomationProperties.Name="Discard">
+            <g:Icon Glyph="&#xE74D;" Foreground="{DynamicResource RemovedText}" Width="11" Height="11"/>
           </Button>
-          <Button x:Name="RefreshBtn" Classes="tool" Click="Refresh_Click" ToolTip.Tip="Refresh (F5)"><g:Icon Width="15" Height="15" Glyph="&#xE72C;"/></Button>
-          <Button x:Name="ThemeBtn" Classes="tool" Click="Theme_Click" ToolTip.Tip="Dark or light theme"><g:Icon Width="15" Height="15" Glyph="&#xE706;"/></Button>
+          <Button Content="{ReflectionBinding ActionText}" Padding="8,1" Margin="0,0,4,0" FontSize="11"
+                  Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" Click="FileAction_Click"/>
         </StackPanel>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="HunkTpl" x:DataType="g:DiffLine">
+      <StackPanel Orientation="Horizontal" TextElement.FontFamily="{x:Static FontFamily.Default}">
+        <Button Content="{Binding HunkText}" Padding="7,0" Margin="12,1,4,1" FontSize="11" BorderBrush="{DynamicResource Green}" Background="{DynamicResource Bar}" Click="HunkStage_Click"/>
+        <Button Content="Discard hunk" IsVisible="{Binding DiscardVis, Converter={x:Static s:Vis.Shown}}" Padding="7,0" Margin="0,1" FontSize="11" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Bar}" Click="HunkDiscard_Click"/>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="SideTpl" x:DataType="g:DiffLine">
+      <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19" Cursor="Ibeam" MinWidth="{Binding $parent[w:ListBox].Tag}">
+        <Border Width="3" Background="{Binding Strip}"/>
+        <Border Width="51" Tag="numbers" Background="{Binding NoBack}" Cursor="Arrow">
+          <TextBlock VerticalAlignment="Center" Text="{Binding OldNo}" Width="43" HorizontalAlignment="Left" TextAlignment="Right" Foreground="{Binding NoFore}"/>
+        </Border>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HunkTpl}" IsVisible="{Binding HunkVis, Converter={x:Static s:Vis.Shown}}" Focusable="False"/>
+        <TextBlock VerticalAlignment="Center" g:DiffText.Line="{Binding}" g:DiffText.Selection="{Binding Selected}" Margin="8,0,12,0" Foreground="{Binding Fore}"/>
+      </StackPanel>
+    </DataTemplate>
+  </s:Window.Resources>
+
+  <LayoutTransformControl LayoutTransform="{DynamicResource Zoom}">
+  <Grid>
+  <DockPanel x:Name="Main">
+    <Border DockPanel.Dock="Top" Height="34" Background="{DynamicResource Bg}">
+    <DockPanel HorizontalAlignment="Left">
+      <Button x:Name="TabAddBtn" DockPanel.Dock="Right" Classes="box add" Width="20" Height="20" FontSize="10" Margin="10,4,8,0" Click="TabAdd_Click" ToolTip.Tip="Open, clone or create a repository" AutomationProperties.Name="Add repository"/>
+      <ItemsControl x:Name="Tabs" Focusable="False">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><g:TabStrip/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="g:RepoTab">
+            <Grid PointerReleased="Tab_Released" ToolTip.Tip="{Binding Path}" Background="{DynamicResource Bg}">
+              <Grid.RenderTransform><TranslateTransform X="{Binding Shift}"/></Grid.RenderTransform>
+              <Button x:Name="TabBtn" Classes.current="{Binding IsCurrent}" Theme="{StaticResource TabTheme}" Content="{Binding Text}" Click="Tab_Click" AutomationProperties.Name="{Binding Text}"/>
+              <Button Classes="box close" HorizontalAlignment="Right" Margin="0,4,7,0" Click="TabClose_Click" ToolTip.Tip="Close tab (open it again with the + next to the tabs)" AutomationProperties.Name="Close tab"/>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DockPanel>
+    </Border>
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="10,7">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <DockPanel HorizontalAlignment="Left">
+          <StackPanel Margin="4,0,0,0" VerticalAlignment="Center">
+            <TextBlock x:Name="RepoName" FontWeight="SemiBold" Text="No repository selected" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="BranchName" Foreground="{DynamicResource Dim}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+        </DockPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal">
+          <Button x:Name="UndoBtn" Click="Undo_Click" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Undo" Margin="4,0,0,0" Padding="8,5">
+            <g:Icon Glyph="&#xE7A7;" Width="13" Height="13"/>
+          </Button>
+          <Button x:Name="RedoBtn" Click="Redo_Click" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Redo" Margin="0,0,4,0" Padding="8,5">
+            <g:Icon Glyph="&#xE7A6;" Width="13" Height="13"/>
+          </Button>
+          <Button x:Name="PullBtn" Click="Pull_Click" ToolTip.Tip="Get changes from the remote repository" Margin="4,0,0,0">
+            <StackPanel Orientation="Horizontal">
+              <g:Icon Glyph="&#xE896;" Margin="0,0,7,0" Width="13" Height="13"/><TextBlock x:Name="PullText" Text="Pull"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="PullMenuBtn" Click="PullMenu_Click" ToolTip.Tip="Fetch and pull options" AutomationProperties.Name="Pull options" Margin="0,0,4,0" Padding="5">
+            <g:Icon Glyph="&#xE70D;" Width="8" Height="8"/>
+          </Button>
+          <Button x:Name="PushBtn" Click="Push_Click" ToolTip.Tip="Send commits to the remote repository" Margin="4,0">
+            <StackPanel Orientation="Horizontal">
+              <g:Icon Glyph="&#xE898;" Margin="0,0,7,0" Width="13" Height="13"/><TextBlock x:Name="PushText" Text="Push"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BranchBtn" Click="Branch_Click" ToolTip.Tip="Create a branch from the current commit" Margin="4,0">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="M3,3 V13 M11,3 V5 C11,9 3,7 3,11" Stroke="{DynamicResource Fg}" StrokeThickness="1.5" Width="14" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="Branch"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="StashBtn" Click="Stash_Click" ToolTip.Tip="Put all changes aside, including new files. Text in the commit summary becomes the name of the stash." Margin="4,0">
+            <StackPanel Orientation="Horizontal"><g:Icon Glyph="&#xE7B8;" Margin="0,0,7,0" Width="13" Height="13"/><TextBlock Text="Stash"/></StackPanel>
+          </Button>
+          <Button x:Name="PopBtn" Click="Pop_Click" ToolTip.Tip="Bring back the newest stash and remove it from the list" Margin="4,0">
+            <StackPanel Orientation="Horizontal"><g:Icon Glyph="&#xE8A7;" Margin="0,0,7,0" Width="13" Height="13"/><TextBlock Text="Pop"/></StackPanel>
+          </Button>
+          <Button x:Name="SearchBtn" Click="Search_Click" ToolTip.Tip="Search commits (Ctrl+F)" AutomationProperties.Name="Search commits" Margin="4,0">
+            <g:Icon Glyph="&#xE721;" Width="13" Height="13"/>
+          </Button>
+          <Button x:Name="RefreshBtn" Click="Refresh_Click" ToolTip.Tip="Refresh (F5)" Margin="4,0">
+            <g:Icon Glyph="&#xE72C;" Width="13" Height="13"/>
+          </Button>
+          <Button x:Name="PaletteBtn" Click="Palette_Click" ToolTip.Tip="Find a command, branch or repository (Ctrl+P)" AutomationProperties.Name="Command palette" Margin="4,0">
+            <g:Icon Glyph="&#xE756;" Width="13" Height="13"/>
+          </Button>
+          <Button x:Name="LookBtn" Click="Look_Click" ToolTip.Tip="Theme and text size" AutomationProperties.Name="Theme and text size" Margin="4,0">
+            <g:Icon Glyph="&#xE790;" Width="13" Height="13"/>
+          </Button>
+        </StackPanel>
+        <Button x:Name="ProfileBtn" Grid.Column="2" HorizontalAlignment="Right" Padding="6,3" Click="Profile_Click">
+          <StackPanel Orientation="Horizontal">
+            <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource Accent}" Margin="0,0,8,0">
+              <TextBlock x:Name="ProfileInitials" Foreground="White" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <TextBlock x:Name="ProfileName" MaxWidth="170" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <g:Icon Glyph="&#xE70D;" Margin="8,0,2,0" Width="9" Height="9"/>
+          </StackPanel>
+        </Button>
       </Grid>
     </Border>
 
-    <Border DockPanel.Dock="Bottom" Height="26" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
-      <DockPanel>
-        <TextBlock DockPanel.Dock="Right" x:Name="VersionText" Margin="8,0,10,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
-        <TextBlock x:Name="StatusText" Classes="status" Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+      <DockPanel Height="26">
+        <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Margin="8,0,10,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource Dim}" ToolTip.Tip="Version of Twigline"/>
+        <Button x:Name="CancelBtn" DockPanel.Dock="Right" Content="Cancel" Padding="8,0" Margin="3" IsVisible="False" Click="Cancel_Click"/>
+        <ProgressBar x:Name="Progress" DockPanel.Dock="Right" Width="120" Height="4" Margin="8,0" IsVisible="False"
+                     Background="{DynamicResource Line}" Foreground="{DynamicResource Accent}" BorderThickness="0"/>
+        <TextBlock x:Name="StatusText" Margin="10,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
     </Border>
 
-    <Grid Margin="6" ColumnDefinitions="240,6,*,6,350">
-      <Border Classes="card">
-        <ListBox x:Name="Side" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Side_SelectionChanged" Tapped="Side_Tapped">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="g:SideNode">
-              <Grid Height="26" ColumnDefinitions="Auto,Auto,*,Auto" Background="Transparent">
-                <g:Icon Width="14" Height="9" Margin="{Binding Indent}" Glyph="{Binding Chevron}" Foreground="{DynamicResource Dim}"/>
-                <g:Icon Grid.Column="1" Width="14" Height="14" Margin="2,0,7,0" Glyph="{Binding Glyph}" Foreground="{Binding Fore}" IsVisible="{Binding Glyph, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <TextBlock Grid.Column="2" Text="{Binding Text}" FontSize="{Binding Size}" FontWeight="{Binding Weight}" Foreground="{Binding Fore}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="3" Text="{Binding Extra}" FontSize="11" Foreground="{DynamicResource Dim}" Margin="6,0,8,0" MaxWidth="90" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </Border>
-      <GridSplitter Grid.Column="1"/>
 
-      <Border Classes="card" Grid.Column="2" Background="{DynamicResource Bg}">
+    <Grid x:Name="Body" Margin="6">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="240" MinWidth="140"/>
+        <ColumnDefinition Width="6"/>
+        <ColumnDefinition Width="*" MinWidth="300"/>
+        <ColumnDefinition Width="6"/>
+        <ColumnDefinition Width="350" MinWidth="240"/>
+      </Grid.ColumnDefinitions>
+
+      <g:Card>
+      <w:ListBox x:Name="Side" Padding="0,3" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               RowHeight="26" PreviewMouseLeftButtonUp="Side_Click" MouseDoubleClick="Side_DoubleClick" ContextMenuOpening="Side_ContextMenuOpening">
+        <w:ListBox.ItemTemplate>
+          <DataTemplate x:DataType="g:SideNode">
+            <Grid Height="26" ToolTip.Tip="{Binding Tip}" Background="Transparent">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <Button Grid.Column="5" Classes="solo" Classes.can="{Binding CanSolo}" Classes.soloed="{Binding IsSolo}" Padding="5" Margin="0,0,4,0" Click="Solo_Click" ToolTip.Tip="{Binding IsSolo, Converter={x:Static g:MainWindow.SoloTip}}" AutomationProperties.Name="Solo">
+                <g:Icon Glyph="&#xE7B3;" Width="12" Height="12"/>
+              </Button>
+
+              <g:Icon Glyph="{Binding Chevron}" RenderTransform="translateY(1px)" Width="14" Margin="{Binding Indent}" Foreground="{DynamicResource Dim}" Height="9"/>
+              <g:Icon Grid.Column="1" Glyph="{Binding Glyph}" Margin="0,0,6,0" Foreground="{Binding Fore}" Width="12" Height="12"/>
+              <TextBlock Grid.Column="2" Text="{Binding Text}" FontSize="{Binding Size}" FontWeight="{Binding Weight}" Foreground="{Binding Fore}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Grid.Column="3" Text="{Binding Extra}" FontSize="11" Foreground="{DynamicResource Dim}" Margin="6,0,8,0" MaxWidth="90" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              <Button Grid.Column="4" Classes="box add" IsVisible="{Binding AddVis, Converter={x:Static s:Vis.Shown}}" Margin="0,0,8,0" Click="SideAdd_Click" ToolTip.Tip="Add" AutomationProperties.Name="Add"/>
+
+            </Grid>
+          </DataTemplate>
+        </w:ListBox.ItemTemplate>
+      </w:ListBox>
+      </g:Card>
+
+      <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns"/>
+
+      <g:Card Grid.Column="2" Background="{DynamicResource Bg}">
+      <Grid>
+      <DockPanel x:Name="GraphPanel">
+        <Border x:Name="SearchBar" DockPanel.Dock="Top" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="8,5" IsVisible="False">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Classes="box close" Width="20" Height="20" FontSize="10" Margin="6,0,2,0" Click="SearchClose_Click" ToolTip.Tip="Close search (Esc)" AutomationProperties.Name="Close search"/>
+            <Button x:Name="SearchNextBtn" DockPanel.Dock="Right" Click="SearchNext_Click" Padding="7" ToolTip.Tip="Next match (Enter)" AutomationProperties.Name="Next match">
+              <g:Icon Glyph="&#xE70D;" Width="10" Height="10"/>
+            </Button>
+            <Button x:Name="SearchPrevBtn" DockPanel.Dock="Right" Click="SearchPrev_Click" Padding="7" ToolTip.Tip="Previous match (Shift+Enter)" AutomationProperties.Name="Previous match">
+              <g:Icon Glyph="&#xE70E;" Width="10" Height="10"/>
+            </Button>
+            <TextBlock x:Name="SearchCount" DockPanel.Dock="Right" MinWidth="70" TextAlignment="Right" Margin="10,0,6,0" FontSize="12" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+            <w:TextBox x:Name="SearchBox" Edited="SearchBox_TextChanged" AutomationProperties.Name="Search commits"
+                     ToolTip.Tip="Searches messages, authors, branches, tags and commit SHAs. With several words, all of them must match."/>
+          </DockPanel>
+        </Border>
+        <Border x:Name="SoloBar" DockPanel.Dock="Top" Background="{DynamicResource SoloBack}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="10,4" IsVisible="False">
+          <DockPanel>
+            <Button x:Name="SoloClose" DockPanel.Dock="Right" Content="Show all" FontSize="11" Padding="10,2" Margin="8,0,0,0" BorderBrush="{DynamicResource Dim}" Click="SoloClose_Click"/>
+            <g:Icon Glyph="&#xE7B3;" Margin="0,0,8,0" Foreground="{DynamicResource Accent}" Width="12" Height="12"/>
+            <TextBlock x:Name="SoloText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          </DockPanel>
+        </Border>
+        <Grid x:Name="HeaderBar" DockPanel.Dock="Top" Height="26" Background="{DynamicResource Panel}">
+        <Grid x:Name="Header" Margin="0,0,12,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="0"/><ColumnDefinition Width="0"/><ColumnDefinition Width="*" MinWidth="80"/>
+            <ColumnDefinition Width="0"/><ColumnDefinition Width="0"/><ColumnDefinition Width="0"/>
+          </Grid.ColumnDefinitions>
+          <Border x:Name="HRef"><TextBlock Text="BRANCH / TAG" TextTrimming="CharacterEllipsis" Margin="10,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="HGraph" Grid.Column="1"><TextBlock Text="GRAPH" TextTrimming="CharacterEllipsis" Margin="8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="MessageHead" Grid.Column="2"><TextBlock Text="COMMIT MESSAGE" TextTrimming="CharacterEllipsis" Margin="8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="HAvatar" Grid.Column="3" Width="0" HorizontalAlignment="Left"/>
+          <Border x:Name="HAuthor" Grid.Column="3"><TextBlock Text="AUTHOR" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="HDate" Grid.Column="4"><TextBlock Text="DATE" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="HSha" Grid.Column="5"><TextBlock Text="SHA" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
+          <Thumb x:Name="RefGrip" Tag="ref" Theme="{StaticResource ColumnGrip}" HorizontalAlignment="Right" Margin="0,0,-4,0" ZIndex="1" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
+          <Thumb x:Name="GraphGrip" Tag="graph" Theme="{StaticResource ColumnGrip}" Grid.Column="1" HorizontalAlignment="Right" Margin="0,0,-4,0" ZIndex="1" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
+          <Thumb x:Name="AuthorGrip" Tag="author" Theme="{StaticResource ColumnGrip}" Grid.Column="3" HorizontalAlignment="Left" Margin="-10,0,0,0" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
+          <Thumb x:Name="DateGrip" Tag="date" Theme="{StaticResource ColumnGrip}" Grid.Column="4" HorizontalAlignment="Left" Margin="-10,0,0,0" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
+          <Thumb x:Name="ShaGrip" Tag="sha" Theme="{StaticResource ColumnGrip}" Grid.Column="5" HorizontalAlignment="Left" Margin="-10,0,0,0" DragDelta="Column_DragDelta" DragCompleted="Column_DragCompleted"/>
+        </Grid>
+        <Button x:Name="ColumnsBtn" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="4" Margin="0,0,4,0" Click="Columns_Click" ToolTip.Tip="Choose columns" AutomationProperties.Name="Choose columns">
+          <g:Icon Glyph="&#xE713;" Foreground="{DynamicResource Dim}" Width="11" Height="11"/>
+        </Button>
+        </Grid>
         <Grid>
-          <DockPanel x:Name="GraphPanel">
-            <Border DockPanel.Dock="Top" Height="26" Background="{DynamicResource Panel}">
-              <Grid x:Name="HeaderGrid" Margin="0,0,15,0">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="170"/><ColumnDefinition Width="60"/><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="100"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="BRANCH / TAG" Margin="12,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="1" Text="GRAPH" Margin="8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="2" Text="COMMIT MESSAGE" Margin="8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="3" Text="AUTHOR" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="4" Text="DATE" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
-              </Grid>
-            </Border>
-            <ListBox x:Name="Commits" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Commits_SelectionChanged">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="g:CommitRow">
-                  <Grid Height="30" Margin="0,0,12,0" Background="Transparent" ToolTip.Tip="{Binding RowTip}">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="167"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="100"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" IsVisible="{Binding MainLabel, Converter={x:Static ObjectConverters.IsNotNull}}">
-                      <Border Margin="6,4,0,4" Padding="6,0" CornerRadius="7" BorderThickness="1" MaxWidth="130" Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}">
-                        <DockPanel>
-                          <g:Icon DockPanel.Dock="Left" Width="12" Height="12" Margin="0,0,5,0" Glyph="{Binding MainLabel.Glyph}"/>
-                          <TextBlock Text="{Binding MainLabel.Text}" FontWeight="{Binding MainLabel.Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                        </DockPanel>
-                      </Border>
-                      <Border Margin="3,6" Padding="5,0" CornerRadius="6" Background="{DynamicResource Line}" IsVisible="{Binding MoreText, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <TextBlock Text="{Binding MoreText}" FontSize="11" VerticalAlignment="Center"/>
-                      </Border>
-                    </StackPanel>
-                    <g:GraphCell Grid.Column="1" Row="{Binding}" Width="{Binding #GraphPanel.Tag, FallbackValue=60}"/>
-                    <TextBlock Grid.Column="2" Classes.wip="{Binding IsWip}" Text="{Binding Subject}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Grid.Column="3" Text="{Binding Author}" Foreground="{DynamicResource Dim}" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Grid.Column="4" Text="{Binding DateText}" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+          <w:ListBox x:Name="Commits" RowHeight="30" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible" SelectionChanged="Commits_SelectionChanged" ScrollChanged="Commits_ScrollChanged"
+                   PreviewMouseLeftButtonDown="Commits_MouseDown" ContextMenuOpening="Commits_ContextMenuOpening">
+            <w:ListBox.ItemTemplate>
+              <DataTemplate x:DataType="g:CommitRow">
+                <Grid x:Name="CommitRowGrid" Height="30">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <Border x:Name="ComparedMark" Grid.ColumnSpan="6" Margin="3,0" CornerRadius="6" Background="{DynamicResource Sel}" IsVisible="{Binding Compared}"/>
+                  <Grid Width="{Binding #HRef.Bounds.Width}" ToolTip.Tip="{Binding RefsTip}" Background="Transparent" PointerEntered="Refs_MouseEnter" PointerExited="Refs_MouseLeave" PointerPressed="Refs_Pressed">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Border x:Name="Chip" Opacity="{Binding TextOpacity}" PointerPressed="Chip_Pressed" IsVisible="{Binding MainLabel, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="6,4,0,4" CornerRadius="7" BorderThickness="1" Padding="6,0" HorizontalAlignment="Right"
+                            Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}">
+                      <DockPanel>
+                        <g:Icon Glyph="{Binding MainLabel.Glyph}" Margin="0,0,5,0" Width="11" Height="11"/>
+                        <TextBlock Text="{Binding MainLabel.Text}" FontWeight="{Binding MainLabel.Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                      </DockPanel>
+                    </Border>
+                    <Border x:Name="More" IsVisible="{Binding MoreText, Converter={x:Static ObjectConverters.IsNotNull}}" Grid.Column="1" Opacity="{Binding TextOpacity}" Margin="3,6,3,6" Padding="5,0" CornerRadius="6" Background="{DynamicResource Line}">
+                      <TextBlock Text="{Binding MoreText}" FontSize="11" VerticalAlignment="Center"/>
+                    </Border>
                   </Grid>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </DockPanel>
-
-          <DockPanel x:Name="DiffPanel" IsVisible="False" Background="{DynamicResource Bg}">
-            <Border DockPanel.Dock="Top" Height="32" Background="{DynamicResource Bar}">
-              <DockPanel>
-                <Button x:Name="DiffClose" DockPanel.Dock="Right" Classes="tool" Padding="6" Margin="0,0,6,0" VerticalAlignment="Center" Click="DiffClose_Click" ToolTip.Tip="Back to graph (Esc)"><g:Icon Width="12" Height="12" Glyph="&#xE711;"/></Button>
-                <TextBlock x:Name="DiffTitle" Margin="12,0" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-              </DockPanel>
-            </Border>
-            <ListBox x:Name="DiffList" Classes="code" Focusable="False" FontFamily="Ubuntu Mono, DejaVu Sans Mono, Liberation Mono, Consolas, monospace" FontSize="13" ScrollViewer.HorizontalScrollBarVisibility="Auto">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="g:DiffLine">
-                  <StackPanel Orientation="Horizontal" Height="19" Background="{Binding Back}">
-                    <TextBlock Text="{Binding OldNo}" Width="44" TextAlignment="Right" Foreground="{Binding NoFore}" VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding NewNo}" Width="46" TextAlignment="Right" Foreground="{Binding NoFore}" VerticalAlignment="Center"/>
-                    <TextBlock g:DiffText.Line="{Binding}" Margin="12,0" Foreground="{Binding Fore}" VerticalAlignment="Center"/>
-                  </StackPanel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </DockPanel>
-
-          <StackPanel x:Name="Welcome" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
-            <TextBlock Text="Twigline for Linux" FontSize="22" HorizontalAlignment="Center"/>
-            <TextBlock Text="A read-only demo: look at the graph, commits and changes of a repository." Foreground="{DynamicResource Dim}" HorizontalAlignment="Center"/>
-            <Button Classes="tool" Background="{DynamicResource Green}" Content="Open repository" HorizontalAlignment="Center" Click="Open_Click"/>
+                  <g:GraphCell Zoom="{DynamicResource Zoom}" Grid.Column="1" Row="{Binding}" Highlight="{Binding Highlight}" PointerMoved="Graph_MouseMove" PointerExited="Graph_MouseLeave" Width="{Binding #HGraph.Bounds.Width}"/>
+                  <TextBlock x:Name="Msg" Classes="message" Classes.wip="{Binding IsWip}" Grid.Column="2" Text="{Binding Subject}" ToolTip.Tip="{Binding RowTip}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  <DockPanel Grid.Column="3" Width="{Binding #HAuthor.Bounds.Width}" ToolTip.Tip="{Binding RowTip}" Opacity="{Binding TextOpacity}">
+                    <Border Width="{Binding #HAvatar.Bounds.Width}">
+                      <Border Width="18" Height="18" CornerRadius="9" ClipToBounds="True" HorizontalAlignment="Left"><Image Source="{Binding Avatar}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border>
+                    </Border>
+                    <TextBlock Text="{Binding Author}" Foreground="{DynamicResource Dim}" Padding="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  </DockPanel>
+                  <TextBlock Grid.Column="4" Padding="0,0,8,0" TextTrimming="CharacterEllipsis" Text="{Binding DateText}" Width="{Binding #HDate.Bounds.Width}" ToolTip.Tip="{Binding RowTip}" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="5" TextTrimming="CharacterEllipsis" Text="{Binding ShortSha}" Width="{Binding #HSha.Bounds.Width}" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" FontFamily="{x:Static g:DiffText.Mono}" VerticalAlignment="Center"/>
+                </Grid>
+              </DataTemplate>
+            </w:ListBox.ItemTemplate>
+          </w:ListBox>
+          <StackPanel x:Name="Welcome" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="No repository open yet" FontSize="18" HorizontalAlignment="Center"/>
+            <TextBlock Text="Open a repository that is already on this computer, or get one from a server." Foreground="{DynamicResource Dim}" Margin="0,8,0,16" HorizontalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <Button Content="Open a folder" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}" Padding="18,7" Click="OpenFolder_Click"/>
+              <Button Content="Clone" BorderBrush="{DynamicResource Dim}" Margin="10,0" Padding="18,7" Click="Clone_Click"/>
+              <Button Content="Create new" BorderBrush="{DynamicResource Dim}" Padding="18,7" Click="CreateRepo_Click"/>
+            </StackPanel>
           </StackPanel>
         </Grid>
-      </Border>
-      <GridSplitter Grid.Column="3"/>
+      </DockPanel>
 
-      <Border Classes="card" Grid.Column="4">
-        <DockPanel x:Name="DetailPanel" IsVisible="False">
-          <StackPanel x:Name="DetailInfo" DockPanel.Dock="Top" Margin="12" Spacing="4">
-            <Border Background="{DynamicResource Bg}" CornerRadius="6" Padding="8">
-              <ScrollViewer MaxHeight="220"><SelectableTextBlock x:Name="DetailMessage" FontSize="14" TextWrapping="Wrap"/></ScrollViewer>
-            </Border>
-            <TextBlock x:Name="DetailAuthor" Margin="0,6,0,0" TextWrapping="Wrap"/>
-            <TextBlock x:Name="DetailDate" Foreground="{DynamicResource Dim}"/>
-            <SelectableTextBlock x:Name="DetailSha" FontFamily="Ubuntu Mono, DejaVu Sans Mono, Consolas, monospace" FontSize="12" Foreground="{DynamicResource Dim}" TextWrapping="Wrap"/>
+      <DockPanel x:Name="DiffPanel" Background="{DynamicResource Bg}" IsVisible="False">
+        <DockPanel DockPanel.Dock="Top" Background="{DynamicResource Panel}" Height="34">
+          <Button x:Name="DiffClose" DockPanel.Dock="Right" Classes="box close" Width="20" Height="20" FontSize="10" Margin="6,0,8,0" Click="DiffClose_Click" ToolTip.Tip="Back to graph (Esc)" AutomationProperties.Name="Back to graph"/>
+          <StackPanel x:Name="PickBar" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,5,4,5" IsVisible="False">
+            <TextBlock x:Name="PickText" FontSize="11" Foreground="{DynamicResource Dim}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+            <Button x:Name="PickStageBtn" FontSize="11" Padding="10,0" Margin="0,0,4,0" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}" Click="PickStage_Click"/>
+            <Button x:Name="PickDiscardBtn" Content="Discard lines" FontSize="11" Padding="10,0" BorderBrush="{DynamicResource Dim}" Click="PickDiscard_Click"/>
           </StackPanel>
-          <Grid RowDefinitions="Auto,*,Auto,*">
-            <Border Height="30" Background="{DynamicResource Bar}"><TextBlock x:Name="FilesTitle" Margin="10,0" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
-            <ListBox x:Name="Files" Grid.Row="1" ItemTemplate="{StaticResource FileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Files_SelectionChanged"/>
-            <Border x:Name="StagedHead" Grid.Row="2" Height="30" Background="{DynamicResource Bar}"><TextBlock x:Name="StagedTitle" Margin="10,0" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
-            <ListBox x:Name="Staged" Grid.Row="3" ItemTemplate="{StaticResource FileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Files_SelectionChanged"/>
-          </Grid>
+          <StackPanel x:Name="ViewBar" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,5,4,5">
+            <Button x:Name="HistoryBtn" Content="History" FontSize="11" Padding="10,0" Click="History_Click" ToolTip.Tip="List the commits that changed this file"/>
+            <Button x:Name="BlameBtn" Content="Blame" FontSize="11" Padding="10,0" Click="Blame_Click" ToolTip.Tip="Show who last changed each line"/>
+          </StackPanel>
+          <TextBlock x:Name="DiffTitle" Margin="12,0" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
-      </Border>
+        <Border x:Name="HistoryPanel" DockPanel.Dock="Top" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,2" IsVisible="False">
+          <DockPanel Height="190">
+            <TextBlock x:Name="HistoryTitle" DockPanel.Dock="Top" Margin="12,5" FontSize="11" Foreground="{DynamicResource Dim}" TextTrimming="CharacterEllipsis"/>
+            <w:ListBox x:Name="HistoryList" RowHeight="24" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="HistoryList_SelectionChanged"
+                     MouseDoubleClick="HistoryList_DoubleClick" ContextMenuOpening="HistoryList_ContextMenuOpening">
+              <w:ListBox.ItemTemplate>
+                <DataTemplate x:DataType="g:HistoryRow">
+                  <Grid Height="24" Background="Transparent" ToolTip.Tip="{Binding Commit.RowTip}">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="120"/><ColumnDefinition Width="92"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Commit.Subject}" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Commit.Author}" Margin="0,0,8,0" Foreground="{DynamicResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="2" Text="{Binding Commit.DateText}" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+                  </Grid>
+                </DataTemplate>
+              </w:ListBox.ItemTemplate>
+            </w:ListBox>
+          </DockPanel>
+        </Border>
+        <Border x:Name="ModeBar" DockPanel.Dock="Top" BorderBrush="{DynamicResource Line}" BorderThickness="0,1">
+          <DockPanel Height="28">
+            <StackPanel x:Name="ImageModes" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,3,8,3" IsVisible="False">
+              <Button Content="Side by side" Tag="{x:Static g:ImageMode.SideBySide}" FontSize="11" Padding="8,0" Click="ImageMode_Click" ToolTip.Tip="Show both images next to each other"/>
+              <Button Content="Swipe" Tag="{x:Static g:ImageMode.Swipe}" FontSize="11" Padding="8,0" Click="ImageMode_Click" ToolTip.Tip="Put one image over the other and drag the line between them"/>
+              <Button Content="Fade" Tag="{x:Static g:ImageMode.Fade}" FontSize="11" Padding="8,0" Click="ImageMode_Click" ToolTip.Tip="Put one image over the other and blend them"/>
+            </StackPanel>
+            <StackPanel x:Name="LineModes" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,3,8,3">
+              <Button x:Name="WholeBtn" Content="Whole file" FontSize="11" Padding="8,0" Click="Whole_Click" ToolTip.Tip="Show the file from the first to the last line instead of only the changes"/>
+              <Button x:Name="SpaceBtn" Content="Ignore spaces" FontSize="11" Padding="8,0" Click="Space_Click" ToolTip.Tip="Hide changes in spaces and tabs. Lines cannot be staged while this is on."/>
+              <Border Width="1" Background="{DynamicResource Line}" Margin="6,3"/>
+              <Button x:Name="UnifiedBtn" Content="Unified" FontSize="11" Padding="8,0" Click="DiffMode_Click" ToolTip.Tip="Show old and new lines in one column"/>
+              <Button x:Name="SplitBtn" Content="Split" FontSize="11" Padding="8,0" Click="DiffMode_Click" ToolTip.ShowOnDisabled="True"/>
+            </StackPanel>
+            <StackPanel x:Name="ChangeBar" DockPanel.Dock="Left" Orientation="Horizontal">
+              <Button x:Name="PrevChangeBtn" Click="PrevChange_Click" Margin="6,3,0,3" Padding="6,0" ToolTip.Tip="Previous change (Shift+F7)" AutomationProperties.Name="Previous change">
+                <g:Icon Glyph="&#xE70E;" Width="10" Height="10"/>
+              </Button>
+              <Button x:Name="NextChangeBtn" Click="NextChange_Click" Margin="0,3" Padding="6,0" ToolTip.Tip="Next change (F7)" AutomationProperties.Name="Next change">
+                <g:Icon Glyph="&#xE70D;" Width="10" Height="10"/>
+              </Button>
+              <TextBlock x:Name="ChangeText" Margin="6,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+            </StackPanel>
+            <TextBlock x:Name="ImageText" Margin="12,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="False"/>
+          </DockPanel>
+        </Border>
+        <Grid>
+        <w:ListBox x:Name="BlameList" Classes="code" RowHeight="19" PreviewMouseWheel="Code_MouseWheel" FontFamily="{x:Static g:DiffText.Mono}" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" IsVisible="False"
+                 MouseDoubleClick="Blame_DoubleClick" ContextMenuOpening="Blame_ContextMenuOpening">
+          <w:ListBox.ItemTemplate>
+            <DataTemplate x:DataType="g:BlameLine">
+              <StackPanel Orientation="Horizontal" Height="19" Background="Transparent">
+                <Border Width="3" Background="{Binding Color}"/>
+                <Border Width="212" BorderBrush="{DynamicResource Line}" BorderThickness="{Binding Edge}" Background="{DynamicResource Panel}" ToolTip.Tip="{Binding Tip}">
+                  <DockPanel TextElement.FontFamily="{x:Static FontFamily.Default}" TextElement.FontSize="11" Margin="8,0">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding DateText}" Foreground="{DynamicResource Dim}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Author}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  </DockPanel>
+                </Border>
+                <TextBlock VerticalAlignment="Center" Text="{Binding No}" Width="46" TextAlignment="Right" Foreground="{DynamicResource Dim}" Opacity="0.7"/>
+                <TextBlock VerticalAlignment="Center" g:DiffText.Line="{Binding}" Margin="12,0"/>
+              </StackPanel>
+            </DataTemplate>
+          </w:ListBox.ItemTemplate>
+        </w:ListBox>
+        <Grid x:Name="ImageBody" IsVisible="False">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="22"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <TextBlock x:Name="ImageLeftTitle" Margin="12,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="ImageRightTitle" Grid.Column="1" Margin="12,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <g:ImageCompare x:Name="ImageView" Grid.Row="1" Grid.ColumnSpan="2"/>
+        </Grid>
+        <g:ConflictView x:Name="ConflictBody" IsVisible="False" SaveAsked="Conflict_SaveAsked"/>
+        <Grid x:Name="DiffBody" Focusable="True">
+        <w:ListBox x:Name="DiffList" RowHeight="19" PreviewMouseWheel="Code_MouseWheel" Classes="code" FontFamily="{x:Static g:DiffText.Mono}" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 PreviewMouseLeftButtonDown="Diff_Pressed" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
+          <w:ListBox.ItemTemplate>
+            <DataTemplate x:DataType="g:DiffLine">
+              <StackPanel Orientation="Horizontal" Background="{Binding Back}" Height="19" Cursor="Ibeam">
+                <Border Width="3" Background="{Binding Strip}"/>
+                <Border Width="97" Tag="numbers" Background="{Binding NoBack}" Cursor="Arrow">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Text="{Binding OldNo}" Width="43" TextAlignment="Right" Foreground="{Binding NoFore}"/>
+                    <TextBlock VerticalAlignment="Center" Text="{Binding NewNo}" Width="46" TextAlignment="Right" Foreground="{Binding NoFore}"/>
+                  </StackPanel>
+                </Border>
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HunkTpl}" IsVisible="{Binding HunkVis, Converter={x:Static s:Vis.Shown}}" Focusable="False"/>
+                <TextBlock VerticalAlignment="Center" g:DiffText.Line="{Binding}" g:DiffText.Selection="{Binding Selected}" Margin="8,0,12,0" Foreground="{Binding Fore}"/>
+              </StackPanel>
+            </DataTemplate>
+          </w:ListBox.ItemTemplate>
+        </w:ListBox>
+        <Grid x:Name="SplitPanel">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="22"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <TextBlock x:Name="LeftTitle" Margin="12,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="RightTitle" Grid.Column="2" Margin="12,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <Border Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource Line}"/>
+          <w:ListBox x:Name="LeftList" Classes="code" RowHeight="19" ItemTemplate="{StaticResource SideTpl}" FontFamily="{x:Static g:DiffText.Mono}" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.VerticalScrollBarVisibility="Visible" PreviewMouseWheel="Code_MouseWheel" Grid.Row="1" ScrollChanged="Split_ScrollChanged"
+                   PreviewMouseLeftButtonDown="Diff_Pressed" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
+          </w:ListBox>
+          <w:ListBox x:Name="RightList" Classes="code" RowHeight="19" ItemTemplate="{StaticResource SideTpl}" FontFamily="{x:Static g:DiffText.Mono}" FontSize="13" Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.VerticalScrollBarVisibility="Visible" PreviewMouseWheel="Code_MouseWheel" Grid.Row="1" Grid.Column="2" ScrollChanged="Split_ScrollChanged"
+                   PreviewMouseLeftButtonDown="Diff_Pressed" PreviewMouseMove="Diff_MouseMove" ContextMenuOpening="Diff_ContextMenuOpening">
+          </w:ListBox>
+        </Grid>
+        </Grid>
+        </Grid>
+      </DockPanel>
+      </Grid>
+      </g:Card>
+
+      <GridSplitter Grid.Column="3" Background="Transparent" ResizeDirection="Columns"/>
+
+      <g:Card Grid.Column="4">
+      <DockPanel>
+        <Border x:Name="MergeBar" DockPanel.Dock="Top" Background="{DynamicResource MergeBack}" Padding="10,6" IsVisible="False">
+          <StackPanel>
+            <TextBlock x:Name="OpText" TextWrapping="Wrap"/>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+              <Button x:Name="ContinueBtn" Content="Continue" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}" Padding="10,3" Margin="0,0,6,0" Click="Continue_Click"/>
+              <Button x:Name="SkipBtn" Content="Skip commit" BorderBrush="{DynamicResource Dim}" Padding="10,3" Margin="0,0,6,0" Click="Skip_Click"/>
+              <Button x:Name="AbortBtn" Content="Abort" BorderBrush="{DynamicResource Dim}" Padding="10,3" Click="Abort_Click"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      <Grid>
+      <Grid x:Name="WipPanel" Background="{DynamicResource Panel}" IsVisible="False">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*" MinHeight="60"/><RowDefinition Height="4"/><RowDefinition Height="*" MinHeight="60"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Height="32" Background="{DynamicResource Bar}">
+            <Button x:Name="StageAllBtn" DockPanel.Dock="Right" Content="Stage All" FontSize="11" Padding="8,2" Margin="4" BorderBrush="{DynamicResource Green}" Click="StageAll_Click"/>
+            <Button x:Name="DiscardAllBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4,4,0,4" Click="DiscardAll_Click" ToolTip.Tip="Discard all changes" AutomationProperties.Name="Discard all changes">
+              <g:Icon Glyph="&#xE74D;" Foreground="{DynamicResource RemovedText}" Width="12" Height="12"/>
+            </Button>
+            <Button x:Name="FileTreeBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4,4,0,4" Click="FileTree_Click" AutomationProperties.Name="Folder tree">
+              <Path Classes="tree"/>
+            </Button>
+            <TextBlock x:Name="UnstagedTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          </DockPanel>
+          <w:ListBox x:Name="UnstagedList" RowHeight="26" SelectionMode="Multiple" ItemTemplate="{StaticResource FileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   PreviewMouseLeftButtonDown="Files_MouseDown" PreviewKeyDown="Files_KeyDown" SelectionChanged="Files_SelectionChanged" MouseDoubleClick="Files_DoubleClick" ContextMenuOpening="Files_ContextMenuOpening">
+          </w:ListBox>
+        </DockPanel>
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows"/>
+        <DockPanel Grid.Row="2">
+          <DockPanel DockPanel.Dock="Top" Height="32" Background="{DynamicResource Bar}">
+            <Button x:Name="UnstageAllBtn" DockPanel.Dock="Right" Content="Unstage All" FontSize="11" Padding="8,2" Margin="4" BorderBrush="{DynamicResource Line}" Click="UnstageAll_Click"/>
+            <TextBlock x:Name="StagedTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          </DockPanel>
+          <w:ListBox x:Name="StagedList" RowHeight="26" SelectionMode="Multiple" ItemTemplate="{StaticResource FileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   PreviewMouseLeftButtonDown="Files_MouseDown" PreviewKeyDown="Files_KeyDown" SelectionChanged="Files_SelectionChanged" MouseDoubleClick="Files_DoubleClick" ContextMenuOpening="Files_ContextMenuOpening">
+          </w:ListBox>
+        </DockPanel>
+        <StackPanel Grid.Row="3" Margin="10">
+          <TextBlock Text="Commit summary" Foreground="{DynamicResource Dim}" FontSize="11" Margin="0,0,0,3"/>
+          <w:TextBox x:Name="Summary" Edited="Summary_TextChanged"/>
+          <TextBlock Text="Description (optional)" Foreground="{DynamicResource Dim}" FontSize="11" Margin="0,8,0,3"/>
+          <w:TextBox x:Name="Description" Height="70" AcceptsReturn="True" TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+          <CheckBox x:Name="Amend" Content="Amend previous commit" FontSize="12" Margin="0,8,0,0" Click="Amend_Click"/>
+          <TextBlock x:Name="CommittingAs" Foreground="{DynamicResource Dim}" FontSize="11" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
+          <Button x:Name="CommitBtn" Margin="0,6,0,0" Padding="10,8" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}" Click="Commit_Click" ToolTip.Tip="Ctrl+Enter"/>
+        </StackPanel>
+      </Grid>
+
+      <DockPanel x:Name="DetailPanel" Background="{DynamicResource Panel}" IsVisible="False">
+        <StackPanel x:Name="CompareInfo" DockPanel.Dock="Top" Margin="12,8,12,12" IsVisible="False">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Classes="box close" Width="20" Height="20" FontSize="10" Margin="6,0,0,0" Click="CompareClose_Click" ToolTip.Tip="Stop comparing (Esc)" AutomationProperties.Name="Stop comparing"/>
+            <Button x:Name="CompareSwap" DockPanel.Dock="Right" Click="CompareSwap_Click" Padding="7" Margin="0,0,2,0" ToolTip.Tip="Swap From and To" AutomationProperties.Name="Swap From and To">
+              <g:Icon Glyph="&#xE8CB;" Width="12" Height="12"/>
+            </Button>
+            <TextBlock Text="Compare" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          </DockPanel>
+          <Border Background="{DynamicResource Bg}" CornerRadius="6" Padding="10,8" Margin="0,6,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+              <TextBlock Text="From" Foreground="{DynamicResource Dim}"/>
+              <TextBlock x:Name="CompareFrom" Grid.Column="1" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="CompareFromText" Grid.Row="1" Grid.Column="1" Foreground="{DynamicResource Dim}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Grid.Row="2" Text="To" Foreground="{DynamicResource Dim}" Margin="0,8,0,0"/>
+              <TextBlock x:Name="CompareTo" Grid.Row="2" Grid.Column="1" FontWeight="SemiBold" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="CompareToText" Grid.Row="3" Grid.Column="1" Foreground="{DynamicResource Dim}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+          </Border>
+          <TextBlock x:Name="CompareRelation" Foreground="{DynamicResource Dim}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"/>
+          <CheckBox x:Name="CompareSince" Content="Only changes made in To since the split" FontSize="12" Margin="0,8,0,0" Click="CompareSince_Click"
+                    ToolTip.Tip="Leaves out what was changed only in From. This is what merging To into From would bring."/>
+        </StackPanel>
+        <StackPanel x:Name="DetailInfo" DockPanel.Dock="Top" Margin="12">
+          <w:TextBox x:Name="DetailMessage" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="220" ScrollViewer.VerticalScrollBarVisibility="Auto" BorderThickness="0" Padding="8" FontSize="14"/>
+          <TextBlock x:Name="DetailAuthor" Margin="0,10,0,0" TextWrapping="Wrap"/>
+          <TextBlock x:Name="DetailDate" Foreground="{DynamicResource Dim}" Margin="0,2,0,0"/>
+          <w:TextBox x:Name="DetailSha" IsReadOnly="True" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Dim}" FontFamily="{x:Static g:DiffText.Mono}" FontSize="12" Padding="0" Margin="-2,8,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Bar}" Height="30">
+          <DockPanel>
+            <Button x:Name="DetailTreeBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4" Click="FileTree_Click" AutomationProperties.Name="Folder tree">
+              <Path Classes="tree"/>
+            </Button>
+            <TextBlock x:Name="DetailFilesTitle" Margin="10,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+            <TextBlock x:Name="DetailAdded" Foreground="{DynamicResource AddedText}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="DetailRemoved" Foreground="{DynamicResource RemovedText}" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
+        <w:ListBox x:Name="DetailFiles" RowHeight="26" ItemTemplate="{StaticResource PlainRows}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 PreviewMouseLeftButtonDown="Files_MouseDown" PreviewKeyDown="Files_KeyDown" SelectionChanged="Files_SelectionChanged" ContextMenuOpening="Files_ContextMenuOpening">
+        </w:ListBox>
+      </DockPanel>
+      </Grid>
+      </DockPanel>
+      </g:Card>
     </Grid>
   </DockPanel>
-</Window>
+
+  <Popup x:Name="LabelPopup" Placement="AnchorAndGravity" PlacementAnchor="TopLeft" PlacementGravity="BottomRight" PlacementConstraintAdjustment="SlideX,SlideY" WindowManagerAddShadowHint="False">
+    <Border x:Name="LabelBox" Background="{DynamicResource Panel}" BorderThickness="1" CornerRadius="8" Padding="4,3" MaxWidth="520" TextElement.Foreground="{DynamicResource Fg}">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="Double-click to check out, right-click for more" FontSize="11" Foreground="{DynamicResource Dim}" Margin="4,4,4,2"/>
+        <w:ListBox x:Name="LabelList" RowHeight="24" MaxHeight="300" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" PreviewMouseLeftButtonDown="LabelList_MouseDown"
+                 PreviewMouseWheel="LabelList_MouseWheel" ContextMenuOpening="LabelList_ContextMenuOpening">
+          <w:ListBox.ItemTemplate>
+            <DataTemplate x:DataType="g:RefLabel">
+              <Panel Background="Transparent" Classes="label">
+              <Border Margin="0,1" CornerRadius="6" BorderThickness="1" Padding="6,2" Background="{Binding Back}" BorderBrush="Transparent">
+                <DockPanel>
+                  <g:Icon Glyph="{Binding Glyph}" Margin="0,0,6,0" Width="11" Height="11"/>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Extra}" FontSize="11" Foreground="{DynamicResource Dim}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="{Binding Text}" FontWeight="{Binding Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+              </Border>
+              <Border Classes="edge" Margin="0,1" CornerRadius="6" BorderThickness="1" BorderBrush="{Binding Edge}"/>
+              </Panel>
+            </DataTemplate>
+          </w:ListBox.ItemTemplate>
+        </w:ListBox>
+      </DockPanel>
+    </Border>
+  </Popup>
+
+  <ItemsControl x:Name="MessageList" Width="400" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,34" Focusable="False">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="g:Message">
+        <Border Margin="0,6,0,0" CornerRadius="8" BorderThickness="1" Background="{DynamicResource Bar}" BorderBrush="{Binding Color}">
+          <DockPanel Margin="10,7,6,7">
+            <g:Icon Glyph="{Binding Glyph}" Foreground="{Binding Color}" VerticalAlignment="Top" Margin="0,3,8,0" Width="14" Height="14"/>
+            <Button DockPanel.Dock="Right" Classes="box close" VerticalAlignment="Top" Margin="8,2,4,0" Click="MessageClose_Click" ToolTip.Tip="Close" AutomationProperties.Name="Close message"/>
+            <StackPanel>
+              <ScrollViewer MaxHeight="90"><SelectableTextBlock Text="{Binding Title}" TextWrapping="Wrap" Padding="0,1"/></ScrollViewer>
+              <ScrollViewer MaxHeight="120" IsVisible="{Binding DetailsVis, Converter={x:Static s:Vis.Shown}}" Margin="0,3,0,0"><SelectableTextBlock Text="{Binding Details}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Dim}"/></ScrollViewer>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,4,1">
+                <Button Content="{Binding ActionText}" IsVisible="{Binding ActionVis, Converter={x:Static s:Vis.Shown}}" Click="MessageAction_Click" FontSize="12" Padding="12,2" Margin="0,0,6,0" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}"
+                        ToolTip.Tip="Puts all changes aside, including new files. Bring them back with Pop."/>
+                <Button Content="OK" IsVisible="{Binding OkVis, Converter={x:Static s:Vis.Shown}}" Click="MessageClose_Click" FontSize="12" Padding="16,2" BorderBrush="{DynamicResource Dim}"/>
+              </StackPanel>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+  <Border x:Name="PaletteLayer" Background="#73000000" IsVisible="False">
+    <Border Width="620" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,84,0,20" Padding="8" CornerRadius="10" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top">
+          <w:TextBox x:Name="PaletteBox" FontSize="14" Padding="8,6" Edited="PaletteBox_TextChanged" AutomationProperties.Name="Command palette"/>
+          <TextBlock x:Name="PaletteHint" Text="Type a command, branch, tag or repository" FontSize="14" Margin="11,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}" IsHitTestVisible="False"/>
+        </Grid>
+        <TextBlock x:Name="PaletteEmpty" DockPanel.Dock="Top" Text="Nothing found." Margin="12,14,12,8" Foreground="{DynamicResource Dim}"/>
+        <w:ListBox x:Name="PaletteList" Classes="still" RowHeight="32" MaxHeight="384" Margin="-3,8,-3,0" Focusable="False" PreviewMouseLeftButtonUp="PaletteList_MouseUp" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <w:ListBox.ItemTemplate>
+            <DataTemplate x:DataType="g:PaletteItem">
+              <DockPanel Height="32" Background="Transparent" Opacity="{Binding Opacity}">
+                <g:Icon Glyph="{Binding Glyph}" Width="16" Margin="12,0,10,0" Foreground="{DynamicResource Dim}" Height="13"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Hint}" MaxWidth="260" FontSize="11" Margin="16,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+            </DataTemplate>
+          </w:ListBox.ItemTemplate>
+        </w:ListBox>
+      </DockPanel>
+    </Border>
+  </Border>
+  <g:LoginPage x:Name="Login" IsVisible="False"/>
+  </Grid>
+  </LayoutTransformControl>
+</s:Window>

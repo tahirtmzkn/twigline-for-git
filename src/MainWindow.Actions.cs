@@ -21,7 +21,7 @@ namespace Twigline
         {
             var i = new MenuItem { Header = new TextBlock { Text = text }, IsEnabled = enabled };
             AutomationProperties.SetName(i, text);
-            if (action != null) i.Click += async (s, e) => await action();
+            if (action != null) i.Click += async (s, e) => { await MenuClosed(); await action(); };
             m.Items.Add(i);
             return i;
         }
@@ -40,14 +40,6 @@ namespace Twigline
         {
             var d = VisualOf(source) as FrameworkElement;
             return d == null ? null : d.DataContext as T;
-        }
-
-        /// <summary>Text with several colors consists of parts that are not visuals. For such a part this returns the text box it is in.</summary>
-        static DependencyObject VisualOf(object source)
-        {
-            var d = source as DependencyObject;
-            while (d is FrameworkContentElement) d = ((FrameworkContentElement)d).Parent;
-            return d;
         }
 
         /// <param name="note">Shown in the status bar instead of a message with the text.</param>
@@ -159,7 +151,7 @@ namespace Twigline
             bool both = files.Any(f => f.Staged && snap.Status.Unstaged.Any(u => u.Path == f.Path));
             if (!InputDialog.Confirm(this, "Discard changes", "Discard all changes in " + what + "?"
                 + (both ? " Unstaged changes in the same files are discarded too." : "")
-                + " The current files are moved to the Recycle Bin first.", "Discard", true)) return;
+                + " The current files are moved to the " + Native.Bin + " first.", "Discard", true)) return;
             await GitOp("Discarding…", "Discarded changes in " + what + ".", ct => repo.DiscardAsync(files));
         }
 
@@ -172,7 +164,7 @@ namespace Twigline
         {
             var all = snap.Status.Staged.Concat(snap.Status.Unstaged).ToList();
             if (!InputDialog.Confirm(this, "Discard all changes", "Discard all staged and unstaged changes (" + Files(all.Select(f => f.Path).Distinct().Count())
-                + ")? The current files are moved to the Recycle Bin first.", "Discard all", true)) return;
+                + ")? The current files are moved to the " + Native.Bin + " first.", "Discard all", true)) return;
             await GitOp("Discarding…", "All changes discarded.", ct => repo.DiscardAsync(all));
         }
 
@@ -187,26 +179,6 @@ namespace Twigline
             var bad = files.Where(repo.HasConflictMarkers).Select(f => f.Name).ToList();
             return bad.Count == 0 || InputDialog.Confirm(this, "Conflict markers found",
                 string.Join(", ", bad.Take(5)) + (bad.Count > 5 ? "…" : "") + " still contains conflict markers (<<<<<<<). Stage anyway?", "Stage anyway", true);
-        }
-
-        void OpenFile(FileItem f)
-        {
-            string p = repo.FullPath(f.Path);
-            string run = Environment.GetEnvironmentVariable("PATHEXT") + ";.PS1;.PSM1;.LNK;.URL;.REG;.SCR;.HTA;.MSI;.JAR;.PY;.PYW;";
-            bool risky = run.ToUpperInvariant().Split(';').Contains(Path.GetExtension(p).ToUpperInvariant());
-            try
-            {
-                if (risky) Process.Start("notepad.exe", "\"" + p + "\"");
-                else Process.Start(new ProcessStartInfo(p) { UseShellExecute = true });
-            }
-            catch (System.ComponentModel.Win32Exception) { Process.Start("notepad.exe", "\"" + p + "\""); }
-        }
-
-        void ShowInFolder(FileItem f)
-        {
-            string p = repo.FullPath(f.Path);
-            while (!File.Exists(p) && !Directory.Exists(p)) p = Path.GetDirectoryName(p);
-            Process.Start("explorer.exe", "/select,\"" + p + "\"");
         }
 
         async void Stash_Click(object sender, RoutedEventArgs e) { await StashAsync(null); }
@@ -353,7 +325,7 @@ namespace Twigline
         {
             string cur = Current ?? "HEAD";
             if (mode == "hard" && !InputDialog.Confirm(this, "Hard reset", "Move " + cur + " to commit " + row.ShortSha
-                + " and discard all uncommitted changes? Undo can bring back the commits but not the uncommitted changes, and the files do not go to the Recycle Bin. Stash your changes first if you may need them.", "Reset", true)) return;
+                + " and discard all uncommitted changes? Undo can bring back the commits but not the uncommitted changes, and the files do not go to the " + Native.Bin + ". Stash your changes first if you may need them.", "Reset", true)) return;
             var move = mode == "soft" ? UndoMove.Soft : mode == "mixed" ? UndoMove.Mixed : UndoMove.Keep;
             await UndoableOp(new UndoEntry { Text = "reset to " + row.ShortSha, Move = move }, "Resetting…", "Reset " + cur + " to " + row.ShortSha + " (" + mode + ").", ct => repo.ResetAsync(row.Sha, mode));
         }
@@ -529,7 +501,7 @@ namespace Twigline
             AddItem(m, "Pull (rebase)", () => PullAsync(PullMode.Rebase));
             AddLine(m);
             AddItem(m, (Settings.AutoFetch ? "✓  " : "") + "Fetch automatically every " + AutoFetchMinutes + " minutes", () => { Settings.AutoFetch = !Settings.AutoFetch; });
-            m.IsOpen = true;
+            OpenMenu(m);
         }
 
         async void Amend_Click(object sender, RoutedEventArgs e)

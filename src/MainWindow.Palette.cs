@@ -145,14 +145,14 @@ namespace Twigline
             add(plus, "Create a new repository…", null, null, () => { CreateRepo_Click(null, null); return Task.FromResult(0); });
             press("\uE77B", "Switch profile", null, ProfileBtn, Profile_Click);
             string look = "\uE790";
-            add(look, Theme.Light ? "Use the dark theme" : "Use the light theme", null, null, () => { ChangeLook(!Theme.Light, Theme.Size); return Task.FromResult(0); });
-            add(look, "Larger text", "Ctrl++", () => Theme.Size < Theme.Sizes.Last(), () => { StepTextSize(1); return Task.FromResult(0); });
-            add(look, "Smaller text", "Ctrl+-", () => Theme.Size > Theme.Sizes[0], () => { StepTextSize(-1); return Task.FromResult(0); });
-            add(look, "Normal text size", "Ctrl+0", () => Theme.Size != 100, () => { StepTextSize(0); return Task.FromResult(0); });
-            foreach (string path in tabs.Concat(store.Repos).Distinct(StringComparer.OrdinalIgnoreCase).Where(p => repo == null || !SamePath(p, repo.Root)))
+            add(look, AppTheme.Light ? "Use the dark theme" : "Use the light theme", null, null, () => { ChangeLook(!AppTheme.Light, AppTheme.Size); return Task.FromResult(0); });
+            add(look, "Larger text", "Ctrl++", () => AppTheme.Size < AppTheme.Sizes.Last(), () => { StepTextSize(1); return Task.FromResult(0); });
+            add(look, "Smaller text", "Ctrl+-", () => AppTheme.Size > AppTheme.Sizes[0], () => { StepTextSize(-1); return Task.FromResult(0); });
+            add(look, "Normal text size", "Ctrl+0", () => AppTheme.Size != 100, () => { StepTextSize(0); return Task.FromResult(0); });
+            foreach (string path in tabs.Concat(store.Repos).Distinct(Paths.Comparer).Where(p => repo == null || !SamePath(p, repo.Root)))
             {
                 string p = path;
-                add("\uE8F1", "Open " + Path.GetFileName(p.TrimEnd('\\')), p, null, () => OpenAsync(p, false));
+                add("\uE8F1", "Open " + Paths.NameOf(p), p, null, () => OpenAsync(p, false));
             }
             if (repo != null && snap != null) AddRefCommands(list);
             return list;
@@ -202,7 +202,7 @@ namespace Twigline
             foreach (Worktree w in snap.Worktrees.Where(w => !w.Missing && !SamePath(w.Path, repo.Root)))
             {
                 string p = w.Path;
-                add("\uF12B", "Open working tree " + Path.GetFileName(p.TrimEnd('\\')), w.Branch ?? "detached", null, () => OpenAsync(p, false));
+                add("\uF12B", "Open working tree " + Paths.NameOf(p), w.Branch ?? "detached", null, () => OpenAsync(p, false));
             }
             List<GitRef> refs = snap.Refs.OrderBy(r => r.Kind).ThenBy(r => r.Name).ToList(), others = refs.Where(r => !r.IsHead).ToList();
             foreach (GitRef r in others) { GitRef x = r; add(RefGlyph(x), "Checkout " + x.Name, KindName(x), ready, () => CheckoutAsync(x)); }

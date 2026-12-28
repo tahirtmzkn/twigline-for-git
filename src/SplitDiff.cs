@@ -44,7 +44,7 @@ namespace Twigline
             }
             Flush();
             int chars = Left.Concat(Right).Select(l => Columns(l.Text)).DefaultIfEmpty(0).Max();
-            Width = 54 + 20 + chars * 7.2;
+            Width = 54 + 20 + chars * DiffText.CharWidth;
         }
 
         /// <summary>Pairs removed lines with added lines; the shorter side is padded with empty rows.</summary>

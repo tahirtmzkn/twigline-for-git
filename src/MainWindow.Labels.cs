@@ -82,20 +82,6 @@ namespace Twigline
             LabelPopup.IsOpen = false;
         }
 
-        /// <summary>The list is a window of its own, so IsMouseOver is not reliable right after it opens.</summary>
-        static bool CursorOver(FrameworkElement e)
-        {
-            CursorPoint c;
-            if (PresentationSource.FromVisual(e) == null || !GetCursorPos(out c)) return false;
-            Point p = e.PointFromScreen(new Point(c.X, c.Y));
-            return p.X >= 0 && p.Y >= 0 && p.X < e.ActualWidth && p.Y < e.ActualHeight;
-        }
-
-        struct CursorPoint { public int X, Y; }
-
-        [DllImport("user32.dll")]
-        static extern bool GetCursorPos(out CursorPoint p);
-
         async void LabelList_MouseDown(object sender, MouseButtonEventArgs e)
         {
             var label = Context<RefLabel>(e.OriginalSource);
@@ -122,16 +108,5 @@ namespace Twigline
         }
 
         void Commits_ScrollChanged(object sender, ScrollChangedEventArgs e) { if (e.VerticalChange != 0) HideLabels(); }
-
-        /// <summary>Scrolling goes to the graph, unless the list itself is long enough to scroll.</summary>
-        void LabelList_MouseWheel(object sender, MouseWheelEventArgs e)
-        {
-            ScrollViewer own = FindScroll(LabelList);
-            if (own != null && own.ScrollableHeight > 0) return;
-            e.Handled = true;
-            HideLabels();
-            ScrollViewer graph = FindScroll(Commits);
-            if (graph != null) graph.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
-        }
     }
 }

@@ -142,7 +142,7 @@ namespace Twigline
             }
             AddLine(m);
             AddItem(m, "Reset columns", () => ResetColumns());
-            m.IsOpen = true;
+            OpenMenu(m);
         }
 
         void ShowColumn(string key, bool show)

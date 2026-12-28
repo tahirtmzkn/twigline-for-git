@@ -7,7 +7,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 
 namespace Twigline
 {
@@ -58,7 +57,7 @@ namespace Twigline
             ImageSource kept = null;
             try
             {
-                if (File.Exists(file)) kept = Decode(File.ReadAllBytes(file));
+                if (File.Exists(file)) kept = Pictures.Small(File.ReadAllBytes(file), Pixels);
                 if (kept != null && File.GetLastWriteTimeUtc(file) > DateTime.UtcNow.AddDays(-KeepDays)) return kept;
             }
             catch (IOException) { }
@@ -68,7 +67,7 @@ namespace Twigline
             {
                 string url = UrlOf(email) ?? Ask(slug, sha);
                 byte[] data = url == null ? null : Get(url + (url.Contains("?") ? "&" : "?") + "s=" + Pixels, "image/*");
-                ImageSource image = data == null ? null : Decode(data);
+                ImageSource image = data == null ? null : Pictures.Small(data, Pixels);
                 if (image == null) return kept;
                 Directory.CreateDirectory(Folder);
                 File.WriteAllBytes(file, data);
@@ -123,26 +122,6 @@ namespace Twigline
                 }
                 return m.ToArray();
             }
-        }
-
-        static ImageSource Decode(byte[] data)
-        {
-            try
-            {
-                var b = new BitmapImage();
-                b.BeginInit();
-                b.CacheOption = BitmapCacheOption.OnLoad;
-                b.DecodePixelWidth = Pixels;
-                b.StreamSource = new MemoryStream(data);
-                b.EndInit();
-                b.Freeze();
-                return b;
-            }
-            catch (NotSupportedException) { return null; }
-            catch (ArgumentException) { return null; }
-            catch (FileFormatException) { return null; }
-            catch (IOException) { return null; }
-            catch (System.Runtime.InteropServices.COMException) { return null; }
         }
     }
 }

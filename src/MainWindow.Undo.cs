@@ -12,7 +12,7 @@ namespace Twigline
     /// <summary>Undo and redo.</summary>
     public partial class MainWindow
     {
-        readonly Dictionary<string, UndoLog> undoLogs = new Dictionary<string, UndoLog>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, UndoLog> undoLogs = new Dictionary<string, UndoLog>(Paths.Comparer);
 
         UndoLog LogOf(GitRepo r)
         {

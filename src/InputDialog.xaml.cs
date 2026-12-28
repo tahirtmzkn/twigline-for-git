@@ -16,7 +16,7 @@ namespace Twigline
             if (labelB == null) { LabelB.Visibility = BoxB.Visibility = Visibility.Collapsed; BRequired = false; }
             OkBtn.Content = ok;
             Native.ColorTitleBar(this);
-            Width = Width * Theme.Size / 100;
+            Width = Width * AppTheme.Size / 100;
             Loaded += (s, e) => BoxA.Focus();
         }
 

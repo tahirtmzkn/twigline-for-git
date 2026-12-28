@@ -14,7 +14,7 @@ namespace Twigline
         ConflictFile conflict;
 
         /// <summary>Unfinished answers, so that they are still there after looking at another file.</summary>
-        readonly Dictionary<string, ConflictFile> answers = new Dictionary<string, ConflictFile>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, ConflictFile> answers = new Dictionary<string, ConflictFile>(Paths.Comparer);
 
         /// <summary>Returns false if the file has no conflicts that can be shown side by side.</summary>
         async Task<bool> ShowConflictAsync(FileItem f, bool same, int run)

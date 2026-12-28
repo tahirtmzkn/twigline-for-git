@@ -66,7 +66,7 @@ namespace Twigline
                         Text = System.IO.Path.GetFileName(w.Path.TrimEnd(System.IO.Path.DirectorySeparatorChar)),
                         Extra = w.Missing ? "missing" : w.Branch ?? "detached",
                         Tip = w.Path + "\nBranch: " + (w.Branch ?? "(detached)") + "\nDouble-click to open",
-                        IsCurrent = string.Equals(w.Path, repo.Root, StringComparison.OrdinalIgnoreCase)
+                        IsCurrent = Paths.Comparer.Equals(w.Path, repo.Root)
                     });
             if (Section("s:stashes", "STASHES", snap.Stashes.Count, false))
                 foreach (Stash s in snap.Stashes)

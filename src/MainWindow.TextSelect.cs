@@ -29,45 +29,6 @@ namespace Twigline
         /// <summary>Runs while the mouse is held down and scrolls when it is outside of the list.</summary>
         DispatcherTimer textTimer;
 
-        static bool InNumbers(object source)
-        {
-            for (DependencyObject d = VisualOf(source); d is Visual && !(d is ListBoxItem); d = VisualTreeHelper.GetParent(d))
-                if (d is FrameworkElement && (((FrameworkElement)d).Tag as string) == "numbers") return true;
-            return false;
-        }
-
-        static TextBlock CodeBox(DependencyObject o)
-        {
-            var t = o as TextBlock;
-            if (t != null) return DiffText.GetLine(t) != null ? t : null;
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++)
-            {
-                TextBlock found = CodeBox(VisualTreeHelper.GetChild(o, i));
-                if (found != null) return found;
-            }
-            return null;
-        }
-
-        /// <summary>The position in the text that is nearest to a point of the list.</summary>
-        Place PlaceAt(ListBox list, Point p)
-        {
-            var column = (List<DiffLine>)list.ItemsSource;
-            list.UpdateLayout();
-            ScrollViewer sv = FindScroll(list);
-            int first = Math.Max(0, Math.Min(column.Count - 1, (int)sv.VerticalOffset));
-            var box = (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(first);
-            if (box == null) return new Place { Row = first };
-            int row = first + (int)Math.Floor((p.Y - box.TranslatePoint(new Point(), list).Y) / box.ActualHeight);
-            row = Math.Max(first, Math.Min(row, Math.Min(column.Count, first + (int)Math.Ceiling(sv.ViewportHeight)) - 1));
-            box = (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(row);
-            TextBlock text = box == null ? null : CodeBox(box);
-            if (text == null) return new Place { Row = row };
-            Point at = list.TranslatePoint(p, text);
-            int col = at.X <= 0 ? 0 : new TextRange(text.ContentStart, text.GetPositionFromPoint(new Point(at.X, text.ActualHeight / 2), true)).Text.Length;
-            DiffLine l = column[row];
-            return new Place { Row = row, Col = Math.Max(l.Prefix, Math.Min(l.Text.Length, col)) };
-        }
-
         void StartText(ListBox list, Point p, int clicks, bool extend)
         {
             Place at = PlaceAt(list, p);
@@ -139,7 +100,7 @@ namespace Twigline
         {
             if (textColumn == null) return "";
             var parts = textColumn.Where(l => l.Selected != null).Select(l => l.Text.Substring(l.Selected.Value.Start, Math.Min(l.Text.Length - l.Selected.Value.Start, l.Selected.Value.Length)));
-            return string.Join("\r\n", parts);
+            return string.Join(Environment.NewLine, parts);
         }
 
         /// <summary>A click next to the lines ends the selection. Buttons still act on it, and scrolling keeps it.</summary>

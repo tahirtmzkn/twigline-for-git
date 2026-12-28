@@ -142,7 +142,7 @@ namespace Twigline
             ScrollViewer sv = FindScroll(box);
             if (sv == null) return;
             e.Handled = true;
-            sv.ScrollToHorizontalOffset(sv.HorizontalOffset - e.Delta * 0.75);
+            sv.ScrollToHorizontalOffset(sv.HorizontalOffset - Turned(e) * 0.75);
         }
 
         /// <summary>Loads the diff again with other options and keeps the lines on screen in place.</summary>

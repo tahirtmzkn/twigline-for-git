@@ -13,10 +13,10 @@ namespace Twigline
 
         public Themed<U> Select<U>(Func<T, U> make) where U : class { return new Themed<U>(make(dark), make(light)); }
 
-        public static implicit operator T(Themed<T> v) { return v == null ? null : Theme.Light ? v.light : v.dark; }
+        public static implicit operator T(Themed<T> v) { return v == null ? null : AppTheme.Light ? v.light : v.dark; }
     }
 
-    public static partial class Theme
+    public static partial class AppTheme
     {
         /// <summary>The sizes to choose from, in percent.</summary>
         public static readonly int[] Sizes = { 90, 100, 110, 125, 150 };

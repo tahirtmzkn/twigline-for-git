@@ -44,7 +44,7 @@ namespace Twigline
         /// <summary>The folder of the last clone, or else the one next to the last opened repository.</summary>
         string CloneParent()
         {
-            string last = store.Last == "" ? null : Path.GetDirectoryName(store.Last.TrimEnd('\\'));
+            string last = store.Last == "" ? null : Path.GetDirectoryName(store.Last.TrimEnd(Path.DirectorySeparatorChar));
             return new[] { Settings.Get("clonefolder"), last }.FirstOrDefault(p => p != null && Directory.Exists(p))
                 ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         }
@@ -59,7 +59,7 @@ namespace Twigline
         {
             string root = null;
             if (!await RunAsync("Checking the folder…", null, async ct => root = await GitRepo.FindRootAsync(folder))) return;
-            if (!string.Equals(root, folder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+            if (root == null || !SamePath(root, folder.TrimEnd(Path.DirectorySeparatorChar)))
             {
                 if (root != null && !InputDialog.Confirm(this, "Create repository", "This folder is inside the repository \"" + root
                     + "\". A repository inside another one is tracked separately. Create it anyway?", "Create")) return;
@@ -83,11 +83,9 @@ namespace Twigline
 
         void SaveLayout()
         {
-            Rect r = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
-            if (r.IsEmpty) return;
             try
             {
-                Settings.Set("window", Pack(r.Left, r.Top, r.Width, r.Height, WindowState == WindowState.Maximized ? 1 : 0));
+                SaveWindow();
                 Settings.Set("panels", Pack(SideCol.ActualWidth, RightCol.ActualWidth, ColumnOf(RefKey).Width));
             }
             catch (IOException) { }
@@ -103,18 +101,7 @@ namespace Twigline
                 RightCol.Width = new GridLength(Math.Max(RightCol.MinWidth, Math.Min(p[1], 900)));
                 ColumnOf(RefKey).Width = Math.Max(ColumnOf(RefKey).Min, Math.Min(p[2], 500));
             }
-            if (w == null) return;
-            Width = Math.Max(MinWidth, w[2]);
-            Height = Math.Max(MinHeight, w[3]);
-            var title = new Rect(w[0], w[1], Width, 32);
-            title.Intersect(new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight));
-            if (!title.IsEmpty && title.Width >= 150 && title.Height >= 20)
-            {
-                WindowStartupLocation = WindowStartupLocation.Manual;
-                Left = w[0];
-                Top = w[1];
-            }
-            if (w[4] == 1) WindowState = WindowState.Maximized;
+            if (w != null) RestoreWindow(w);
         }
     }
 }

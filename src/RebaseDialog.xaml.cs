@@ -23,11 +23,12 @@ namespace Twigline
         public RebaseDialog(Window owner, List<RebaseStep> newestFirst, string branch, string upstream, int pushed)
         {
             InitializeComponent();
+            Wire();
             Owner = owner;
             Native.ColorTitleBar(this);
-            Width = Math.Min(Width * Theme.Size / 100, SystemParameters.WorkArea.Width);
-            Height = Math.Min(Height * Theme.Size / 100, SystemParameters.WorkArea.Height);
-            Theme.Fit(this, MinWidth, MinHeight);
+            Width = Math.Min(Width * AppTheme.Size / 100, SystemParameters.WorkArea.Width);
+            Height = Math.Min(Height * AppTheme.Size / 100, SystemParameters.WorkArea.Height);
+            AppTheme.Fit(this, MinWidth, MinHeight);
             start = newestFirst;
             List.ItemsSource = steps = new ObservableCollection<RebaseStep>(newestFirst);
             Info.Text = (start.Count == 1 ? "The newest commit of " : "The newest " + start.Count + " commits of ") + branch + ", in the order of the graph. Drag a commit to move it.";
@@ -42,11 +43,14 @@ namespace Twigline
             Loaded += (s, e) => FocusRow();
         }
 
+        /// <summary>Connects the events that the XAML of the Linux version cannot name.</summary>
+        partial void Wire();
+
         List<RebaseStep> Selected { get { return steps.Where(s => List.SelectedItems.Contains(s)).ToList(); } }
 
         void FocusRow()
         {
-            var item = List.ItemContainerGenerator.ContainerFromItem(List.SelectedItem) as UIElement;
+            FrameworkElement item = MainWindow.BoxOf(List, List.SelectedItem);
             if (item != null) item.Focus(); else List.Focus();
         }
 
@@ -82,7 +86,7 @@ namespace Twigline
         {
             List<RebaseStep> sel = Selected;
             showing = true;
-            MessageBox.Text = sel.Count == 1 ? sel[0].Message.Replace("\n", "\r\n") : "";
+            MessageBox.Text = sel.Count == 1 ? sel[0].Message.Replace("\n", Environment.NewLine) : "";
             MessageBox.IsEnabled = sel.Count == 1 && sel[0].Action != RebaseAction.Drop;
             showing = false;
         }
@@ -188,7 +192,7 @@ namespace Twigline
             int from = steps.IndexOf(dragged), to = from;
             for (int i = 0; i < steps.Count; i++)
             {
-                var row = List.ItemContainerGenerator.ContainerFromIndex(i) as FrameworkElement;
+                FrameworkElement row = MainWindow.BoxAt(List, i);
                 if (row == null) continue;
                 double top = row.TranslatePoint(new Point(), List).Y;
                 if (y >= top && y < top + row.ActualHeight) to = i;

@@ -10,7 +10,7 @@ namespace Twigline
     /// <summary>Solo: showing only some branches in the graph.</summary>
     public partial class MainWindow
     {
-        readonly Dictionary<string, List<string>> solos = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, List<string>> solos = new Dictionary<string, List<string>>(Paths.Comparer);
 
         List<string> SoloOf(GitRepo r)
         {

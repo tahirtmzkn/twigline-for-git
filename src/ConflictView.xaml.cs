@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -64,9 +63,9 @@ namespace Twigline
             {
                 TextBlock title = s == 0 ? CurrentTitle : IncomingTitle;
                 title.Text = (s == 0 ? "Current" : "Incoming") + "   " + f.Labels[s] + (notes[s] == null ? "" : "   (" + notes[s] + ")");
-                title.Foreground = Palette.Lane[s];
+                title.Foreground = (SolidColorBrush)Palette.Lane[s];
             }
-            CurrentList.Tag = IncomingList.Tag = 74 + left.Concat(right).Max(r => r.Text.Sum(c => c == '\t' ? 8 : 1)) * 7.2;
+            CurrentList.Tag = IncomingList.Tag = 74 + left.Concat(right).Max(r => r.Text.Sum(c => c == '\t' ? 8 : 1)) * DiffText.CharWidth;
             CurrentList.ItemsSource = left;
             IncomingList.ItemsSource = right;
             current = Math.Max(0, f.Parts.FindIndex(p => !p.Resolved));
@@ -205,15 +204,12 @@ namespace Twigline
     }
 
     /// <summary>What is behind the text of the result: line numbers and the background of the answers.</summary>
-    public class ResultBack : FrameworkElement
+    public partial class ResultBack
     {
         /// <summary>The height of a line of the result, the same as in the lists above it.</summary>
         public const double LineHeight = 19;
 
         static readonly Themed<SolidColorBrush> OpenB = Palette.Brush("#40D9B43A", "#50E8B820"), OtherB = Palette.Brush("#223D2C", "#DFF4E4");
-        static readonly Themed<SolidColorBrush> NumberF = Palette.Brush("#B38A90A0", "#D05D6578");
-        static readonly Typeface Font = new Typeface("Consolas");
-
         struct Band
         {
             public int From, To;
@@ -223,14 +219,6 @@ namespace Twigline
         readonly List<Band> bands = new List<Band>();
         int lines;
         double offset, height;
-
-        /// <summary>Consolas with more space between the lines. A TextBox mixes up its lines if TextBlock.LineHeight is used for this.</summary>
-        public static FontFamily TallConsolas(double size)
-        {
-            var f = new FontFamily { LineSpacing = LineHeight / size, Baseline = 1.08 };
-            f.FamilyMaps.Add(new FontFamilyMap { Target = "Consolas" });
-            return f;
-        }
 
         /// <summary>The line a position is in, counted from 0.</summary>
         public static int LineAt(string text, int position)
@@ -260,25 +248,6 @@ namespace Twigline
             offset = e.VerticalOffset;
             height = e.ViewportHeight;
             InvalidateVisual();
-        }
-
-        protected override void OnRender(DrawingContext dc)
-        {
-            double right = Math.Max(0, ActualWidth - 12);
-            dc.PushClip(new RectangleGeometry(new Rect(0, 0, ActualWidth, Math.Min(height, ActualHeight))));
-            foreach (Band b in bands)
-            {
-                double top = b.From * LineHeight - offset, bottom = b.To * LineHeight - offset;
-                if (bottom < -2 || top > height + 2) continue;
-                if (b.To == b.From) dc.DrawRectangle(OtherB, null, new Rect(0, top - 1, right, 3));
-                else dc.DrawRectangle(b.Brush, null, new Rect(0, top, right, bottom - top));
-            }
-            for (int i = (int)(offset / LineHeight); i < lines && i * LineHeight < offset + height; i++)
-            {
-                var t = new FormattedText((i + 1).ToString(), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Font, 13, NumberF, null, TextOptions.GetTextFormattingMode(this), VisualTreeHelper.GetDpi(this).PixelsPerDip);
-                dc.DrawText(t, new Point(46 - t.Width, Math.Round(i * LineHeight - offset + (LineHeight - t.Height) / 2)));
-            }
-            dc.Pop();
         }
     }
 }

@@ -11,10 +11,17 @@ namespace Twigline
     public class GraphCell : Control
     {
         public const double LaneW = 24, Pad = 16;
-        const double R = 10, Corner = 8;
+        const double R = 10, Corner = 8, FadedLine = 0.2, FadedNode = 0.3, Bleed = 1;
 
         public static readonly StyledProperty<CommitRow> RowProperty = AvaloniaProperty.Register<GraphCell, CommitRow>("Row");
         public CommitRow Row { get { return GetValue(RowProperty); } set { SetValue(RowProperty, value); } }
+
+        public static readonly StyledProperty<Highlight> HighlightProperty = AvaloniaProperty.Register<GraphCell, Highlight>("Highlight");
+        public Highlight Highlight { get { return GetValue(HighlightProperty); } set { SetValue(HighlightProperty, value); } }
+
+        /// <summary>The zoom of the text size. A change draws the lines again, because their ends depend on it.</summary>
+        public static readonly StyledProperty<ITransform> ZoomProperty = AvaloniaProperty.Register<GraphCell, ITransform>("Zoom");
+        public ITransform Zoom { get { return GetValue(ZoomProperty); } set { SetValue(ZoomProperty, value); } }
 
         static readonly Themed<Pen>[] Solid = Palette.Lane.Select(b => MakePen(b, 2, false)).ToArray();
         static readonly Themed<Pen>[] Dashed = Palette.Lane.Select(b => MakePen(b, 2, true)).ToArray();
@@ -23,32 +30,58 @@ namespace Twigline
         static readonly Themed<SolidColorBrush> Bg = Palette.Brush("#1C1E26", "#FFFFFF");
         static readonly Typeface Face = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
 
-        static GraphCell() { AffectsRender<GraphCell>(RowProperty); }
+        static GraphCell() { AffectsRender<GraphCell>(RowProperty, HighlightProperty, ZoomProperty); }
 
         static Themed<Pen> MakePen(Themed<SolidColorBrush> b, double w, bool dash)
         {
             return b.Select(x => new Pen(x, w, dash ? new DashStyle(new double[] { 2, 2 }, 0) : null));
         }
 
+        /// <summary>Whether a row ends between two pixels of the screen because of the text size. The lines then go a bit further, so that they have no gaps.</summary>
+        double Overlap { get { double end = Bounds.Height * AppTheme.Size / 100 * (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); return Math.Abs(end - Math.Round(end)) < 0.01 ? 0 : Bleed; } }
+
         static double X(int lane) { return Pad + lane * LaneW; }
+
+        /// <returns>The lane at this position; -1 between two lanes.</returns>
+        public static int LaneAt(double x)
+        {
+            int lane = (int)Math.Round((x - Pad) / LaneW);
+            return lane >= 0 && Math.Abs(x - X(lane)) <= R ? lane : -1;
+        }
 
         public override void Render(DrawingContext dc)
         {
             CommitRow row = Row;
             if (row == null) return;
             double h = Bounds.Height, mid = h / 2, cx = X(row.Column);
-            int n = Palette.Lane.Length;
-            if (row.MainLabel != null) dc.DrawLine((Pen)Link[row.MainLabel.Color], new Point(0, mid), new Point(cx, mid));
-            foreach (Seg s in row.Segs)
+            Highlight on = Highlight;
+            bool faded = on != null && !on.Has(row);
+
+            dc.FillRectangle(Brushes.Transparent, new Rect(0, 0, Bounds.Width, h));
+            using (dc.PushClip(new Rect(0, -2 * Bleed, Bounds.Width, h + 4 * Bleed)))
+            {
+                if (row.MainLabel != null)
+                    using (dc.PushOpacity(faded ? FadedLine : 1)) dc.DrawLine((Pen)Link[row.MainLabel.Color], new Point(0, mid), new Point(cx, mid));
+                if (on != null)
+                    using (dc.PushOpacity(FadedLine)) DrawLines(dc, row, s => !on.Has(s));
+                DrawLines(dc, row, s => on == null || on.Has(s));
+                if (faded) dc.DrawEllipse((SolidColorBrush)Bg, null, new Point(cx, mid), row.Parents.Length > 1 ? 5.5 : R, row.Parents.Length > 1 ? 5.5 : R);
+                using (dc.PushOpacity(faded ? FadedNode : 1)) DrawNode(dc, row, new Point(cx, mid));
+            }
+        }
+
+        void DrawLines(DrawingContext dc, CommitRow row, Func<Seg, bool> which)
+        {
+            double h = Bounds.Height, mid = h / 2, cx = X(row.Column), over = Overlap;
+            foreach (Seg s in row.Segs.Where(which))
             {
                 int lane = s.Kind == SegKind.Out ? s.To : s.From;
-                Pen pen = (s.Dashed ? Dashed : Solid)[lane % n];
-                double x = X(lane), end = s.Kind == SegKind.In ? 0 : h;
-                if (s.Kind == SegKind.Pass) dc.DrawLine(pen, new Point(x, 0), new Point(x, h));
+                Pen pen = (s.Dashed ? Dashed : Solid)[lane % Palette.Lane.Length];
+                double x = X(lane), end = s.Kind == SegKind.In ? -over : h + over;
+                if (s.Kind == SegKind.Pass) dc.DrawLine(pen, new Point(x, -over), new Point(x, h + over));
                 else if (x == cx) dc.DrawLine(pen, new Point(x, end), new Point(x, mid));
                 else dc.DrawGeometry(null, pen, Elbow(x, end, cx, mid));
             }
-            DrawNode(dc, row, new Point(cx, mid));
         }
 
         static void DrawNode(DrawingContext dc, CommitRow row, Point c)

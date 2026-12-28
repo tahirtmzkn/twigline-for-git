@@ -76,7 +76,7 @@ namespace Twigline
             m.Timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Min(10, 4 + m.Title.Length / 25)) };
             m.Timer.Tick += (s, e) =>
             {
-                var box = MessageList.ItemContainerGenerator.ContainerFromItem(m) as UIElement;
+                FrameworkElement box = BoxOf(MessageList, m);
                 if (box == null || !box.IsMouseOver) Dismiss(m);
                 else m.Timer.Interval = TimeSpan.FromSeconds(2);
             };

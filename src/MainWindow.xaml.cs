@@ -19,7 +19,7 @@ namespace Twigline
         readonly ProfileStore profiles = new ProfileStore();
         readonly Sidebar sidebar = new Sidebar();
         readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        readonly Dictionary<string, string[]> drafts = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, string[]> drafts = new Dictionary<string, string[]>(Paths.Comparer);
 
         GitRepo repo;
         Snapshot snap;
@@ -34,10 +34,11 @@ namespace Twigline
 
         public MainWindow(string startPath)
         {
-            Theme.Load();
+            AppTheme.Load();
             InitializeComponent();
+            Wire();
             Native.ColorTitleBar(this);
-            Theme.Fit(this, SmallestWidth, SmallestHeight);
+            AppTheme.Fit(this, SmallestWidth, SmallestHeight);
             LoadColumns();
             RestoreLayout();
             Header.SizeChanged += (s, e) => FitColumns();
@@ -58,6 +59,9 @@ namespace Twigline
             timer.Tick += async (s, e) => { if (IsActive) { await PollAsync(); await AutoFetchAsync(); } };
             timer.Start();
         }
+
+        /// <summary>Connects the events that the XAML of the Linux version cannot name.</summary>
+        partial void Wire();
 
         void ShowLogin()
         {
@@ -289,17 +293,6 @@ namespace Twigline
 
         static Visibility Vis(bool b) { return b ? Visibility.Visible : Visibility.Collapsed; }
 
-        internal static ScrollViewer FindScroll(DependencyObject o)
-        {
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++)
-            {
-                DependencyObject c = VisualTreeHelper.GetChild(o, i);
-                ScrollViewer s = c as ScrollViewer ?? FindScroll(c);
-                if (s != null) return s;
-            }
-            return null;
-        }
-
         async void Refresh_Click(object sender, RoutedEventArgs e)
         {
             await RunAsync("Refreshing…", null, ct => ReloadAsync(true));
@@ -480,13 +473,6 @@ namespace Twigline
             if (compare != null && Commits.SelectedItem == r) StopCompare();
             Commits.SelectedItem = r;
             Commits.ScrollIntoView(r);
-        }
-
-        static bool InButton(object o)
-        {
-            for (DependencyObject d = VisualOf(o); d is Visual; d = VisualTreeHelper.GetParent(d))
-                if (d is Button) return true;
-            return false;
         }
 
         async void SideAdd_Click(object sender, RoutedEventArgs e)

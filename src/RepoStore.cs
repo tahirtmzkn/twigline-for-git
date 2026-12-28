@@ -5,6 +5,15 @@ using System.Linq;
 
 namespace Twigline
 {
+    public static class Paths
+    {
+        /// <summary>Windows does not tell upper and lower case apart in the names of files, Linux does.</summary>
+        public static readonly StringComparer Comparer = Path.DirectorySeparatorChar == '\\' ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+        /// <summary>The last part of a path.</summary>
+        public static string NameOf(string path) { return Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar)); }
+    }
+
     /// <summary>The list of added repositories: %APPDATA%\Twigline\repos.txt (the first line is the last opened one).</summary>
     public class RepoStore
     {
@@ -26,7 +35,7 @@ namespace Twigline
 
         public void Add(string path)
         {
-            if (!Repos.Contains(path, StringComparer.OrdinalIgnoreCase)) Repos.Add(path);
+            if (!Repos.Contains(path, Paths.Comparer)) Repos.Add(path);
         }
 
         public void Save()

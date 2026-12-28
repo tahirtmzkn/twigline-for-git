@@ -8,13 +8,16 @@ namespace Twigline
 {
     static class Native
     {
+        /// <summary>Where Recycle puts the files.</summary>
+        public const string Bin = "Recycle Bin";
+
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
         /// <summary>Makes the title bar dark or bright, as the theme is.</summary>
         public static void ColorTitleBar(Window w)
         {
-            int dark = Theme.Light ? 0 : 1;
+            int dark = AppTheme.Light ? 0 : 1;
             DwmSetWindowAttribute(new WindowInteropHelper(w).EnsureHandle(), 20, ref dark, 4);
         }
 

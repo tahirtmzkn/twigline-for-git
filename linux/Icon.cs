@@ -29,7 +29,28 @@ namespace Twigline
             { "\uE7BA", Geometry.Parse("M8,2.5 L14.5,13.5 H1.5 Z M8,6.5 V9.8 M8,11.5 V11.9") },
             { "\uE72C", Geometry.Parse("M13,8 A5,5 0 1 1 11.2,4.2 M11.5,1.5 V4.5 H8.5") },
             { "\uE706", Geometry.Parse("M8,4.8 A3.2,3.2 0 1 1 7.99,4.8 Z M8,1 V2.6 M8,13.4 V15 M1,8 H2.6 M13.4,8 H15 M3,3 L4.2,4.2 M11.8,11.8 L13,13 M3,13 L4.2,11.8 M11.8,4.2 L13,3") },
-            { "\uE711", Geometry.Parse("M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5") }
+            { "\uE711", Geometry.Parse("M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5") },
+            { "\uE70E", Geometry.Parse("M3,10.5 L8,5.5 L13,10.5") },
+            { "\uE713", Geometry.Parse("M12.4,8 A4.4,4.4 0 1 1 12.39,7.9 M9.8,8 A1.8,1.8 0 1 1 9.79,7.9 M8,1.4 V3.6 M8,12.4 V14.6 M1.4,8 H3.6 M12.4,8 H14.6 M3.3,3.3 L4.9,4.9 M11.1,11.1 L12.7,12.7 M3.3,12.7 L4.9,11.1 M11.1,4.9 L12.7,3.3") },
+            { "\uE721", Geometry.Parse("M10.2,6.4 A3.8,3.8 0 1 1 10.19,6.2 M9.3,9.3 L13.5,13.5") },
+            { "\uE74A", Geometry.Parse("M8,13.5 V2.8 M3.5,7.3 L8,2.8 L12.5,7.3") },
+            { "\uE74B", Geometry.Parse("M8,2.5 V13.2 M3.5,8.7 L8,13.2 L12.5,8.7") },
+            { "\uE74D", Geometry.Parse("M2.5,4.2 H13.5 M6,4 V2.5 H10 V4 M4,4.4 L4.7,13.5 H11.3 L12,4.4 M6.7,6.8 V11 M9.3,6.8 V11") },
+            { "\uE756", Geometry.Parse("M1.5,3 H14.5 V13 H1.5 Z M4,6 L6.3,8 L4,10 M7.5,10.5 H11") },
+            { "\uE768", Geometry.Parse("M4,2.5 L13,8 L4,13.5 Z") },
+            { "\uE77B", Geometry.Parse("M10.8,5 A2.8,2.8 0 1 1 10.79,4.9 M2.5,14 A5.5,5.5 0 0 1 13.5,14") },
+            { "\uE783", Geometry.Parse("M14,8 A6,6 0 1 1 13.99,7.9 M8,4.6 V8.6 M8,11 V11.1") },
+            { "\uE790", Geometry.Parse("M8,2 A6,6 0 1 0 8,14 C9.6,14 8.6,12.2 9.2,11.2 C10,10 14,11.4 14,8 A6,6 0 0 0 8,2 M4.8,8 V8.1 M6,5 V5.1 M9.6,4.8 V4.9 M11.6,7.4 V7.5") },
+            { "\uE7A6", Geometry.Parse("M10.5,2.5 L13.5,5.5 L10.5,8.5 M13.5,5.5 H6.5 A4,4 0 0 0 6.5,13.5 H10") },
+            { "\uE7A7", Geometry.Parse("M5.5,2.5 L2.5,5.5 L5.5,8.5 M2.5,5.5 H9.5 A4,4 0 0 1 9.5,13.5 H6") },
+            { "\uE7B3", Geometry.Parse("M1.5,8 C4.5,3 11.5,3 14.5,8 C11.5,13 4.5,13 1.5,8 Z M10,8 A2,2 0 1 1 9.99,7.9") },
+            { "\uE893", Geometry.Parse("M3,2.5 L10.5,8 L3,13.5 Z M12.8,2.5 V13.5") },
+            { "\uE896", Geometry.Parse("M8,2 V10.5 M4.5,7 L8,10.5 L11.5,7 M3,13.5 H13") },
+            { "\uE898", Geometry.Parse("M8,11 V2.5 M4.5,6 L8,2.5 L11.5,6 M3,13.5 H13") },
+            { "\uE8A7", Geometry.Parse("M7,3.5 H2.5 V13.5 H12.5 V9 M9.5,2.5 H13.5 V6.5 M13.5,2.5 L7.5,8.5") },
+            { "\uE8CB", Geometry.Parse("M5,13.5 V2.5 M2,5.5 L5,2.5 L8,5.5 M11,2.5 V13.5 M8,10.5 L11,13.5 L14,10.5") },
+            { "\uE8F1", Geometry.Parse("M2.5,2.5 H5 V13.5 H2.5 Z M5,2.5 H7.5 V13.5 H5 M9,3.4 L11.2,2.8 L13.8,12.8 L11.6,13.4 Z") },
+            { "\uE946", Geometry.Parse("M14,8 A6,6 0 1 1 13.99,7.9 M8,7.4 V11.2 M8,4.9 V5") }
         };
 
         public static readonly StyledProperty<string> GlyphProperty = AvaloniaProperty.Register<Icon, string>("Glyph");

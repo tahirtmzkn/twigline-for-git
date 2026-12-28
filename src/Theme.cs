@@ -6,7 +6,7 @@ using System.Windows.Media;
 namespace Twigline
 {
     /// <summary>The colors and the size of everything in the windows. The XAML files refer to them with DynamicResource, so that a change shows at once.</summary>
-    public static partial class Theme
+    public static partial class AppTheme
     {
         /// <summary>Takes over the saved choice. Has to be called before the first window is made.</summary>
         public static void Load() { Set(Settings.LightTheme, Settings.TextSize); }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -8,16 +7,8 @@ using System.Windows.Media;
 namespace Twigline
 {
     /// <summary>Shows a line in a TextBlock, with colored code and a stronger background for the changed words.</summary>
-    public static class DiffText
+    public static partial class DiffText
     {
-        public static readonly DependencyProperty LineProperty = DependencyProperty.RegisterAttached("Line", typeof(CodeLine), typeof(DiffText), new PropertyMetadata(null, Changed));
-        public static CodeLine GetLine(DependencyObject o) { return (CodeLine)o.GetValue(LineProperty); }
-        public static void SetLine(DependencyObject o, CodeLine value) { o.SetValue(LineProperty, value); }
-
-        public static readonly DependencyProperty SelectionProperty = DependencyProperty.RegisterAttached("Selection", typeof(Mark?), typeof(DiffText), new PropertyMetadata(null, Changed));
-        public static Mark? GetSelection(DependencyObject o) { return (Mark?)o.GetValue(SelectionProperty); }
-        public static void SetSelection(DependencyObject o, Mark? value) { o.SetValue(SelectionProperty, value); }
-
         static readonly Themed<SolidColorBrush> SelectedB = Palette.Brush("#484C9BE8", "#583C8CE0");
         static readonly Dictionary<Brush, Brush> selectedMarks = new Dictionary<Brush, Brush>();
 
@@ -29,17 +20,14 @@ namespace Twigline
             Color low = ((SolidColorBrush)mark).Color, top = ((SolidColorBrush)SelectedB).Color;
             double t = top.A / 255.0, u = low.A / 255.0 * (1 - t), a = t + u;
             Func<byte, byte, byte> mix = (x, y) => (byte)Math.Round((x * t + y * u) / a);
-            b = new SolidColorBrush(Color.FromArgb((byte)Math.Round(a * 255), mix(top.R, low.R), mix(top.G, low.G), mix(top.B, low.B)));
-            b.Freeze();
-            return selectedMarks[mark] = b;
+            var made = new SolidColorBrush(Color.FromArgb((byte)Math.Round(a * 255), mix(top.R, low.R), mix(top.G, low.G), mix(top.B, low.B)));
+            made.Freeze();
+            return selectedMarks[mark] = made;
         }
 
-        static void Changed(DependencyObject o, DependencyPropertyChangedEventArgs e)
+        static void Show(TextBlock box, CodeLine l, Mark? selection)
         {
-            var box = (TextBlock)o;
-            CodeLine l = GetLine(box);
-            Mark? selection = GetSelection(box);
-            box.Inlines.Clear();
+            Clear(box);
             int marks = l == null || l.Marks == null ? 0 : l.Marks.Count, tokens = l == null || l.Tokens == null ? 0 : l.Tokens.Count;
             if (l == null || (marks + tokens == 0 && selection == null)) { box.Text = l == null ? "" : l.Text; return; }
             Mark sel = selection ?? new Mark { Start = int.MaxValue / 2 };
@@ -58,7 +46,7 @@ namespace Twigline
                 box.Inlines.Add(run);
                 pos = end;
             }
-            if (sel.Start + sel.Length > l.Text.Length && sel.Start <= l.Text.Length) box.Inlines.Add(new Run(" ") { Background = SelectedB });
+            if (sel.Start + sel.Length > l.Text.Length && sel.Start <= l.Text.Length) box.Inlines.Add(new Run(" ") { Background = (SolidColorBrush)SelectedB });
         }
 
         /// <summary>Whether a part covers the position; moves the end to where the part begins or ends.</summary>
