@@ -462,7 +462,9 @@ namespace Twigline
         {
             if (Current == null) { ShowError("You are in detached HEAD state. Check out a branch before pulling."); return; }
             string upstream = snap.Status.Upstream;
-            if (upstream == null || (snap.Status.Head != null && !await repo.SharesHistoryAsync(upstream))) { await FirstPullAsync(mode, upstream); return; }
+            bool shared = upstream != null;
+            if (shared && snap.Status.Head != null && !await RunAsync("Checking " + upstream + "…", null, async ct => { shared = await repo.SharesHistoryAsync(upstream); })) return;
+            if (!shared) { await FirstPullAsync(mode, upstream); return; }
             await StashableOp("pull", "pull", "Pulling…", async ct => { await repo.PullAsync(mode, ct); return "Pull completed."; }, true);
         }
 
