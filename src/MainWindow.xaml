@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:g="clr-namespace:Twigline"
-        Title="Twigline" Width="1360" Height="820" Icon="app.ico"
+        PreviewMouseDown="Window_PreviewMouseDown" Title="Twigline" Width="1360" Height="820" Icon="app.ico"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="{DynamicResource TextMode}">
   <Window.Resources>
@@ -607,7 +607,7 @@
       </Grid>
 
       <DockPanel x:Name="DetailPanel" Background="{DynamicResource Panel}" Visibility="Collapsed">
-        <StackPanel x:Name="CompareInfo" DockPanel.Dock="Top" Margin="12,8,12,12" Visibility="Collapsed">
+        <StackPanel x:Name="CompareInfo" MinHeight="242" DockPanel.Dock="Top" Margin="12,8,12,12" Visibility="Collapsed">
           <DockPanel>
             <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Width="20" Height="20" FontSize="10" Margin="6,0,0,0" Click="CompareClose_Click" ToolTip="Stop comparing (Esc)" AutomationProperties.Name="Stop comparing"/>
             <Button x:Name="CompareSwap" DockPanel.Dock="Right" Click="CompareSwap_Click" Padding="7" Margin="0,0,2,0" ToolTip="Swap From and To" AutomationProperties.Name="Swap From and To">
@@ -631,24 +631,26 @@
           <CheckBox x:Name="CompareSince" Content="Only changes made in To since the split" FontSize="12" Margin="0,8,0,0" Click="CompareSince_Click"
                     ToolTip="Leaves out what was changed only in From. This is what merging To into From would bring."/>
         </StackPanel>
-        <StackPanel x:Name="DetailInfo" DockPanel.Dock="Top" Margin="12">
-          <TextBox x:Name="DetailMessage" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto" BorderThickness="0" Padding="8" FontSize="14"/>
-          <TextBlock x:Name="DetailAuthor" Margin="0,10,0,0" TextWrapping="Wrap"/>
-          <TextBlock x:Name="DetailDate" Foreground="{DynamicResource Dim}" Margin="0,2,0,0"/>
-          <WrapPanel Margin="0,6,0,0">
-            <TextBlock Text="commit" Margin="0,0,0,2" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Dim}"/>
-            <Button x:Name="DetailSha" Padding="4,1" Margin="2,0,12,0" FontFamily="Consolas" FontSize="12" Click="DetailSha_Click" ToolTip="Copy the commit SHA" AutomationProperties.Name="Copy the commit SHA"/>
-            <TextBlock x:Name="DetailParentText" Margin="0,0,0,2" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Dim}"/>
-            <ItemsControl x:Name="DetailParents" Focusable="False">
-              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Button Content="{Binding Short}" Padding="4,1" Margin="2,0,0,0" FontFamily="Consolas" FontSize="12" Click="Parent_Click" ToolTip="Go to this commit in the graph" AutomationProperties.Name="{Binding Short}"/>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </WrapPanel>
-        </StackPanel>
+        <DockPanel x:Name="DetailInfo" DockPanel.Dock="Top" Margin="12" Height="238">
+          <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="DetailAuthor" Margin="0,10,0,0" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="DetailDate" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Dim}" Margin="0,2,0,0"/>
+            <WrapPanel Margin="0,6,0,0">
+              <TextBlock Text="commit" Margin="0,0,0,2" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Dim}"/>
+              <Button x:Name="DetailSha" Padding="4,1" Margin="2,0,12,0" FontFamily="Consolas" FontSize="12" Click="DetailSha_Click" ToolTip="Copy the commit SHA" AutomationProperties.Name="Copy the commit SHA"/>
+              <TextBlock x:Name="DetailParentText" Margin="0,0,0,2" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Dim}"/>
+              <ItemsControl x:Name="DetailParents" Focusable="False">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Content="{Binding Short}" Padding="4,1" Margin="2,0,0,0" FontFamily="Consolas" FontSize="12" Click="Parent_Click" ToolTip="Go to this commit in the graph" AutomationProperties.Name="{Binding Short}"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </WrapPanel>
+          </StackPanel>
+          <TextBox x:Name="DetailMessage" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0" Padding="8" FontSize="14"/>
+        </DockPanel>
         <Border DockPanel.Dock="Top" Background="{DynamicResource Bar}" Height="30">
           <DockPanel>
             <Button x:Name="DetailTreeBtn" DockPanel.Dock="Right" Padding="6,2" Margin="4" Click="FileTree_Click" AutomationProperties.Name="Folder tree">
@@ -719,7 +721,7 @@
       </DataTemplate>
     </ItemsControl.ItemTemplate>
   </ItemsControl>
-  <Border x:Name="AuthorsLayer" Background="Transparent" Visibility="Collapsed" MouseLeftButtonDown="AuthorsLayer_MouseDown">
+  <Border x:Name="AuthorsLayer" Visibility="Collapsed">
     <Border x:Name="AuthorsCard" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="8" CornerRadius="10" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Grip}" BorderThickness="1">
       <DockPanel>
         <Grid DockPanel.Dock="Top">

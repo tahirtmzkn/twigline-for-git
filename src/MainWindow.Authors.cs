@@ -50,11 +50,19 @@ namespace Twigline
 
         bool AuthorsOpen { get { return AuthorsLayer.Visibility == Visibility.Visible; } }
 
-        void Authors_Click(object sender, RoutedEventArgs e) { OpenAuthors(); }
+        void Authors_Click(object sender, RoutedEventArgs e) { if (AuthorsOpen) CloseAuthors(); else OpenAuthors(); }
         void AuthorsClear_Click(object sender, RoutedEventArgs e) { ClearAuthors(); AuthorsBox.Focus(); }
         void AuthorsBox_TextChanged(object sender, TextChangedEventArgs e) { ListAuthors(); }
-        void AuthorsLayer_MouseDown(object sender, MouseButtonEventArgs e) { if (e.OriginalSource == AuthorsLayer) CloseAuthors(); }
         void AuthorsList_MouseUp(object sender, MouseButtonEventArgs e) { ToggleAuthor(Context<AuthorItem>(e.OriginalSource)); }
+
+        /// <summary>The rest of the window stays usable while the list is open; a click there also closes the list.</summary>
+        void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (!AuthorsOpen) return;
+            for (DependencyObject d = VisualOf(e.OriginalSource); d is Visual; d = VisualTreeHelper.GetParent(d))
+                if (d == AuthorsCard || d == AuthorsBtn) return;
+            CloseAuthors();
+        }
 
         /// <summary>One person can have commits under several names, so the email decides.</summary>
         static string AuthorOf(CommitRow r) { return (string.IsNullOrEmpty(r.Email) ? r.Author : r.Email).ToLowerInvariant(); }

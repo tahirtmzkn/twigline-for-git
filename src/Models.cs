@@ -183,10 +183,13 @@ namespace Twigline
         public string DateText { get { return IsWip ? "" : Date.ToString(Date.Year == DateTime.Now.Year ? "d MMM HH:mm" : "d MMM yyyy"); } }
         /// <summary>Has both dates if they are different.</summary>
         public string LongDate { get { return Authored == Date ? Long(Date) : "authored " + Long(Authored) + "\ncommitted " + Long(Date); } }
+        /// <summary>The same dates in one line.</summary>
+        public string LineDate { get { return Authored == Date ? Long(Date) : Middle(Authored) + ", committed " + Middle(Date); } }
         CommitTip tip;
         /// <summary>null for the working tree.</summary>
         public CommitTip Tip { get { return IsWip ? null : tip ?? (tip = new CommitTip(this)); } }
         static string Long(DateTime d) { return d.ToString("d MMMM yyyy HH:mm"); }
+        static string Middle(DateTime d) { return d.ToString("d MMM yyyy HH:mm"); }
         public FontWeight SubjectWeight { get { return IsHead ? FontWeights.SemiBold : FontWeights.Normal; } }
 
         public string Initials
