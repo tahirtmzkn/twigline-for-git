@@ -51,7 +51,7 @@ namespace Twigline
 
         GitRepo(string root, string gitDir) { Root = root; this.gitDir = gitDir; }
 
-        public string Name { get { return Path.GetFileName(Root.TrimEnd('\\')); } }
+        public string Name { get { return Path.GetFileName(Root.TrimEnd(Path.DirectorySeparatorChar)); } }
 
         public static async Task<GitRepo> OpenAsync(string folder)
         {
@@ -64,7 +64,7 @@ namespace Twigline
                 throw new GitException(r.Message);
             }
             string[] l = Lines(r.Out);
-            return new GitRepo(l[0].Replace('/', '\\'), l[1].Replace('/', '\\'));
+            return new GitRepo(l[0].Replace('/', Path.DirectorySeparatorChar), l[1].Replace('/', Path.DirectorySeparatorChar));
         }
 
         public async Task<Snapshot> LoadAsync(string oldSignature)
@@ -203,7 +203,7 @@ namespace Twigline
             Worktree w = null;
             foreach (string l in raw.Split('\0'))
             {
-                if (l.StartsWith("worktree ")) { w = new Worktree { Path = l.Substring(9).Replace('/', '\\') }; list.Add(w); }
+                if (l.StartsWith("worktree ")) { w = new Worktree { Path = l.Substring(9).Replace('/', Path.DirectorySeparatorChar) }; list.Add(w); }
                 else if (w == null) continue;
                 else if (l.StartsWith("HEAD ")) w.Sha = l.Substring(5);
                 else if (l.StartsWith("branch refs/heads/")) w.Branch = l.Substring(18);

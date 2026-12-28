@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
-using System.Windows.Controls;
 
 namespace Twigline
 {
@@ -84,13 +83,5 @@ namespace Twigline
             int i = f.Path.IndexOf('/', start);
             return i < 0 || i == f.Path.Length - 1 ? null : f.Path.Substring(start, i - start);
         }
-    }
-
-    public class FileRowTemplates : DataTemplateSelector
-    {
-        public DataTemplate File { get; set; }
-        public DataTemplate Folder { get; set; }
-
-        public override DataTemplate SelectTemplate(object item, DependencyObject container) { return item is FolderRow ? Folder : File; }
     }
 }

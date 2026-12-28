@@ -92,7 +92,7 @@ namespace Twigline
         public static async Task<string> FindRootAsync(string folder)
         {
             GitResult r = await GitRunner.RunAsync(folder, "rev-parse", "--show-toplevel");
-            return r.Ok ? r.Out.Trim().Replace('/', '\\') : null;
+            return r.Ok ? r.Out.Trim().Replace('/', Path.DirectorySeparatorChar) : null;
         }
 
         /// <summary>Turns a folder into a repository. Files that are already in it stay as they are.</summary>

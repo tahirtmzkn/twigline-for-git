@@ -158,7 +158,7 @@ namespace Twigline
             }, GitRunner.Bytes);
         }
 
-        public string FullPath(string relative) { return Path.Combine(Root, relative.Replace('/', '\\')); }
+        public string FullPath(string relative) { return Path.Combine(Root, relative.Replace('/', Path.DirectorySeparatorChar)); }
 
         /// <param name="untrack">Removes tracked files from the repository but keeps them on disk.</param>
         public async Task IgnoreAsync(IEnumerable<string> patterns, IList<FileItem> files, bool untrack)

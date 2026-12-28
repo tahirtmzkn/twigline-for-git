@@ -32,7 +32,7 @@ namespace Twigline
         public GitException(string message) : base(message) { }
     }
 
-    /// <summary>Runs git.exe without opening a window.</summary>
+    /// <summary>Runs git without opening a window.</summary>
     public static class GitRunner
     {
         /// <summary>The signed-in profile; all git operations run on its behalf.</summary>
@@ -108,7 +108,7 @@ namespace Twigline
                 catch (Win32Exception)
                 {
                     if (!Directory.Exists(cwd)) throw new GitException("Folder not found: " + cwd);
-                    throw new GitException("Could not run git. Install Git for Windows (https://git-scm.com/download/win) and restart Twigline.");
+                    throw new GitException("Could not run git. Install " + (Path.DirectorySeparatorChar == '/' ? "it with \"sudo apt install git\"" : "Git for Windows (https://git-scm.com/download/win)") + " and restart Twigline.");
                 }
                 using (ct.Register(() => KillTree(p)))
                 {
@@ -127,8 +127,12 @@ namespace Twigline
         {
             try
             {
+#if NET
+                p.Kill(true);
+#else
                 var k = new ProcessStartInfo("taskkill", "/T /F /PID " + p.Id) { CreateNoWindow = true, UseShellExecute = false };
                 using (Process.Start(k)) { }
+#endif
             }
             catch (Exception) { }
         }

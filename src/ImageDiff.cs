@@ -111,8 +111,6 @@ namespace Twigline
         static string HashOf(ImageVersion v) { return v == null ? null : v.Hash; }
     }
 
-    public enum ImageMode { SideBySide, Swipe, Fade }
-
     /// <summary>Draws two images next to each other, or on top of each other with a handle to go from one to the other.</summary>
     public class ImageCompare : FrameworkElement
     {

@@ -36,6 +36,8 @@ namespace Twigline
         }
     }
 
+    public enum ImageMode { SideBySide, Swipe, Fade }
+
     /// <summary>Preferences and window layout: %APPDATA%\Twigline\settings.txt, one key=value per line.</summary>
     public static class Settings
     {

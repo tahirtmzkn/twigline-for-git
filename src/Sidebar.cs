@@ -63,7 +63,7 @@ namespace Twigline
                     list.Add(new SideNode
                     {
                         Key = "w:" + w.Path, Kind = NodeKind.Worktree, Depth = 1, Tree = w, Path = w.Path, Glyph = "\uF12B",
-                        Text = System.IO.Path.GetFileName(w.Path.TrimEnd('\\')),
+                        Text = System.IO.Path.GetFileName(w.Path.TrimEnd(System.IO.Path.DirectorySeparatorChar)),
                         Extra = w.Missing ? "missing" : w.Branch ?? "detached",
                         Tip = w.Path + "\nBranch: " + (w.Branch ?? "(detached)") + "\nDouble-click to open",
                         IsCurrent = string.Equals(w.Path, repo.Root, StringComparison.OrdinalIgnoreCase)

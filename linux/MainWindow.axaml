@@ -1,0 +1,152 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="using:Twigline"
+        x:Class="Twigline.MainWindow" Title="Twigline" Width="1360" Height="820" MinWidth="900" MinHeight="500">
+  <Window.Resources>
+    <DataTemplate x:Key="FileTpl" x:DataType="g:FileItem">
+      <DockPanel Height="26" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+        <Border DockPanel.Dock="Left" Width="16" Height="16" CornerRadius="4" Margin="6,0,7,0" Background="{Binding StateBack}" ToolTip.Tip="{Binding StateName}">
+          <g:Icon Width="10" Height="10" Glyph="{Binding StateGlyph}" Foreground="{Binding StateFore}"/>
+        </Border>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,6,0" Spacing="4">
+          <TextBlock Text="{Binding AddedText}" Foreground="{DynamicResource AddedText}" FontSize="11" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding RemovedText}" Foreground="{DynamicResource RemovedText}" FontSize="11" VerticalAlignment="Center"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Text="{Binding DirText}" Foreground="{DynamicResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </DataTemplate>
+  </Window.Resources>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Height="48" Padding="14,0,8,0" Background="{DynamicResource Bar}">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="RepoName" FontWeight="SemiBold" Text="No repository selected"/>
+          <TextBlock x:Name="BranchName" FontSize="11" Foreground="{DynamicResource Dim}"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+          <Button x:Name="OpenBtn" Classes="tool" Click="Open_Click">
+            <StackPanel Orientation="Horizontal" Spacing="7"><g:Icon Width="14" Height="14" Glyph="&#xED25;"/><TextBlock Text="Open repository"/></StackPanel>
+          </Button>
+          <Button x:Name="RefreshBtn" Classes="tool" Click="Refresh_Click" ToolTip.Tip="Refresh (F5)"><g:Icon Width="15" Height="15" Glyph="&#xE72C;"/></Button>
+          <Button x:Name="ThemeBtn" Classes="tool" Click="Theme_Click" ToolTip.Tip="Dark or light theme"><g:Icon Width="15" Height="15" Glyph="&#xE706;"/></Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Height="26" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Right" x:Name="VersionText" Margin="8,0,10,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
+        <TextBlock x:Name="StatusText" Classes="status" Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+
+    <Grid Margin="6" ColumnDefinitions="240,6,*,6,350">
+      <Border Classes="card">
+        <ListBox x:Name="Side" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Side_SelectionChanged" Tapped="Side_Tapped">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="g:SideNode">
+              <Grid Height="26" ColumnDefinitions="Auto,Auto,*,Auto" Background="Transparent">
+                <g:Icon Width="14" Height="9" Margin="{Binding Indent}" Glyph="{Binding Chevron}" Foreground="{DynamicResource Dim}"/>
+                <g:Icon Grid.Column="1" Width="14" Height="14" Margin="2,0,7,0" Glyph="{Binding Glyph}" Foreground="{Binding Fore}" IsVisible="{Binding Glyph, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <TextBlock Grid.Column="2" Text="{Binding Text}" FontSize="{Binding Size}" FontWeight="{Binding Weight}" Foreground="{Binding Fore}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="3" Text="{Binding Extra}" FontSize="11" Foreground="{DynamicResource Dim}" Margin="6,0,8,0" MaxWidth="90" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+      <GridSplitter Grid.Column="1"/>
+
+      <Border Classes="card" Grid.Column="2" Background="{DynamicResource Bg}">
+        <Grid>
+          <DockPanel x:Name="GraphPanel">
+            <Border DockPanel.Dock="Top" Height="26" Background="{DynamicResource Panel}">
+              <Grid x:Name="HeaderGrid" Margin="0,0,15,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="170"/><ColumnDefinition Width="60"/><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="100"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="BRANCH / TAG" Margin="12,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="GRAPH" Margin="8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="COMMIT MESSAGE" Margin="8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="3" Text="AUTHOR" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="4" Text="DATE" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
+            <ListBox x:Name="Commits" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Commits_SelectionChanged">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="g:CommitRow">
+                  <Grid Height="30" Margin="0,0,12,0" Background="Transparent" ToolTip.Tip="{Binding RowTip}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="167"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="100"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" IsVisible="{Binding MainLabel, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <Border Margin="6,4,0,4" Padding="6,0" CornerRadius="7" BorderThickness="1" MaxWidth="130" Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}">
+                        <DockPanel>
+                          <g:Icon DockPanel.Dock="Left" Width="12" Height="12" Margin="0,0,5,0" Glyph="{Binding MainLabel.Glyph}"/>
+                          <TextBlock Text="{Binding MainLabel.Text}" FontWeight="{Binding MainLabel.Weight}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                      </Border>
+                      <Border Margin="3,6" Padding="5,0" CornerRadius="6" Background="{DynamicResource Line}" IsVisible="{Binding MoreText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <TextBlock Text="{Binding MoreText}" FontSize="11" VerticalAlignment="Center"/>
+                      </Border>
+                    </StackPanel>
+                    <g:GraphCell Grid.Column="1" Row="{Binding}" Width="{Binding #GraphPanel.Tag, FallbackValue=60}"/>
+                    <TextBlock Grid.Column="2" Classes.wip="{Binding IsWip}" Text="{Binding Subject}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="3" Text="{Binding Author}" Foreground="{DynamicResource Dim}" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="4" Text="{Binding DateText}" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+
+          <DockPanel x:Name="DiffPanel" IsVisible="False" Background="{DynamicResource Bg}">
+            <Border DockPanel.Dock="Top" Height="32" Background="{DynamicResource Bar}">
+              <DockPanel>
+                <Button x:Name="DiffClose" DockPanel.Dock="Right" Classes="tool" Padding="6" Margin="0,0,6,0" VerticalAlignment="Center" Click="DiffClose_Click" ToolTip.Tip="Back to graph (Esc)"><g:Icon Width="12" Height="12" Glyph="&#xE711;"/></Button>
+                <TextBlock x:Name="DiffTitle" Margin="12,0" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+            </Border>
+            <ListBox x:Name="DiffList" Classes="code" Focusable="False" FontFamily="Ubuntu Mono, DejaVu Sans Mono, Liberation Mono, Consolas, monospace" FontSize="13" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="g:DiffLine">
+                  <StackPanel Orientation="Horizontal" Height="19" Background="{Binding Back}">
+                    <TextBlock Text="{Binding OldNo}" Width="44" TextAlignment="Right" Foreground="{Binding NoFore}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding NewNo}" Width="46" TextAlignment="Right" Foreground="{Binding NoFore}" VerticalAlignment="Center"/>
+                    <TextBlock g:DiffText.Line="{Binding}" Margin="12,0" Foreground="{Binding Fore}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+
+          <StackPanel x:Name="Welcome" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+            <TextBlock Text="Twigline for Linux" FontSize="22" HorizontalAlignment="Center"/>
+            <TextBlock Text="A read-only demo: look at the graph, commits and changes of a repository." Foreground="{DynamicResource Dim}" HorizontalAlignment="Center"/>
+            <Button Classes="tool" Background="{DynamicResource Green}" Content="Open repository" HorizontalAlignment="Center" Click="Open_Click"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+      <GridSplitter Grid.Column="3"/>
+
+      <Border Classes="card" Grid.Column="4">
+        <DockPanel x:Name="DetailPanel" IsVisible="False">
+          <StackPanel x:Name="DetailInfo" DockPanel.Dock="Top" Margin="12" Spacing="4">
+            <Border Background="{DynamicResource Bg}" CornerRadius="6" Padding="8">
+              <ScrollViewer MaxHeight="220"><SelectableTextBlock x:Name="DetailMessage" FontSize="14" TextWrapping="Wrap"/></ScrollViewer>
+            </Border>
+            <TextBlock x:Name="DetailAuthor" Margin="0,6,0,0" TextWrapping="Wrap"/>
+            <TextBlock x:Name="DetailDate" Foreground="{DynamicResource Dim}"/>
+            <SelectableTextBlock x:Name="DetailSha" FontFamily="Ubuntu Mono, DejaVu Sans Mono, Consolas, monospace" FontSize="12" Foreground="{DynamicResource Dim}" TextWrapping="Wrap"/>
+          </StackPanel>
+          <Grid RowDefinitions="Auto,*,Auto,*">
+            <Border Height="30" Background="{DynamicResource Bar}"><TextBlock x:Name="FilesTitle" Margin="10,0" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
+            <ListBox x:Name="Files" Grid.Row="1" ItemTemplate="{StaticResource FileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Files_SelectionChanged"/>
+            <Border x:Name="StagedHead" Grid.Row="2" Height="30" Background="{DynamicResource Bar}"><TextBlock x:Name="StagedTitle" Margin="10,0" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
+            <ListBox x:Name="Staged" Grid.Row="3" ItemTemplate="{StaticResource FileTpl}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Files_SelectionChanged"/>
+          </Grid>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>

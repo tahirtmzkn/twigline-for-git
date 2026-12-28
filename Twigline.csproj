@@ -84,6 +84,9 @@
     <Compile Include="src\MainWindow.Files.cs" />
     <Compile Include="src\MainWindow.Highlight.cs" />
     <Compile Include="src\Theme.cs" />
+    <Compile Include="src\ThemeColors.cs" />
+    <Compile Include="src\DiffText.cs" />
+    <Compile Include="src\FileRowTemplates.cs" />
     <Compile Include="src\MainWindow.Look.cs" />
     <Compile Include="src\Models.cs" />
     <Compile Include="src\GraphLayout.cs" />
