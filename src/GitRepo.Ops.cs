@@ -321,11 +321,12 @@ namespace Twigline
         }
 
         /// <param name="quiet">For fetching in the background: never opens a sign-in window and gives up on a stalled connection.</param>
-        public async Task FetchAsync(CancellationToken ct, bool quiet = false)
+        /// <param name="remote">null for all of them.</param>
+        public async Task FetchAsync(CancellationToken ct, bool quiet = false, string remote = null)
         {
             var a = new List<string>(await NetworkArgsAsync());
             if (quiet) a.AddRange(new[] { "-c", "credential.interactive=false", "-c", "core.askPass=true", "-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=30" });
-            a.AddRange(new[] { "fetch", "--all", "--prune" });
+            a.AddRange(remote == null ? new[] { "fetch", "--all", "--prune" } : new[] { "fetch", "--prune", "--", remote });
             Need(await GitRunner.RunAsync(Root, ct, a.ToArray()));
         }
 

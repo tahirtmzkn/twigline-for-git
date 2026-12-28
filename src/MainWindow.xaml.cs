@@ -322,6 +322,8 @@ namespace Twigline
             RepoStatus st = snap.Status;
             if (st.Branch == null) { ShowError("You are in detached HEAD state. Check out a branch before pushing."); return; }
             if (st.Head == null) { ShowError("There are no commits to push."); return; }
+            if (snap.Remotes.Count == 0 && !await AddRemoteAsync("This repository is not connected to a server yet. Create an empty repository there, for example on GitHub or Gitea, and enter its address. After that you can push.")) return;
+            st = snap.Status;
             await GitOp("Pushing…", null, async ct =>
             {
                 string remote = null;
@@ -498,8 +500,10 @@ namespace Twigline
 
         async void SideAdd_Click(object sender, RoutedEventArgs e)
         {
-            if (NodeOf(sender).Key == Sidebar.Tags) { await CreateTagAtHeadAsync(); return; }
-            await NewWorktreeAsync();
+            string section = NodeOf(sender).Key;
+            if (section == Sidebar.Tags) await CreateTagAtHeadAsync();
+            else if (section == Sidebar.Remote) await AddRemoteAsync();
+            else await NewWorktreeAsync();
         }
 
         async Task NewWorktreeAsync()

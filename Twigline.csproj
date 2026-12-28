@@ -49,6 +49,7 @@
     <Compile Include="src\Rebase.cs" />
     <Compile Include="src\GitRepo.Rebase.cs" />
     <Compile Include="src\MainWindow.Palette.cs" />
+    <Compile Include="src\MainWindow.Remotes.cs" />
     <Compile Include="src\MainWindow.Rebase.cs" />
     <Compile Include="src\App.xaml.cs"><DependentUpon>App.xaml</DependentUpon></Compile>
     <Compile Include="src\MainWindow.xaml.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
@@ -87,6 +88,7 @@
     <Compile Include="src\MainWindow.Solo.cs" />
     <Compile Include="src\MainWindow.Labels.cs" />
     <Compile Include="src\MainWindow.Messages.cs" />
+    <Compile Include="src\GitRepo.Remotes.cs" />
     <Compile Include="src\GitRepo.Setup.cs" />
     <Compile Include="src\GitRepo.Counts.cs" />
     <Compile Include="src\FileTree.cs" />

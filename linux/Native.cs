@@ -53,11 +53,12 @@ namespace Twigline
             {
                 Directory.CreateDirectory(Path.Combine(trash, "files"));
                 Directory.CreateDirectory(Path.Combine(trash, "info"));
-                for (int n = 2; File.Exists(Path.Combine(trash, "info", name + ".trashinfo")) || File.Exists(Path.Combine(trash, "files", name)); n++) name = Path.GetFileName(file) + "." + n;
+                for (int n = 2; File.Exists(Path.Combine(trash, "info", name + ".trashinfo")) || File.Exists(Path.Combine(trash, "files", name)) || Directory.Exists(Path.Combine(trash, "files", name)); n++) name = Path.GetFileName(file) + "." + n;
                 string info = Path.Combine(trash, "info", name + ".trashinfo");
                 string from = string.Join("/", file.Split('/').Select(Uri.EscapeDataString));
                 File.WriteAllText(info, "[Trash Info]\nPath=" + from + "\nDeletionDate=" + DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss") + "\n");
-                File.Move(file, Path.Combine(trash, "files", name));
+                if (Directory.Exists(file)) Directory.Move(file, Path.Combine(trash, "files", name));
+                else File.Move(file, Path.Combine(trash, "files", name));
             }
             catch (IOException ex) { throw new GitException("\"" + file + "\" could not be moved to the trash. " + ex.Message); }
             catch (UnauthorizedAccessException ex) { throw new GitException("\"" + file + "\" could not be moved to the trash. " + ex.Message); }

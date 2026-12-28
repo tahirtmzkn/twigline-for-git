@@ -219,6 +219,10 @@ namespace Twigline
             {
                 if (n.Kind == NodeKind.Ref) AddBranchItems(m, n.Ref);
                 else if (n.Kind == NodeKind.Stash) AddStashItems(m, n.Stash);
+                else if (n.Kind == NodeKind.Worktree) AddWorktreeItems(m, n);
+                else if (n.Remote != null) AddRemoteItems(m, n.Remote);
+                else if (n.Key == Sidebar.Remote) AddItem(m, "Add remote…", () => AddRemoteAsync());
+                else if (n.Key == Sidebar.Trees) AddItem(m, "New working tree…", () => NewWorktreeAsync());
                 else if (n.Key == Sidebar.Local) AddItem(m, "Create branch…", () => CreateBranchAtHeadAsync());
                 else if (n.Key == Sidebar.Tags) AddItem(m, "Create tag…", () => CreateTagAtHeadAsync());
             }

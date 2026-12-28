@@ -29,6 +29,7 @@ namespace Twigline
         public string Signature;
         public RepoStatus Status;
         public List<GitRef> Refs;
+        public List<GitRemote> Remotes;
         public List<Worktree> Worktrees;
         public List<Stash> Stashes;
         public List<CommitRow> Rows;
@@ -75,13 +76,15 @@ namespace Twigline
                 "refs/heads", "refs/remotes", "refs/tags");
             Task<GitResult> wt = GitRunner.RunAsync(Root, "worktree", "list", "--porcelain", "-z");
             Task<GitResult> sl = GitRunner.RunAsync(Root, "stash", "list", "-z", "--no-show-signature", "--format=%H%x1f%P%x1f%an%x1f%at%x1f%gs");
-            await Task.WhenAll(st, rf, wt, sl);
+            Task<GitResult> rm = GitRunner.RunAsync(Root, "config", "-z", "--get-regexp", @"^remote\..*\.(url|pushurl)$");
+            await Task.WhenAll(st, rf, wt, sl, rm);
             string statusRaw = Need(st.Result), refsRaw = Need(rf.Result), wtRaw = Need(wt.Result), stashRaw = Need(sl.Result);
 
             var s = new Snapshot
             {
                 Status = ParseStatus(statusRaw),
                 Refs = ParseRefs(refsRaw),
+                Remotes = ParseRemotes(rm.Result.Out),
                 Worktrees = ParseWorktrees(wtRaw),
                 Stashes = ParseStashes(stashRaw)
             };
@@ -90,7 +93,7 @@ namespace Twigline
             s.Status.Stamp = await Task.Run(() => StampOf(s.Status.Unstaged));
             foreach (GitRef r in s.Refs) r.Solo = Solo.Contains(r.FullName);
             Solo.RemoveAll(n => !s.Refs.Any(r => r.FullName == n));
-            s.Signature = s.Status.Head + "|" + s.Status.Branch + "|" + refsRaw + "|" + wtRaw + "|" + stashRaw + "|" + string.Join(" ", Solo);
+            s.Signature = s.Status.Head + "|" + s.Status.Branch + "|" + refsRaw + "|" + rm.Result.Out + "|" + wtRaw + "|" + stashRaw + "|" + string.Join(" ", Solo);
             if (s.Signature == oldSignature) return s;
 
             string[] solo = s.Refs.Where(r => r.Solo).Select(r => r.Sha).Distinct().ToArray();
@@ -217,6 +220,7 @@ namespace Twigline
                 else if (l.StartsWith("locked")) w.Locked = true;
                 else if (l.StartsWith("prunable")) w.Missing = true;
             }
+            if (list.Count > 0) list[0].Main = true;
             return list.Where(x => !x.Bare).ToList();
         }
 
@@ -439,7 +443,7 @@ namespace Twigline
         public async Task<string> DefaultRemoteAsync()
         {
             string[] all = await RemotesAsync();
-            if (all.Length == 0) throw new GitException("This repository has no remote. Add one first with \"git remote add origin <url>\".");
+            if (all.Length == 0) throw new GitException("This repository has no remote. Add one with the + next to REMOTE.");
             return all.Contains("origin") ? "origin" : all[0];
         }
 

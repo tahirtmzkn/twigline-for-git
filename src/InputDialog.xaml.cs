@@ -17,7 +17,7 @@ namespace Twigline
             OkBtn.Content = ok;
             Native.ColorTitleBar(this);
             Width = Width * AppTheme.Size / 100;
-            Loaded += (s, e) => BoxA.Focus();
+            Loaded += (s, e) => { if (labelB != null && A != "" && B == "") BoxB.Focus(); else BoxA.Focus(); };
         }
 
         /// <summary>A yes/cancel question without input fields.</summary>

@@ -185,6 +185,7 @@ namespace Twigline
             press("\uE8A7", "Pop the newest stash", snap.Stashes.Count == 0 ? null : snap.Stashes[0].Text, PopBtn, Pop_Click);
             press(branch, "Create branch…", null, BranchBtn, Branch_Click);
             add("\uE8EC", "Create tag…", null, ready, CreateTagAtHeadAsync);
+            add("\uE753", "Add remote…", null, ready, AddRemoteAsync);
             add("\uF12B", "New working tree…", null, ready, NewWorktreeAsync);
             UndoLog log = LogOf(repo);
             press("\uE7A7", log.Undo.Count == 0 ? "Undo" : "Undo " + log.Undo.Last().Text, "Ctrl+Z", UndoBtn, Undo_Click);

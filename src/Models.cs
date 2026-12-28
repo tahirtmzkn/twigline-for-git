@@ -49,12 +49,27 @@ namespace Twigline
         public string FullName { get { return (Kind == RefKind.Local ? "refs/heads/" : Kind == RefKind.Remote ? "refs/remotes/" : "refs/tags/") + Name; } }
     }
 
+    /// <summary>A repository on a server that this one knows by a name.</summary>
+    public class GitRemote
+    {
+        public string Name, Url;
+
+        /// <summary>null if pushes go to the same address.</summary>
+        public string PushUrl;
+
+        /// <summary>The address without a user name and password.</summary>
+        public string Address { get { return System.Text.RegularExpressions.Regex.Replace(Url, "^(https?://)[^/@]*@", "$1"); } }
+    }
+
     public class Worktree
     {
         public string Path;
         public string Branch;
         public string Sha;
         public bool Bare, Locked, Missing;
+
+        /// <summary>The folder of the repository itself. It cannot be deleted.</summary>
+        public bool Main;
     }
 
     public class RefLabel
