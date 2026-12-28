@@ -123,7 +123,7 @@ namespace Twigline
         static string NameOf(CommitRow r, string name)
         {
             if (r.IsWip) return "Working tree";
-            name = name ?? (r.MainLabel == null ? null : r.MainLabel.Text);
+            name = name ?? (r.MainLabel == null ? null : r.MainLabel.Ref.Name);
             return (name == null ? "" : name + "   ") + r.ShortSha;
         }
 

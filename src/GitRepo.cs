@@ -134,7 +134,8 @@ namespace Twigline
             if (s.Refs.Any(r => r.Solo) && !rows.Any(r => r.IsHead)) rows[0].Parents = new string[0];
             InsertStashes(rows, s.Stashes);
             s.LaneCount = GraphLayout.Compute(rows);
-            foreach (CommitRow r in rows) r.BuildLabels();
+            bool manyRemotes = s.Refs.Where(r => r.Kind == RefKind.Remote).Select(r => r.Name.Split('/')[0]).Distinct().Count() > 1;
+            foreach (CommitRow r in rows) r.BuildLabels(manyRemotes);
             LabelColors.Assign(rows);
             s.Rows = rows;
         }

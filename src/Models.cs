@@ -44,6 +44,8 @@ namespace Twigline
         public bool IsHead;
         public int Ahead, Behind;
         public bool Solo;
+        /// <summary>The name without the remote: origin/main is main.</summary>
+        public string ShortName { get { return Kind == RefKind.Remote ? Name.Substring(Name.IndexOf('/') + 1) : Name; } }
         public string FullName { get { return (Kind == RefKind.Local ? "refs/heads/" : Kind == RefKind.Remote ? "refs/remotes/" : "refs/tags/") + Name; } }
     }
 
@@ -198,19 +200,20 @@ namespace Twigline
         public string RefsTip { get; private set; }
 
         /// <summary>LabelColors sets the colors.</summary>
-        public void BuildLabels()
+        /// <param name="manyRemotes">Keeps the names of the remotes in the labels, except for origin.</param>
+        public void BuildLabels(bool manyRemotes)
         {
             if (Refs.Count == 0) return;
             Labels = Refs.OrderByDescending(r => r.IsHead).ThenBy(r => r.Kind).ThenBy(r => r.Name).Select(r => new RefLabel
             {
                 Ref = r,
-                Text = r.Name,
+                Text = manyRemotes && !r.Name.StartsWith("origin/") ? r.Name : r.ShortName,
                 Glyph = GlyphOf(r),
                 Weight = r.IsHead ? FontWeights.Bold : FontWeights.Normal
             }).ToList();
             MainLabel = Labels[0];
             if (Labels.Count > 1) MoreText = "+" + (Labels.Count - 1);
-            else RefsTip = MainLabel.Text + (MainLabel.Ref.IsHead ? "" : "\nDouble-click to check out");
+            else RefsTip = MainLabel.Ref.Name + (MainLabel.Ref.IsHead ? "" : "\nDouble-click to check out");
         }
 
         static string GlyphOf(GitRef r)

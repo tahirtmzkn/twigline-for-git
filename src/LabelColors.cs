@@ -38,8 +38,7 @@ namespace Twigline
 
         static string KeyOf(GitRef r)
         {
-            if (r.Kind == RefKind.Tag) return "tag " + r.Name;
-            return r.Kind == RefKind.Remote ? r.Name.Substring(r.Name.IndexOf('/') + 1) : r.Name;
+            return r.Kind == RefKind.Tag ? "tag " + r.Name : r.ShortName;
         }
     }
 }

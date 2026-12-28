@@ -40,8 +40,7 @@ namespace Twigline
 
         static bool IsTrunk(GitRef r)
         {
-            string n = r.Kind == RefKind.Remote ? r.Name.Substring(r.Name.IndexOf('/') + 1) : r.Name;
-            return r.Kind != RefKind.Tag && (n == "main" || n == "master");
+            return r.Kind != RefKind.Tag && (r.ShortName == "main" || r.ShortName == "master");
         }
 
         CommitRow Find(string sha)
