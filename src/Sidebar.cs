@@ -39,11 +39,25 @@ namespace Twigline
         public SideNode() { AddVis = Visibility.Collapsed; }
     }
 
+    /// <summary>A section of the sidebar in the strip that is left when the panel is folded.</summary>
+    public class SideTab
+    {
+        public string Key { get; set; }
+        public string Glyph { get; set; }
+        public string Count { get; set; }
+        public string Tip { get; set; }
+    }
+
     /// <summary>Builds the sidebar as a flat list of collapsible rows.</summary>
     public class Sidebar
     {
-        public const string Local = "s:local", Trees = "s:trees", Tags = "s:tags";
+        public const string Local = "s:local", Tags = "s:tags";
+        const string Remote = "s:remote", Trees = "s:trees", Stashes = "s:stashes";
         readonly HashSet<string> collapsed = new HashSet<string> { Tags };
+        static readonly Dictionary<string, string> Glyphs = new Dictionary<string, string>
+        {
+            { Local, "\uE7F8" }, { Remote, "\uE753" }, { Trees, "\uF12B" }, { Stashes, "\uE7B8" }, { Tags, "\uE8EC" }
+        };
         List<SideNode> list;
 
         public void Toggle(SideNode n)
@@ -51,31 +65,40 @@ namespace Twigline
             if (!collapsed.Remove(n.Key)) collapsed.Add(n.Key);
         }
 
+        /// <summary>Makes sure that the section is not collapsed.</summary>
+        public void Open(string key) { collapsed.Remove(key); }
+
+        /// <summary>The sections with the number of their entries.</summary>
+        public static List<SideTab> Strip(IEnumerable<SideNode> nodes)
+        {
+            return nodes.Where(n => n.Kind == NodeKind.Section).Select(n => new SideTab { Key = n.Key, Glyph = Glyphs[n.Key], Count = n.Extra, Tip = n.Text[0] + n.Text.Substring(1).ToLowerInvariant() + ": " + n.Extra }).ToList();
+        }
+
         public List<SideNode> Build(GitRepo repo, Snapshot snap)
         {
             list = new List<SideNode>();
             if (repo == null || snap == null) return list;
 
-            Refs(Local, "LOCAL", RefKind.Local, "\uE7F8", snap);
-            Refs("s:remote", "REMOTE", RefKind.Remote, "\uE753", snap);
+            Refs(Local, "LOCAL", RefKind.Local, snap);
+            Refs(Remote, "REMOTE", RefKind.Remote, snap);
             if (Section(Trees, "WORKING TREES", snap.Worktrees.Count, true))
                 foreach (Worktree w in snap.Worktrees)
                     list.Add(new SideNode
                     {
-                        Key = "w:" + w.Path, Kind = NodeKind.Worktree, Depth = 1, Tree = w, Path = w.Path, Glyph = "\uF12B",
+                        Key = "w:" + w.Path, Kind = NodeKind.Worktree, Depth = 1, Tree = w, Path = w.Path, Glyph = Glyphs[Trees],
                         Text = System.IO.Path.GetFileName(w.Path.TrimEnd(System.IO.Path.DirectorySeparatorChar)),
                         Extra = w.Missing ? "missing" : w.Branch ?? "detached",
                         Tip = w.Path + "\nBranch: " + (w.Branch ?? "(detached)") + "\nDouble-click to open",
                         IsCurrent = Paths.Comparer.Equals(w.Path, repo.Root)
                     });
-            if (Section("s:stashes", "STASHES", snap.Stashes.Count, false))
+            if (Section(Stashes, "STASHES", snap.Stashes.Count, false))
                 foreach (Stash s in snap.Stashes)
                     list.Add(new SideNode
                     {
-                        Key = "h:" + s.Sha, Kind = NodeKind.Stash, Depth = 1, Stash = s, Glyph = "\uE7B8", Text = s.Text,
+                        Key = "h:" + s.Sha, Kind = NodeKind.Stash, Depth = 1, Stash = s, Glyph = Glyphs[Stashes], Text = s.Text,
                         Tip = s.Text + "\n" + s.Date.ToString("d MMM yyyy HH:mm") + "\nRight-click to apply, pop or delete"
                     });
-            Refs(Tags, "TAGS", RefKind.Tag, "\uE8EC", snap);
+            Refs(Tags, "TAGS", RefKind.Tag, snap);
             return list;
         }
 
@@ -90,10 +113,10 @@ namespace Twigline
             return !c;
         }
 
-        void Refs(string key, string title, RefKind kind, string glyph, Snapshot snap)
+        void Refs(string key, string title, RefKind kind, Snapshot snap)
         {
             var refs = snap.Refs.Where(r => r.Kind == kind).ToList();
-            if (Section(key, title, refs.Count, kind != RefKind.Remote)) Folder(key, refs, 0, 1, glyph);
+            if (Section(key, title, refs.Count, kind == RefKind.Tag)) Folder(key, refs, 0, 1, Glyphs[key]);
         }
 
         /// <summary>Turns names such as "feature/login" into a folder tree.</summary>

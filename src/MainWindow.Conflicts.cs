@@ -34,7 +34,7 @@ namespace Twigline
             DiffList.ItemsSource = LeftList.ItemsSource = RightList.ItemsSource = null;
             ClearPicks();
             DiffTitle.Text = f.Tip + "   (conflict)";
-            DiffPanel.Visibility = Visibility.Visible;
+            ShowFilePanel();
             UpdateFileView();
             bool rebase = snap.Status.Op == RepoOp.Rebase;
             ConflictBody.Show(c, f.Path, new[] { rebase ? "the branch you rebase onto" : null, rebase ? "your commit" : null });

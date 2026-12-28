@@ -219,6 +219,31 @@
       </Grid.ColumnDefinitions>
 
       <g:Card>
+      <Grid>
+      <DockPanel x:Name="SideStrip" Visibility="Collapsed">
+        <Button x:Name="SideOpenBtn" DockPanel.Dock="Top" Height="26" Padding="0" Click="SidePanel_Click" ToolTip="Show this panel" AutomationProperties.Name="Show the left panel">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="10" Foreground="{DynamicResource Dim}"/>
+        </Button>
+        <ItemsControl x:Name="SideTabs" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Padding="0,7" Click="SideTab_Click" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="14" HorizontalAlignment="Center" Foreground="{DynamicResource Dim}"/>
+                  <TextBlock Text="{Binding Count}" FontSize="10" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource Accent}"/>
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
+      <DockPanel x:Name="SidePanel">
+        <Grid DockPanel.Dock="Top" Height="26">
+          <TextBlock Text="REPOSITORY" Margin="10,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+          <Button x:Name="SideCloseBtn" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="5" Margin="0,0,6,0" Click="SidePanel_Click" ToolTip="Hide this panel" AutomationProperties.Name="Hide the left panel">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE76B;" FontSize="10" Foreground="{DynamicResource Dim}"/>
+          </Button>
+        </Grid>
       <ListBox x:Name="Side" Padding="0,3" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                PreviewMouseLeftButtonUp="Side_Click" MouseDoubleClick="Side_DoubleClick" KeyDown="Side_KeyDown" ContextMenuOpening="Side_ContextMenuOpening">
         <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
@@ -256,9 +281,11 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+      </DockPanel>
+      </Grid>
       </g:Card>
 
-      <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
+      <GridSplitter x:Name="SideSplit" Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
 
       <g:Card Grid.Column="2" Background="{DynamicResource Bg}">
       <Grid>
@@ -332,7 +359,7 @@
                       <TextBlock Text="{Binding MoreText}" FontSize="11" VerticalAlignment="Center"/>
                     </Border>
                   </Grid>
-                  <g:GraphCell Grid.Column="1" Row="{Binding}" Highlight="{Binding Highlight}" MouseMove="Graph_MouseMove" MouseLeave="Graph_MouseLeave" Width="{Binding ActualWidth, ElementName=HGraph}"/>
+                  <g:GraphCell Grid.Column="1" Row="{Binding}" Highlight="{Binding Highlight}" Selected="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" MouseMove="Graph_MouseMove" MouseLeave="Graph_MouseLeave" Width="{Binding ActualWidth, ElementName=HGraph}"/>
                   <TextBlock x:Name="Msg" Grid.Column="2" Text="{Binding Subject}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   <DockPanel Grid.Column="3" Width="{Binding ActualWidth, ElementName=HAuthor}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}">
                     <Border Width="{Binding ActualWidth, ElementName=HAvatar}">
@@ -497,10 +524,22 @@
       </Grid>
       </g:Card>
 
-      <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="Transparent"/>
+      <GridSplitter x:Name="RightSplit" Grid.Column="3" HorizontalAlignment="Stretch" Background="Transparent"/>
 
       <g:Card Grid.Column="4">
-      <DockPanel>
+      <Grid>
+      <DockPanel x:Name="RightStrip" Visibility="Collapsed" LastChildFill="False">
+        <Button x:Name="RightOpenBtn" DockPanel.Dock="Top" Height="26" Padding="0" Click="RightPanel_Click" ToolTip="Show this panel" AutomationProperties.Name="Show the right panel">
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE76B;" FontSize="10" Foreground="{DynamicResource Dim}"/>
+        </Button>
+      </DockPanel>
+      <DockPanel x:Name="RightPanel">
+        <Grid DockPanel.Dock="Top" Height="26">
+          <TextBlock Text="DETAILS" Margin="10,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+          <Button x:Name="RightCloseBtn" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="5" Margin="0,0,6,0" Click="RightPanel_Click" ToolTip="Hide this panel" AutomationProperties.Name="Hide the right panel">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="10" Foreground="{DynamicResource Dim}"/>
+          </Button>
+        </Grid>
         <Border x:Name="MergeBar" DockPanel.Dock="Top" Background="{DynamicResource MergeBack}" Padding="10,6" Visibility="Collapsed">
           <StackPanel>
             <TextBlock x:Name="OpText" TextWrapping="Wrap"/>
@@ -583,7 +622,19 @@
           <TextBox x:Name="DetailMessage" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto" BorderThickness="0" Padding="8" FontSize="14"/>
           <TextBlock x:Name="DetailAuthor" Margin="0,10,0,0" TextWrapping="Wrap"/>
           <TextBlock x:Name="DetailDate" Foreground="{DynamicResource Dim}" Margin="0,2,0,0"/>
-          <TextBox x:Name="DetailSha" IsReadOnly="True" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Dim}" FontFamily="Consolas" FontSize="12" Padding="0" Margin="-2,8,0,0" TextWrapping="Wrap"/>
+          <WrapPanel Margin="0,6,0,0">
+            <TextBlock Text="commit" Margin="0,0,0,2" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Dim}"/>
+            <Button x:Name="DetailSha" Padding="4,1" Margin="2,0,12,0" FontFamily="Consolas" FontSize="12" Click="DetailSha_Click" ToolTip="Copy the commit SHA" AutomationProperties.Name="Copy the commit SHA"/>
+            <TextBlock x:Name="DetailParentText" Margin="0,0,0,2" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Dim}"/>
+            <ItemsControl x:Name="DetailParents" Focusable="False">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Content="{Binding Short}" Padding="4,1" Margin="2,0,0,0" FontFamily="Consolas" FontSize="12" Click="Parent_Click" ToolTip="Go to this commit in the graph" AutomationProperties.Name="{Binding Short}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </WrapPanel>
         </StackPanel>
         <Border DockPanel.Dock="Top" Background="{DynamicResource Bar}" Height="30">
           <DockPanel>
@@ -602,6 +653,7 @@
       </DockPanel>
       </Grid>
       </DockPanel>
+      </Grid>
       </g:Card>
     </Grid>
   </DockPanel>

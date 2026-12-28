@@ -14,6 +14,9 @@ namespace Twigline
         public static readonly Themed<SolidColorBrush>[] Lane = Hex.Zip(LightHex, (d, l) => Brush(d, l)).ToArray();
         public static readonly Themed<SolidColorBrush>[] LaneDim = Hex.Zip(LightHex, (d, l) => Brush("#55" + d.Substring(1), "#38" + l.Substring(1))).ToArray();
 
+        /// <summary>For the band between a commit in the graph and its message.</summary>
+        public static readonly Themed<SolidColorBrush>[] LaneBand = Hex.Zip(LightHex, (d, l) => Brush("#2A" + d.Substring(1), "#22" + l.Substring(1))).ToArray();
+
         public static Themed<SolidColorBrush> Brush(string dark, string light) { return new Themed<SolidColorBrush>(Brush(dark), Brush(light)); }
 
         public static SolidColorBrush Brush(string hex)
@@ -22,6 +25,13 @@ namespace Twigline
             b.Freeze();
             return b;
         }
+    }
+
+    /// <summary>A commit that can be clicked to go to it.</summary>
+    public class ShaLink
+    {
+        public string Sha { get; set; }
+        public string Short { get { return Sha.Substring(0, 7); } }
     }
 
     public enum RefKind { Local, Remote, Tag }

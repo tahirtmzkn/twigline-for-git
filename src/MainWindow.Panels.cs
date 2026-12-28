@@ -1,0 +1,110 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Twigline
+{
+    /// <summary>Folding the panels on the left and on the right. A folded panel leaves a narrow strip.</summary>
+    public partial class MainWindow
+    {
+        const double StripWidth = 40, SideMin = 140, RightMin = 240;
+
+        double sideWidth = 240, rightWidth = 350;
+        bool sideFolded, rightFolded;
+
+        bool FileOpen { get { return DiffPanel.Visibility == Visibility.Visible; } }
+
+        /// <summary>A file needs the room, so the left panel is folded until the file is closed.</summary>
+        void ShowFilePanel()
+        {
+            DiffPanel.Visibility = Visibility.Visible;
+            FoldPanels();
+        }
+
+        void HideFilePanel()
+        {
+            DiffPanel.Visibility = Visibility.Collapsed;
+            FoldPanels();
+        }
+
+        void FoldPanels()
+        {
+            Fold(SideCol, SidePanel, SideStrip, SideSplit, FileOpen || sideFolded, SideMin, ref sideWidth);
+            Fold(RightCol, RightPanel, RightStrip, RightSplit, rightFolded, RightMin, ref rightWidth);
+        }
+
+        static void Fold(ColumnDefinition column, UIElement panel, UIElement strip, UIElement splitter, bool fold, double min, ref double width)
+        {
+            if (fold == (strip.Visibility == Visibility.Visible)) return;
+            if (fold) width = WidthOf(column, false, width);
+            column.MinWidth = fold ? StripWidth : min;
+            column.MaxWidth = fold ? StripWidth : double.PositiveInfinity;
+            column.Width = new GridLength(fold ? StripWidth : width);
+            panel.Visibility = Vis(!fold);
+            strip.Visibility = Vis(fold);
+            splitter.IsEnabled = !fold;
+        }
+
+        static double WidthOf(ColumnDefinition column, bool folded, double kept)
+        {
+            return folded ? kept : column.ActualWidth > 0 ? column.ActualWidth : column.Width.Value;
+        }
+
+        string PackPanels()
+        {
+            return Pack(WidthOf(SideCol, SideStrip.Visibility == Visibility.Visible, sideWidth), WidthOf(RightCol, rightFolded, rightWidth), ColumnOf(RefKey).Width);
+        }
+
+        void LoadFolded()
+        {
+            string[] folded = (Settings.Get("foldedpanels") ?? "").Split(';');
+            sideFolded = folded.Contains("left");
+            rightFolded = folded.Contains("right");
+            FoldPanels();
+        }
+
+        void SaveFolded()
+        {
+            try { Settings.Set("foldedpanels", string.Join(";", new[] { sideFolded ? "left" : null, rightFolded ? "right" : null }.Where(s => s != null))); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        /// <summary>Opening the left panel closes the open file, because there is no room for both.</summary>
+        void SidePanel_Click(object sender, RoutedEventArgs e)
+        {
+            sideFolded = !FileOpen && !sideFolded;
+            SaveFolded();
+            if (FileOpen) CloseDiff();
+            FoldPanels();
+        }
+
+        void RightPanel_Click(object sender, RoutedEventArgs e)
+        {
+            rightFolded = !rightFolded;
+            SaveFolded();
+            FoldPanels();
+        }
+
+        /// <summary>For things the user has to see in the right panel, such as the buttons that finish a merge.</summary>
+        void OpenRightPanel()
+        {
+            if (rightFolded) RightPanel_Click(null, null);
+        }
+
+        /// <summary>Opens the left panel with this section at the top.</summary>
+        void SideTab_Click(object sender, RoutedEventArgs e)
+        {
+            var tab = Context<SideTab>(sender);
+            if (tab == null) return;
+            sidebar.Open(tab.Key);
+            RefreshSide();
+            SidePanel_Click(null, null);
+            Main.UpdateLayout();
+            ScrollViewer sv = FindScroll(Side);
+            if (sv != null) sv.ScrollToVerticalOffset(Side.Items.Cast<SideNode>().TakeWhile(n => n.Key != tab.Key).Count());
+        }
+    }
+}

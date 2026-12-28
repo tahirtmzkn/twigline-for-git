@@ -86,7 +86,7 @@ namespace Twigline
             try
             {
                 SaveWindow();
-                Settings.Set("panels", Pack(SideCol.ActualWidth, RightCol.ActualWidth, ColumnOf(RefKey).Width));
+                Settings.Set("panels", PackPanels());
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
@@ -97,10 +97,11 @@ namespace Twigline
             double[] p = Unpack("panels", 3), w = Unpack("window", 5);
             if (p != null)
             {
-                SideCol.Width = new GridLength(Math.Max(SideCol.MinWidth, Math.Min(p[0], 700)));
-                RightCol.Width = new GridLength(Math.Max(RightCol.MinWidth, Math.Min(p[1], 900)));
+                SideCol.Width = new GridLength(Math.Max(SideMin, Math.Min(p[0], 700)));
+                RightCol.Width = new GridLength(Math.Max(RightMin, Math.Min(p[1], 900)));
                 ColumnOf(RefKey).Width = Math.Max(ColumnOf(RefKey).Min, Math.Min(p[2], 500));
             }
+            LoadFolded();
             if (w != null) RestoreWindow(w);
         }
     }

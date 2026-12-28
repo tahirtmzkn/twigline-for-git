@@ -286,7 +286,9 @@ namespace Twigline
 
         void RefreshSide()
         {
-            Side.ItemsSource = sidebar.Build(repo, snap);
+            List<SideNode> nodes = sidebar.Build(repo, snap);
+            Side.ItemsSource = nodes;
+            SideTabs.ItemsSource = Sidebar.Strip(nodes);
         }
 
         static string Files(int n) { return n + (n == 1 ? " file" : " files"); }
@@ -477,7 +479,6 @@ namespace Twigline
 
         async void SideAdd_Click(object sender, RoutedEventArgs e)
         {
-            if (NodeOf(sender).Key == Sidebar.Local) { await CreateBranchAtHeadAsync(); return; }
             if (NodeOf(sender).Key == Sidebar.Tags) { await CreateTagAtHeadAsync(); return; }
             await NewWorktreeAsync();
         }
@@ -519,7 +520,7 @@ namespace Twigline
             DetailMessage.Text = row.Subject;
             DetailAuthor.Text = row.Stash != null ? "Stash by " + row.Author : row.Author + " <" + row.Email + ">";
             DetailDate.Text = row.Date.ToString("d MMMM yyyy HH:mm");
-            DetailSha.Text = "commit " + row.Sha + (row.Parents.Length == 0 ? "" : "\nparent " + string.Join(", ", row.Parents.Select(p => p.Substring(0, 7))));
+            ShowIds(row);
             DetailFilesTitle.Text = "Changed files";
             ClearFiles(DetailFiles);
             try
@@ -534,6 +535,23 @@ namespace Twigline
                 await CountLinesAsync(true, row.Sha);
             }
             catch (GitException ex) { ShowError(ex.Message); }
+        }
+
+        void ShowIds(CommitRow row)
+        {
+            List<ShaLink> parents = row.Parents.Select(p => new ShaLink { Sha = p }).ToList();
+            DetailSha.Content = row.Sha.Substring(0, 7);
+            DetailParentText.Text = parents.Count > 1 ? "parents" : "parent";
+            DetailParentText.Visibility = Vis(parents.Count > 0);
+            DetailParents.ItemsSource = parents;
+        }
+
+        void DetailSha_Click(object sender, RoutedEventArgs e) { if (detailSha != null) Copy(detailSha); }
+
+        void Parent_Click(object sender, RoutedEventArgs e)
+        {
+            var link = Context<ShaLink>(sender);
+            if (link != null) GoToCommit(link.Sha);
         }
 
         async void Files_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -578,7 +596,7 @@ namespace Twigline
                 diff = d;
                 images = null;
                 CloseConflict();
-                DiffPanel.Visibility = Visibility.Visible;
+                ShowFilePanel();
                 UpdateFileView();
                 RenderDiff(!same);
             }
@@ -664,7 +682,7 @@ namespace Twigline
         void CloseDiff()
         {
             diffFile = null;
-            DiffPanel.Visibility = Visibility.Collapsed;
+            HideFilePanel();
             diff = null;
             images = null;
             CloseConflict();

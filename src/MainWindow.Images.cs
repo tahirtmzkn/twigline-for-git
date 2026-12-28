@@ -27,7 +27,7 @@ namespace Twigline
             ImageLeftTitle.Text = TitleOf(p.BeforeName, p.Before, p.Before == null ? null : f.OldPath);
             ImageRightTitle.Text = TitleOf(p.AfterName, p.After, f.OldPath == null ? null : f.Path);
             ImageText.Text = p.Result;
-            DiffPanel.Visibility = Visibility.Visible;
+            ShowFilePanel();
             UpdateFileView();
             ShowImageMode();
             return true;

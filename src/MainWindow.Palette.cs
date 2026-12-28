@@ -149,6 +149,9 @@ namespace Twigline
             add(look, "Larger text", "Ctrl++", () => AppTheme.Size < AppTheme.Sizes.Last(), () => { StepTextSize(1); return Task.FromResult(0); });
             add(look, "Smaller text", "Ctrl+-", () => AppTheme.Size > AppTheme.Sizes[0], () => { StepTextSize(-1); return Task.FromResult(0); });
             add(look, "Normal text size", "Ctrl+0", () => AppTheme.Size != 100, () => { StepTextSize(0); return Task.FromResult(0); });
+            string panels = "\uE700";
+            add(panels, SidePanel.Visibility == Visibility.Visible ? "Hide the left panel" : "Show the left panel", null, null, () => { SidePanel_Click(null, null); return Task.FromResult(0); });
+            add(panels, rightFolded ? "Show the right panel" : "Hide the right panel", null, null, () => { RightPanel_Click(null, null); return Task.FromResult(0); });
             foreach (string path in tabs.Concat(store.Repos).Distinct(Paths.Comparer).Where(p => repo == null || !SamePath(p, repo.Root)))
             {
                 string p = path;

@@ -20,6 +20,8 @@ namespace Twigline
             { "\uED25", Geometry.Parse("M1.5,12.5 V3.5 H6 L7.5,5.5 H13 V7.5 M1.5,12.5 L4,7.5 H15 L12.5,12.5 Z") },
             { "\uE7B8", Geometry.Parse("M2,3 H14 V6 H2 Z M3,6 V13 H13 V6 M6.5,8.5 H9.5") },
             { "\uE76C", Geometry.Parse("M5.5,3 L10.5,8 L5.5,13") },
+            { "\uE76B", Geometry.Parse("M10.5,3 L5.5,8 L10.5,13") },
+            { "\uE700", Geometry.Parse("M2,3 H14 V13 H2 Z M6,3 V13") },
             { "\uE70D", Geometry.Parse("M3,5.5 L8,10.5 L13,5.5") },
             { "\uE710", Geometry.Parse("M8,2.5 V13.5 M2.5,8 H13.5") },
             { "\uE738", Geometry.Parse("M2.5,8 H13.5") },

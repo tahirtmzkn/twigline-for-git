@@ -10,7 +10,7 @@ namespace Twigline
     public class GraphCell : FrameworkElement
     {
         public const double LaneW = 24, Pad = 16;
-        const double R = 10, Corner = 8, FadedLine = 0.2, FadedNode = 0.3;
+        const double R = 10, Corner = 8, FadedLine = 0.2, FadedNode = 0.3, EdgeW = 2;
 
         public static readonly DependencyProperty RowProperty = DependencyProperty.Register(
             "Row", typeof(CommitRow), typeof(GraphCell),
@@ -30,6 +30,17 @@ namespace Twigline
         {
             get { return (Highlight)GetValue(HighlightProperty); }
             set { SetValue(HighlightProperty, value); }
+        }
+
+        /// <summary>Whether the row is selected. Its band is stronger then.</summary>
+        public static readonly DependencyProperty SelectedProperty = DependencyProperty.Register(
+            "Selected", typeof(bool), typeof(GraphCell),
+            new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public bool Selected
+        {
+            get { return (bool)GetValue(SelectedProperty); }
+            set { SetValue(SelectedProperty, value); }
         }
 
         static readonly Themed<Pen>[] Solid = Palette.Lane.Select(b => MakePen(b, 2, false)).ToArray();
@@ -79,6 +90,7 @@ namespace Twigline
 
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, h));
             if (faded) dc.PushOpacity(FadedLine);
+            DrawBand(dc, row, cx);
             if (row.MainLabel != null) dc.DrawLine(Link[row.MainLabel.Color], new Point(0, mid), new Point(cx, mid));
             if (faded) dc.Pop();
 
@@ -97,6 +109,16 @@ namespace Twigline
             }
             DrawNode(dc, row, new Point(cx, mid));
             if (faded) dc.Pop();
+        }
+
+        /// <summary>A band in the color of the lane leads from the commit to its message.</summary>
+        void DrawBand(DrawingContext dc, CommitRow row, double cx)
+        {
+            if (row.IsWip) return;
+            int lane = row.Column % Palette.Lane.Length;
+            double end = ActualWidth - EdgeW, h = ActualHeight - 2;
+            if (cx < end) dc.DrawRectangle((Selected ? Palette.LaneDim : Palette.LaneBand)[lane], null, new Rect(cx, 1, end - cx, h));
+            if (end > 0) dc.DrawRectangle(Palette.Lane[lane], null, new Rect(end, 1, EdgeW, h));
         }
 
         void DrawLines(DrawingContext dc, CommitRow row, Func<Seg, bool> which)

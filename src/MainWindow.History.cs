@@ -179,7 +179,7 @@ namespace Twigline
             if (!same) { blame = null; BlameList.ItemsSource = null; }
             bool disk = sha == null || sha == DiffRange.WorkingTree;
             DiffTitle.Text = f.Tip + (disk ? "" : "   @ " + sha.Substring(0, 7));
-            DiffPanel.Visibility = Visibility.Visible;
+            ShowFilePanel();
             UpdateFileView();
             try
             {

@@ -400,6 +400,7 @@ namespace Twigline
         {
             bool op = st.Op != RepoOp.None;
             MergeBar.Visibility = Vis(op || st.HasConflicts);
+            if ((op || st.HasConflicts) && (old == null || (old.Op == RepoOp.None && !old.HasConflicts))) OpenRightPanel();
             ShowOperationText(st);
             ContinueBtn.Visibility = Vis(op && st.Op != RepoOp.Merge);
             SkipBtn.Visibility = Vis(st.Op == RepoOp.Rebase || st.Op == RepoOp.CherryPick);

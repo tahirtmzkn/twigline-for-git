@@ -11,7 +11,7 @@ namespace Twigline
     public class GraphCell : Control
     {
         public const double LaneW = 24, Pad = 16;
-        const double R = 10, Corner = 8, FadedLine = 0.2, FadedNode = 0.3, Bleed = 1;
+        const double R = 10, Corner = 8, FadedLine = 0.2, FadedNode = 0.3, EdgeW = 2, Bleed = 1;
 
         public static readonly StyledProperty<CommitRow> RowProperty = AvaloniaProperty.Register<GraphCell, CommitRow>("Row");
         public CommitRow Row { get { return GetValue(RowProperty); } set { SetValue(RowProperty, value); } }
@@ -23,6 +23,10 @@ namespace Twigline
         public static readonly StyledProperty<ITransform> ZoomProperty = AvaloniaProperty.Register<GraphCell, ITransform>("Zoom");
         public ITransform Zoom { get { return GetValue(ZoomProperty); } set { SetValue(ZoomProperty, value); } }
 
+        /// <summary>Whether the row is selected. Its band is stronger then.</summary>
+        public static readonly StyledProperty<bool> SelectedProperty = AvaloniaProperty.Register<GraphCell, bool>("Selected");
+        public bool Selected { get { return GetValue(SelectedProperty); } set { SetValue(SelectedProperty, value); } }
+
         static readonly Themed<Pen>[] Solid = Palette.Lane.Select(b => MakePen(b, 2, false)).ToArray();
         static readonly Themed<Pen>[] Dashed = Palette.Lane.Select(b => MakePen(b, 2, true)).ToArray();
         static readonly Themed<Pen>[] Link = Palette.LaneDim.Select(b => MakePen(b, 1.5, false)).ToArray();
@@ -30,7 +34,7 @@ namespace Twigline
         static readonly Themed<SolidColorBrush> Bg = Palette.Brush("#1C1E26", "#FFFFFF");
         static readonly Typeface Face = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
 
-        static GraphCell() { AffectsRender<GraphCell>(RowProperty, HighlightProperty, ZoomProperty); }
+        static GraphCell() { AffectsRender<GraphCell>(RowProperty, HighlightProperty, SelectedProperty, ZoomProperty); }
 
         static Themed<Pen> MakePen(Themed<SolidColorBrush> b, double w, bool dash)
         {
@@ -60,6 +64,7 @@ namespace Twigline
             dc.FillRectangle(Brushes.Transparent, new Rect(0, 0, Bounds.Width, h));
             using (dc.PushClip(new Rect(0, -2 * Bleed, Bounds.Width, h + 4 * Bleed)))
             {
+                using (dc.PushOpacity(faded ? FadedLine : 1)) DrawBand(dc, row, cx);
                 if (row.MainLabel != null)
                     using (dc.PushOpacity(faded ? FadedLine : 1)) dc.DrawLine((Pen)Link[row.MainLabel.Color], new Point(0, mid), new Point(cx, mid));
                 if (on != null)
@@ -68,6 +73,16 @@ namespace Twigline
                 if (faded) dc.DrawEllipse((SolidColorBrush)Bg, null, new Point(cx, mid), row.Parents.Length > 1 ? 5.5 : R, row.Parents.Length > 1 ? 5.5 : R);
                 using (dc.PushOpacity(faded ? FadedNode : 1)) DrawNode(dc, row, new Point(cx, mid));
             }
+        }
+
+        /// <summary>A band in the color of the lane leads from the commit to its message.</summary>
+        void DrawBand(DrawingContext dc, CommitRow row, double cx)
+        {
+            if (row.IsWip) return;
+            int lane = row.Column % Palette.Lane.Length;
+            double end = Bounds.Width - EdgeW, h = Bounds.Height - 2;
+            if (cx < end) dc.FillRectangle((SolidColorBrush)(Selected ? Palette.LaneDim : Palette.LaneBand)[lane], new Rect(cx, 1, end - cx, h));
+            if (end > 0) dc.FillRectangle((SolidColorBrush)Palette.Lane[lane], new Rect(end, 1, EdgeW, h));
         }
 
         void DrawLines(DrawingContext dc, CommitRow row, Func<Seg, bool> which)
