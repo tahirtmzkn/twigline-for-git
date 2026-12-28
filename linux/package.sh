@@ -13,7 +13,20 @@ mkdir -p "$root"/{bin,lib/twigline,share/applications,share/icons/hicolor/256x25
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$out/publish" -v q
 
 cp "$out/publish/twigline" "$root/lib/twigline/twigline"
-cp ../LICENSE "$root/share/doc/twigline/copyright"
+tr -d '\r' < ../LICENSE > "$root/share/doc/twigline/copyright"
+packages=$("${DOTNET:-dotnet}" nuget locals global-packages --list | sed 's/^global-packages: //' | tr -d '\r' | tr '\\' '/')
+notices() {
+  printf '\n%s\n%s\n\n' "$(printf '=%.0s' {1..80})" "$1"
+  shift
+  cat "$@" | tr -d '\r'
+}
+{
+  tr -d '\r' < third-party-notices.txt
+  skia=$(ls -d "$packages"/skiasharp.nativeassets.linux/*/ | sort -V | tail -1)
+  net=$(ls -d "$packages"/microsoft.netcore.app.runtime.linux-x64/*/ | sort -V | tail -1)
+  notices "SkiaSharp and HarfBuzzSharp - https://github.com/mono/SkiaSharp" "$skia"LICENSE.txt "$skia"THIRD-PARTY-NOTICES.txt
+  notices ".NET - https://github.com/dotnet/runtime" "$net"LICENSE.TXT "$net"THIRD-PARTY-NOTICES.TXT
+} > "$root/share/doc/twigline/third-party-notices.txt"
 tail -c +23 ../src/app.ico > "$root/share/icons/hicolor/256x256/apps/twigline.png"
 
 cat > "$root/bin/twigline" <<'END'

@@ -4,8 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Twigline</RootNamespace>
     <AssemblyName>twigline</AssemblyName>
-    <Version>1.0.0-demo10</Version>
-    <Copyright>Copyright © 2026 tahirtmzkn</Copyright>
+    <Version>1.0.0-beta</Version>
+    <Copyright>Copyright (c) 2026 The Twigline for Git authors. MIT License.</Copyright>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
