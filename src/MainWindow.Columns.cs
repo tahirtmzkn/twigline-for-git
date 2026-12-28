@@ -17,6 +17,9 @@ namespace Twigline
         /// <summary>A column is only shown if the message keeps this width. For a column the user has chosen the smaller one is enough.</summary>
         const double RoomyMessage = 260, SmallMessage = 120;
 
+        /// <summary>A narrower graph column has an icon as its title.</summary>
+        const double GraphTitleWidth = 56;
+
         class GraphColumn
         {
             public string Key, Name;
@@ -36,7 +39,7 @@ namespace Twigline
             columns = new List<GraphColumn>
             {
                 new GraphColumn { Key = RefKey, Name = "Branch / tag", Default = 170, Min = 60, LeftOfMessage = true, Definition = RefCol, Grip = RefGrip },
-                new GraphColumn { Key = GraphKey, Name = "Graph", Default = 120, Min = 40, LeftOfMessage = true, Definition = GraphCol, Grip = GraphGrip },
+                new GraphColumn { Key = GraphKey, Name = "Graph", Default = 120, Min = GraphPlace.Pad * 2, LeftOfMessage = true, Definition = GraphCol, Grip = GraphGrip },
                 new GraphColumn { Key = AuthorKey, Name = "Author", Default = 112, Min = 48, Definition = AuthorCol, Grip = AuthorGrip },
                 new GraphColumn { Key = DateKey, Name = "Date", Default = 92, Min = 40, Definition = DateCol, Grip = DateGrip },
                 new GraphColumn { Key = ShaKey, Name = "SHA", Default = 64, Min = 40, Definition = ShaCol, Grip = ShaGrip }
@@ -79,6 +82,8 @@ namespace Twigline
                 Show(c, SpaceOf(c));
                 room -= SpaceOf(c);
             }
+            HGraphText.Visibility = Vis(ColumnOf(GraphKey).Width >= GraphTitleWidth);
+            HGraphIcon.Visibility = Vis(ColumnOf(GraphKey).Width < GraphTitleWidth);
             GraphColumn[] optional = { ColumnOf(ShaKey), ColumnOf(AuthorKey), ColumnOf(DateKey) };
             for (int i = 0; i < optional.Length; i++)
                 Show(optional[i], room - optional.Skip(i).Sum(c => SpaceOf(c)) >= (optional[i].Chosen ? SmallMessage : RoomyMessage) ? SpaceOf(optional[i]) : 0);
@@ -173,7 +178,7 @@ namespace Twigline
         void FitGraphColumn()
         {
             if (snap == null) return;
-            ColumnOf(GraphKey).Width = Math.Max(ColumnOf(GraphKey).Min, Math.Min(GraphCell.Pad * 2 + Math.Max(1, snap.LaneCount - 1) * GraphCell.LaneW, 300));
+            ColumnOf(GraphKey).Width = Math.Max(ColumnOf(GraphKey).Min, Math.Min(GraphPlace.Pad * 2 + Math.Max(1, snap.LaneCount - 1) * GraphPlace.LaneW, 300));
             FitColumns();
         }
     }

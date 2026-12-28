@@ -9,8 +9,7 @@ namespace Twigline
     /// <summary>Draws the graph segment of a single commit row.</summary>
     public class GraphCell : FrameworkElement
     {
-        public const double LaneW = 24, Pad = 16;
-        const double R = 10, Corner = 8, FadedLine = 0.2, FadedNode = 0.3, EdgeW = 2;
+        const double R = GraphPlace.R, Corner = 8, FadedLine = 0.2, FadedNode = 0.3, EdgeW = 2;
 
         public static readonly DependencyProperty RowProperty = DependencyProperty.Register(
             "Row", typeof(CommitRow), typeof(GraphCell),
@@ -70,21 +69,13 @@ namespace Twigline
         /// <summary>Whether a row ends between two pixels of the screen because of the text size.</summary>
         double Overlap { get { return ActualHeight * AppTheme.Size % 100 == 0 ? 0 : Bleed; } }
 
-        static double X(int lane) { return Pad + lane * LaneW; }
-
-        /// <returns>The lane at this position; -1 between two lanes.</returns>
-        public static int LaneAt(double x)
-        {
-            int lane = (int)Math.Round((x - Pad) / LaneW);
-            return lane >= 0 && Math.Abs(x - X(lane)) <= R ? lane : -1;
-        }
-
         protected override void OnRender(DrawingContext dc)
         {
             CommitRow row = Row;
             if (row == null) return;
-            double h = ActualHeight, mid = h / 2, cx = X(row.Column);
-            int n = Palette.Lane.Length;
+            double h = ActualHeight, mid = h / 2;
+            var place = new GraphPlace(row, ActualWidth);
+            double cx = place.Node;
             Highlight on = Highlight;
             bool faded = on != null && !on.Has(row);
 
@@ -94,6 +85,7 @@ namespace Twigline
             if (row.MainLabel != null) dc.DrawLine(Link[row.MainLabel.Color], new Point(0, mid), new Point(cx, mid));
             if (faded) dc.Pop();
 
+            dc.PushClip(new RectangleGeometry(new Rect(0, -Bleed, place.LinesEnd, h + 2 * Bleed)));
             if (on != null)
             {
                 dc.PushOpacity(FadedLine);
@@ -101,6 +93,7 @@ namespace Twigline
                 dc.Pop();
             }
             DrawLines(dc, row, s => on == null || on.Has(s));
+            dc.Pop();
 
             if (faded)
             {
@@ -123,13 +116,13 @@ namespace Twigline
 
         void DrawLines(DrawingContext dc, CommitRow row, Func<Seg, bool> which)
         {
-            double h = ActualHeight, mid = h / 2, cx = X(row.Column), over = Overlap;
+            double h = ActualHeight, mid = h / 2, cx = GraphPlace.X(row.Column), over = Overlap;
             int n = Palette.Lane.Length;
             foreach (Seg s in row.Segs.Where(which))
             {
                 int lane = s.Kind == SegKind.Out ? s.To : s.From;
                 Pen pen = (s.Dashed ? Dashed : Solid)[lane % n];
-                double x = X(lane);
+                double x = GraphPlace.X(lane);
                 if (s.Kind == SegKind.Pass) dc.DrawLine(pen, new Point(x, -over), new Point(x, h + over));
                 else
                 {

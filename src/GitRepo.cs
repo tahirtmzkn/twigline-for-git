@@ -135,7 +135,11 @@ namespace Twigline
             InsertStashes(rows, s.Stashes);
             s.LaneCount = GraphLayout.Compute(rows);
             bool manyRemotes = s.Refs.Where(r => r.Kind == RefKind.Remote).Select(r => r.Name.Split('/')[0]).Distinct().Count() > 1;
-            foreach (CommitRow r in rows) r.BuildLabels(manyRemotes);
+            foreach (CommitRow r in rows)
+            {
+                r.LaneCount = s.LaneCount;
+                r.BuildLabels(manyRemotes);
+            }
             LabelColors.Assign(rows);
             s.Rows = rows;
         }
@@ -339,8 +343,16 @@ namespace Twigline
         /// <summary>The full message of every commit in the graph, by SHA.</summary>
         public async Task<Dictionary<string, string>> MessagesAsync()
         {
-            string raw = Need(await GitRunner.RunAsync(Root, new[] { "log", "--date-order", "-z",
-                "--no-show-signature", "-n", MaxCommits.ToString(), "--format=%H%x1f%B" }.Concat(tips).Concat(new[] { "--" }).ToArray()));
+            return await MessagesAsync(new[] { "--date-order", "-n", MaxCommits.ToString() }, tips);
+        }
+
+        /// <summary>The full messages of these commits, by SHA.</summary>
+        public Task<Dictionary<string, string>> MessagesAsync(IEnumerable<string> shas) { return MessagesAsync(new[] { "--no-walk=unsorted" }, shas); }
+
+        async Task<Dictionary<string, string>> MessagesAsync(string[] options, IEnumerable<string> start)
+        {
+            string raw = Need(await GitRunner.RunAsync(Root, new[] { "log", "-z", "--no-show-signature", "--format=%H%x1f%B" }
+                .Concat(options).Concat(start).Concat(new[] { "--" }).ToArray()));
             return raw.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries).Select(r => r.Split(new[] { '\x1f' }, 2))
                 .Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
         }

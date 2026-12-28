@@ -315,7 +315,12 @@
             <ColumnDefinition x:Name="AuthorCol" Width="0"/><ColumnDefinition x:Name="DateCol" Width="0"/><ColumnDefinition x:Name="ShaCol" Width="0"/>
           </Grid.ColumnDefinitions>
           <Border x:Name="HRef"><TextBlock Text="BRANCH / TAG" TextTrimming="CharacterEllipsis" Margin="10,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
-          <Border x:Name="HGraph" Grid.Column="1"><TextBlock Text="GRAPH" TextTrimming="CharacterEllipsis" Margin="8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="HGraph" Grid.Column="1" Background="Transparent" ToolTip="Graph">
+            <Grid>
+              <TextBlock x:Name="HGraphText" Text="GRAPH" TextTrimming="CharacterEllipsis" Margin="8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+              <Path x:Name="HGraphIcon" Data="M3,3 V13 M11,3 V5 C11,9 3,7 3,11" Stroke="{DynamicResource Dim}" StrokeThickness="1.5" Width="14" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+          </Border>
           <Border x:Name="MessageHead" Grid.Column="2"><TextBlock Text="COMMIT MESSAGE" TextTrimming="CharacterEllipsis" Margin="8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
           <Border x:Name="HAvatar" Grid.Column="3" Width="0" HorizontalAlignment="Left"/>
           <Border x:Name="HAuthor" Grid.Column="3"><TextBlock Text="AUTHOR" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" FontSize="11" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/></Border>
@@ -337,7 +342,7 @@
             <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <Grid x:Name="CommitRowGrid" Height="30">
+                <Grid x:Name="CommitRowGrid" Height="30" MouseEnter="Commit_MouseEnter">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
@@ -357,8 +362,8 @@
                     </Border>
                   </Grid>
                   <g:GraphCell Grid.Column="1" Row="{Binding}" Highlight="{Binding Highlight}" Selected="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" MouseMove="Graph_MouseMove" MouseLeave="Graph_MouseLeave" Width="{Binding ActualWidth, ElementName=HGraph}"/>
-                  <TextBlock x:Name="Msg" Grid.Column="2" Text="{Binding Subject}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  <DockPanel Grid.Column="3" Width="{Binding ActualWidth, ElementName=HAuthor}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}">
+                  <TextBlock x:Name="Msg" Grid.Column="2" Text="{Binding Subject}" ToolTip="{Binding Tip}" ToolTipService.ShowDuration="60000" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  <DockPanel Grid.Column="3" Width="{Binding ActualWidth, ElementName=HAuthor}" ToolTip="{Binding Tip}" ToolTipService.ShowDuration="60000" Opacity="{Binding TextOpacity}">
                     <Border Width="{Binding ActualWidth, ElementName=HAvatar}">
                       <Ellipse Width="18" Height="18" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality">
                         <Ellipse.Fill><ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill"/></Ellipse.Fill>
@@ -366,7 +371,7 @@
                     </Border>
                     <TextBlock Text="{Binding Author}" Foreground="{DynamicResource Dim}" Padding="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   </DockPanel>
-                  <TextBlock Grid.Column="4" Padding="0,0,8,0" TextTrimming="CharacterEllipsis" Text="{Binding DateText}" Width="{Binding ActualWidth, ElementName=HDate}" ToolTip="{Binding RowTip}" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="4" Padding="0,0,8,0" TextTrimming="CharacterEllipsis" Text="{Binding DateText}" Width="{Binding ActualWidth, ElementName=HDate}" ToolTip="{Binding Tip}" ToolTipService.ShowDuration="60000" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
                   <TextBlock Grid.Column="5" TextTrimming="CharacterEllipsis" Text="{Binding ShortSha}" Width="{Binding ActualWidth, ElementName=HSha}" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" FontFamily="Consolas" VerticalAlignment="Center"/>
                 </Grid>
                 <DataTemplate.Triggers>
@@ -415,7 +420,7 @@
               <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <Grid Height="24" Background="Transparent" ToolTip="{Binding Commit.RowTip}">
+                  <Grid Height="24" Background="Transparent" ToolTip="{Binding Commit.Tip}" ToolTipService.ShowDuration="60000" MouseEnter="Commit_MouseEnter">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="120"/><ColumnDefinition Width="92"/></Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding Commit.Subject}" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     <TextBlock Grid.Column="1" Text="{Binding Commit.Author}" Margin="0,0,8,0" Foreground="{DynamicResource Dim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>

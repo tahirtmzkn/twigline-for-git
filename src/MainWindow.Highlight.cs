@@ -19,7 +19,7 @@ namespace Twigline
         {
             var cell = (GraphCell)sender;
             if (cell.Row == null || snap == null) return;
-            int lane = GraphCell.LaneAt(e.GetPosition(cell).X);
+            int lane = new GraphPlace(cell.Row, cell.ActualWidth).LaneAt(e.GetPosition(cell).X);
             AskHighlight(lane < 0 ? null : Lines.FromLane(cell.Row, lane));
         }
 

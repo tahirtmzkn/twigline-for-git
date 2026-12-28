@@ -100,6 +100,8 @@ namespace Twigline
         public List<GitRef> Refs = new List<GitRef>();
 
         public int Column;
+        /// <summary>The number of lanes in the whole graph.</summary>
+        public int LaneCount;
         public CommitRow LineTop;
         public List<Seg> Segs = new List<Seg>();
 
@@ -175,11 +177,13 @@ namespace Twigline
         public double TextOpacity { get { return faded || (highlight != null && !highlight.Has(this)) ? 0.35 : 1; } }
 
         public string ShortSha { get { return IsWip ? "" : Sha.Substring(0, 7); } }
-        /// <summary>Short for the list: the time for this year, the year for older commits. RowTip has both.</summary>
+        /// <summary>Short for the list: the time for this year, the year for older commits. Tip has both.</summary>
         public string DateText { get { return IsWip ? "" : Date.ToString(Date.Year == DateTime.Now.Year ? "d MMM HH:mm" : "d MMM yyyy"); } }
         /// <summary>Has both dates if they are different.</summary>
         public string LongDate { get { return Authored == Date ? Long(Date) : "authored " + Long(Authored) + "\ncommitted " + Long(Date); } }
-        public string RowTip { get { return IsWip ? null : Subject + "\n\n" + Author + "\n" + LongDate + "\n" + ShortSha; } }
+        CommitTip tip;
+        /// <summary>null for the working tree.</summary>
+        public CommitTip Tip { get { return IsWip ? null : tip ?? (tip = new CommitTip(this)); } }
         static string Long(DateTime d) { return d.ToString("d MMMM yyyy HH:mm"); }
         public FontWeight SubjectWeight { get { return IsHead ? FontWeights.SemiBold : FontWeights.Normal; } }
 

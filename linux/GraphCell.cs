@@ -10,8 +10,7 @@ namespace Twigline
     /// <summary>Draws the graph segment of a single commit row, like the control of the same name in the Windows version.</summary>
     public class GraphCell : Control
     {
-        public const double LaneW = 24, Pad = 16;
-        const double R = 10, Corner = 8, FadedLine = 0.2, FadedNode = 0.3, EdgeW = 2, Bleed = 1;
+        const double R = GraphPlace.R, Corner = 8, FadedLine = 0.2, FadedNode = 0.3, EdgeW = 2, Bleed = 1;
 
         public static readonly StyledProperty<CommitRow> RowProperty = AvaloniaProperty.Register<GraphCell, CommitRow>("Row");
         public CommitRow Row { get { return GetValue(RowProperty); } set { SetValue(RowProperty, value); } }
@@ -44,20 +43,13 @@ namespace Twigline
         /// <summary>Whether a row ends between two pixels of the screen because of the text size. The lines then go a bit further, so that they have no gaps.</summary>
         double Overlap { get { double end = Bounds.Height * AppTheme.Size / 100 * (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1); return Math.Abs(end - Math.Round(end)) < 0.01 ? 0 : Bleed; } }
 
-        static double X(int lane) { return Pad + lane * LaneW; }
-
-        /// <returns>The lane at this position; -1 between two lanes.</returns>
-        public static int LaneAt(double x)
-        {
-            int lane = (int)Math.Round((x - Pad) / LaneW);
-            return lane >= 0 && Math.Abs(x - X(lane)) <= R ? lane : -1;
-        }
-
         public override void Render(DrawingContext dc)
         {
             CommitRow row = Row;
             if (row == null) return;
-            double h = Bounds.Height, mid = h / 2, cx = X(row.Column);
+            double h = Bounds.Height, mid = h / 2;
+            var place = new GraphPlace(row, Bounds.Width);
+            double cx = place.Node;
             Highlight on = Highlight;
             bool faded = on != null && !on.Has(row);
 
@@ -67,9 +59,12 @@ namespace Twigline
                 using (dc.PushOpacity(faded ? FadedLine : 1)) DrawBand(dc, row, cx);
                 if (row.MainLabel != null)
                     using (dc.PushOpacity(faded ? FadedLine : 1)) dc.DrawLine((Pen)Link[row.MainLabel.Color], new Point(0, mid), new Point(cx, mid));
-                if (on != null)
-                    using (dc.PushOpacity(FadedLine)) DrawLines(dc, row, s => !on.Has(s));
-                DrawLines(dc, row, s => on == null || on.Has(s));
+                using (dc.PushClip(new Rect(0, -2 * Bleed, place.LinesEnd, h + 4 * Bleed)))
+                {
+                    if (on != null)
+                        using (dc.PushOpacity(FadedLine)) DrawLines(dc, row, s => !on.Has(s));
+                    DrawLines(dc, row, s => on == null || on.Has(s));
+                }
                 if (faded) dc.DrawEllipse((SolidColorBrush)Bg, null, new Point(cx, mid), row.Parents.Length > 1 ? 5.5 : R, row.Parents.Length > 1 ? 5.5 : R);
                 using (dc.PushOpacity(faded ? FadedNode : 1)) DrawNode(dc, row, new Point(cx, mid));
             }
@@ -87,12 +82,12 @@ namespace Twigline
 
         void DrawLines(DrawingContext dc, CommitRow row, Func<Seg, bool> which)
         {
-            double h = Bounds.Height, mid = h / 2, cx = X(row.Column), over = Overlap;
+            double h = Bounds.Height, mid = h / 2, cx = GraphPlace.X(row.Column), over = Overlap;
             foreach (Seg s in row.Segs.Where(which))
             {
                 int lane = s.Kind == SegKind.Out ? s.To : s.From;
                 Pen pen = (s.Dashed ? Dashed : Solid)[lane % Palette.Lane.Length];
-                double x = X(lane), end = s.Kind == SegKind.In ? -over : h + over;
+                double x = GraphPlace.X(lane), end = s.Kind == SegKind.In ? -over : h + over;
                 if (s.Kind == SegKind.Pass) dc.DrawLine(pen, new Point(x, -over), new Point(x, h + over));
                 else if (x == cx) dc.DrawLine(pen, new Point(x, end), new Point(x, mid));
                 else dc.DrawGeometry(null, pen, Elbow(x, end, cx, mid));

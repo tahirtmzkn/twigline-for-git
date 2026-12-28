@@ -20,6 +20,20 @@
       </Setter>
     </Style>
 
+    <DataTemplate DataType="{x:Type g:CommitTip}">
+      <StackPanel MaxWidth="640" Margin="0,3">
+        <TextBlock Text="{Binding Subject}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock Text="{Binding Body}" Visibility="{Binding BodyVis}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,6,0,0">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Sha}" FontFamily="Consolas" Foreground="{DynamicResource Dim}" Margin="16,0,0,0"/>
+            <TextBlock Text="{Binding Author}" Margin="0,0,12,0"/>
+            <TextBlock Text="{Binding Date}" Foreground="{DynamicResource Dim}"/>
+          </DockPanel>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
+
     <Style TargetType="g:Card">
       <Setter Property="CornerRadius" Value="8"/>
       <Setter Property="BorderThickness" Value="1"/>
