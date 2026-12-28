@@ -78,6 +78,7 @@
     <Compile Include="src\MainWindow.TextSelect.cs" />
     <Compile Include="src\MainWindow.Tabs.cs" />
     <Compile Include="src\MainWindow.Avatars.cs" />
+    <Compile Include="src\MainWindow.ColumnOrder.cs" />
     <Compile Include="src\MainWindow.Columns.cs" />
     <Compile Include="src\MainWindow.Panels.cs" />
     <Compile Include="src\Avatars.cs" />

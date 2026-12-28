@@ -26,12 +26,6 @@ namespace Twigline
 
         ColumnDefinition SideCol { get { return Body.ColumnDefinitions[0]; } }
         ColumnDefinition RightCol { get { return Body.ColumnDefinitions[4]; } }
-        ColumnDefinition RefCol { get { return Header.ColumnDefinitions[0]; } }
-        ColumnDefinition GraphCol { get { return Header.ColumnDefinitions[1]; } }
-        ColumnDefinition AuthorCol { get { return Header.ColumnDefinitions[3]; } }
-        ColumnDefinition DateCol { get { return Header.ColumnDefinitions[4]; } }
-        ColumnDefinition BuildCol { get { return Header.ColumnDefinitions[5]; } }
-        ColumnDefinition ShaCol { get { return Header.ColumnDefinitions[6]; } }
 
         /// <summary>Only for the designer and the XAML loader.</summary>
         public MainWindow() : this(null) { }
@@ -43,7 +37,14 @@ namespace Twigline
             Tabs.AddHandler(PointerMovedEvent, (s, e) => Tabs_MouseMove(Tabs, e), RoutingStrategies.Tunnel);
             Tabs.AddHandler(PointerReleasedEvent, (s, e) => { if (e.InitialPressMouseButton == MouseButton.Left) Tabs_MouseUp(Tabs, e); }, RoutingStrategies.Tunnel);
             Tabs.PointerCaptureLost += (s, e) => { if (e.Source == Tabs) EndTabDrag(); };
-            HeaderBar.PointerReleased += (s, e) => { if (e.InitialPressMouseButton == MouseButton.Right) Header_RightClick(HeaderBar, e); };
+            HeaderBar.PointerPressed += (s, e) => { if (IsLeft(e)) Header_MouseDown(HeaderBar, e); };
+            HeaderBar.PointerMoved += (s, e) => Header_MouseMove(HeaderBar, e);
+            HeaderBar.PointerReleased += (s, e) =>
+            {
+                if (e.InitialPressMouseButton == MouseButton.Right) Header_RightClick(HeaderBar, e);
+                if (e.InitialPressMouseButton == MouseButton.Left) Header_MouseUp(HeaderBar, e);
+            };
+            HeaderBar.PointerCaptureLost += (s, e) => { if (e.Source == HeaderBar) EndColumnDrag(); };
             DiffBody.AddHandler(PointerReleasedEvent, (s, e) => { if (e.InitialPressMouseButton == MouseButton.Left) Diff_MouseUp(DiffBody, e); }, RoutingStrategies.Tunnel);
             PaletteLayer.PointerPressed += (s, e) => { if (IsLeft(e)) PaletteLayer_MouseDown(PaletteLayer, e); };
             AddHandler(PointerPressedEvent, (s, e) => { if (TopLevel.GetTopLevel(e.Source as Visual) == this) Window_PreviewMouseDown(this, e); }, RoutingStrategies.Tunnel);

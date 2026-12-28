@@ -302,11 +302,11 @@
               <DataTemplate x:DataType="g:CommitRow">
                 <Grid x:Name="CommitRowGrid" Height="30" PointerEntered="Commit_MouseEnter">
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
                   <Border x:Name="ComparedMark" Grid.ColumnSpan="7" Margin="3,0" CornerRadius="6" Background="{DynamicResource Sel}" IsVisible="{Binding Compared}"/>
-                  <Grid Width="{Binding #HRef.Bounds.Width}" ToolTip.Tip="{Binding RefsTip}" Background="Transparent" PointerEntered="Refs_MouseEnter" PointerExited="Refs_MouseLeave" PointerPressed="Refs_Pressed">
+                  <Grid Grid.Column="{Binding #HRef.(Grid.Column)}" Width="{Binding #HRef.Bounds.Width}" ToolTip.Tip="{Binding RefsTip}" Background="Transparent" PointerEntered="Refs_MouseEnter" PointerExited="Refs_MouseLeave" PointerPressed="Refs_Pressed">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Border x:Name="Chip" Opacity="{Binding TextOpacity}" PointerPressed="Chip_Pressed" IsVisible="{Binding MainLabel, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="6,4,0,4" CornerRadius="7" BorderThickness="1" Padding="6,0" HorizontalAlignment="Right"
                             Background="{Binding MainLabel.Back}" BorderBrush="{Binding MainLabel.Edge}">
@@ -320,24 +320,26 @@
                       <TextBlock Text="{Binding MoreText}" FontSize="11" VerticalAlignment="Center"/>
                     </Border>
                   </Grid>
-                  <g:GraphCell Dimmed="{Binding Faded}" Zoom="{DynamicResource Zoom}" Grid.Column="1" Row="{Binding}" Highlight="{Binding Highlight}" Selected="{Binding $parent[ListBoxItem].IsSelected}" PointerMoved="Graph_MouseMove" PointerExited="Graph_MouseLeave" Width="{Binding #HGraph.Bounds.Width}"/>
-                  <TextBlock x:Name="Msg" Classes="message" Classes.wip="{Binding IsWip}" Grid.Column="2" Text="{Binding Subject}" Background="Transparent" ToolTip.Tip="{Binding Tip}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  <DockPanel Grid.Column="3" Width="{Binding #HAuthor.Bounds.Width}" Background="Transparent" ToolTip.Tip="{Binding Tip}" Opacity="{Binding TextOpacity}">
+                  <g:GraphCell Dimmed="{Binding Faded}" Zoom="{DynamicResource Zoom}" Grid.Column="{Binding #HGraph.(Grid.Column)}" Row="{Binding}" Highlight="{Binding Highlight}" Selected="{Binding $parent[ListBoxItem].IsSelected}" PointerMoved="Graph_MouseMove" PointerExited="Graph_MouseLeave" Width="{Binding #HGraph.Bounds.Width}"/>
+                  <Border Grid.Column="{Binding #MessageHead.(Grid.Column)}" Width="{Binding #MessageHead.Bounds.Width}">
+                    <TextBlock x:Name="Msg" Classes="message" Classes.wip="{Binding IsWip}" Text="{Binding Subject}" Background="Transparent" ToolTip.Tip="{Binding Tip}" Opacity="{Binding TextOpacity}" FontWeight="{Binding SubjectWeight}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  </Border>
+                  <DockPanel Grid.Column="{Binding #HAuthor.(Grid.Column)}" Margin="{Binding #HAuthor.Margin}" Width="{Binding #HAuthor.Bounds.Width}" Background="Transparent" ToolTip.Tip="{Binding Tip}" Opacity="{Binding TextOpacity}">
                     <Border Width="{Binding #HAvatar.Bounds.Width}">
                       <Border Width="18" Height="18" CornerRadius="9" ClipToBounds="True" HorizontalAlignment="Left"><Image Source="{Binding Avatar}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border>
                     </Border>
                     <TextBlock Text="{Binding Author}" Foreground="{DynamicResource Dim}" Padding="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                   </DockPanel>
-                  <TextBlock Grid.Column="4" Padding="0,0,8,0" TextTrimming="CharacterEllipsis" Text="{Binding DateText}" Width="{Binding #HDate.Bounds.Width}" Background="Transparent" ToolTip.Tip="{Binding Tip}" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
-                  <Border Grid.Column="5" Width="{Binding #HBuild.Bounds.Width}" Opacity="{Binding TextOpacity}">
+                  <TextBlock Grid.Column="{Binding #HDate.(Grid.Column)}" Margin="{Binding #HDate.Margin}" Padding="0,0,8,0" TextTrimming="CharacterEllipsis" Text="{Binding DateText}" Width="{Binding #HDate.Bounds.Width}" Background="Transparent" ToolTip.Tip="{Binding Tip}" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
+                  <Border Grid.Column="{Binding #HBuild.(Grid.Column)}" Margin="{Binding #HBuild.Margin}" Width="{Binding #HBuild.Bounds.Width}" Opacity="{Binding TextOpacity}">
                     <Border Width="26" HorizontalAlignment="Left" Margin="0,0,2,0" Background="Transparent" Cursor="Hand" IsVisible="{Binding Build, Converter={x:Static ObjectConverters.IsNotNull}}" PointerPressed="Build_Pressed" ToolTip.Tip="{Binding Build.Tip}">
                       <Panel>
                         <g:Icon Glyph="{Binding Build.Glyph}" Foreground="{Binding Build.Color}" Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        <Ellipse Width="9" Height="9" Fill="{Binding Build.DotColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Ellipse Width="10" Height="10" Fill="{Binding Build.DotColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Panel>
                     </Border>
                   </Border>
-                  <TextBlock Grid.Column="6" TextTrimming="CharacterEllipsis" Text="{Binding ShortSha}" Width="{Binding #HSha.Bounds.Width}" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" FontFamily="{x:Static g:DiffText.Mono}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="{Binding #HSha.(Grid.Column)}" Margin="{Binding #HSha.Margin}" Padding="0,0,8,0" TextTrimming="CharacterEllipsis" Text="{Binding ShortSha}" Width="{Binding #HSha.Bounds.Width}" Opacity="{Binding TextOpacity}" Foreground="{DynamicResource Dim}" FontFamily="{x:Static g:DiffText.Mono}" VerticalAlignment="Center"/>
                 </Grid>
               </DataTemplate>
             </w:ListBox.ItemTemplate>
@@ -353,6 +355,13 @@
           </StackPanel>
         </Grid>
       </DockPanel>
+
+      <Grid x:Name="DropLayer" ClipToBounds="True" IsHitTestVisible="False" IsVisible="False">
+        <Border x:Name="DropLine" Width="3" HorizontalAlignment="Left" CornerRadius="1.5" Background="{DynamicResource Accent}"/>
+        <Border x:Name="DragTitle" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="10,0" CornerRadius="6" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Accent}" BorderThickness="1">
+          <TextBlock x:Name="DragTitleText" FontSize="11" VerticalAlignment="Center"/>
+        </Border>
+      </Grid>
 
       <DockPanel x:Name="DiffPanel" Background="{DynamicResource Bg}" IsVisible="False">
         <DockPanel DockPanel.Dock="Top" Background="{DynamicResource Panel}" Height="34">

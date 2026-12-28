@@ -46,12 +46,19 @@ namespace Twigline
 
         public bool Unfinished { get { return jobs.Any(j => j.State == BuildState.Running); } }
 
-        public string Glyph { get { return State == BuildState.Passed ? "\uE73E" : State == BuildState.Failed ? "\uE711" : State == BuildState.Running ? "" : "\uE738"; } }
+        /// <summary>A dash for a build without a result. The other ones have a dot.</summary>
+        public string Glyph { get { return DotColor == null ? "\uE738" : ""; } }
 
-        public Brush Color { get { return State == BuildState.Passed ? Message.ColorOf(MessageKind.Done) : State == BuildState.Failed ? Message.ColorOf(MessageKind.Error) : (Brush)(SolidColorBrush)Gray; } }
+        public Brush Color { get { return (SolidColorBrush)Gray; } }
 
-        /// <summary>A build that is still running has a dot instead of a symbol.</summary>
-        public Brush DotColor { get { return State == BuildState.Running ? (SolidColorBrush)Yellow : null; } }
+        public Brush DotColor
+        {
+            get
+            {
+                if (State == BuildState.Running) return (SolidColorBrush)Yellow;
+                return State == BuildState.Passed ? Message.ColorOf(MessageKind.Done) : State == BuildState.Failed ? Message.ColorOf(MessageKind.Error) : null;
+            }
+        }
 
         public string Tip
         {

@@ -13,27 +13,32 @@ namespace Twigline
     /// <summary>The columns of the commit graph: their widths, and which ones are shown. The commit message takes the rest of the room.</summary>
     public partial class MainWindow
     {
-        const string RefKey = "ref", GraphKey = "graph", AuthorKey = "author", DateKey = "date", BuildKey = "build", ShaKey = "sha";
+        const string RefKey = "ref", GraphKey = "graph", MessageKey = "message", AuthorKey = "author", DateKey = "date", BuildKey = "build", ShaKey = "sha";
 
         /// <summary>A column is only shown if the message keeps this width. For a column the user has chosen the smaller one is enough.</summary>
         const double RoomyMessage = 260, SmallMessage = 120;
 
-        /// <summary>A narrower graph column has an icon as its title.</summary>
+        /// <summary>A narrower graph column has an icon as its title. As the last column it shares its room with the button for the columns.</summary>
         const double GraphTitleWidth = 56;
+
+        /// <summary>How far the line between two columns is from the text of the right one, and how far that text is from the graph or the edge of the panel.</summary>
+        const double TextGap = 5.5, TextInset = 8;
 
         class GraphColumn
         {
             public string Key, Name;
             public double Default, Min, Width;
-            public bool Hidden, Chosen, LeftOfMessage;
+            public bool Hidden, Chosen;
 
             /// <summary>There is nothing to show in it.</summary>
             public bool Absent;
-            public ColumnDefinition Definition;
-            public UIElement Grip;
-            public bool Visible { get { return Definition.Width.Value > 0; } }
+
+            /// <summary>Whether it is on screen. It is not if it is hidden or absent, or if there is no room for it.</summary>
+            public bool Visible;
+            public FrameworkElement Head, Grip;
         }
 
+        /// <summary>From left to right.</summary>
         List<GraphColumn> columns;
 
         GraphColumn ColumnOf(string key) { return columns.First(c => c.Key == key); }
@@ -42,14 +47,16 @@ namespace Twigline
         {
             columns = new List<GraphColumn>
             {
-                new GraphColumn { Key = RefKey, Name = "Branch / tag", Default = 170, Min = 60, LeftOfMessage = true, Definition = RefCol, Grip = RefGrip },
-                new GraphColumn { Key = GraphKey, Name = "Graph", Default = 120, Min = GraphPlace.Pad * 2, LeftOfMessage = true, Definition = GraphCol, Grip = GraphGrip },
-                new GraphColumn { Key = AuthorKey, Name = "Author", Default = 112, Min = 48, Definition = AuthorCol, Grip = AuthorGrip },
-                new GraphColumn { Key = DateKey, Name = "Date", Default = 92, Min = 40, Definition = DateCol, Grip = DateGrip },
-                new GraphColumn { Key = BuildKey, Name = "Build", Default = 56, Min = 28, Absent = true, Definition = BuildCol, Grip = BuildGrip },
-                new GraphColumn { Key = ShaKey, Name = "SHA", Default = 64, Min = 40, Definition = ShaCol, Grip = ShaGrip }
+                new GraphColumn { Key = RefKey, Name = "Branch / tag", Default = 170, Min = 60, Head = HRef, Grip = RefGrip },
+                new GraphColumn { Key = GraphKey, Name = "Graph", Default = 120, Min = GraphPlace.Pad * 2, Head = HGraph, Grip = GraphGrip },
+                new GraphColumn { Key = MessageKey, Name = "Commit message", Visible = true, Head = MessageHead },
+                new GraphColumn { Key = AuthorKey, Name = "Author", Default = 112, Min = 48, Head = HAuthor, Grip = AuthorGrip },
+                new GraphColumn { Key = DateKey, Name = "Date", Default = 92, Min = 40, Head = HDate, Grip = DateGrip },
+                new GraphColumn { Key = BuildKey, Name = "Build", Default = 56, Min = 28, Absent = true, Head = HBuild, Grip = BuildGrip },
+                new GraphColumn { Key = ShaKey, Name = "SHA", Default = 64, Min = 40, Head = HSha, Grip = ShaGrip }
             };
             foreach (GraphColumn c in columns) c.Width = c.Default;
+            OrderColumns((Settings.Get("columnorder") ?? "").Split(';'));
             double[] saved = Unpack("columns", 3), build = Unpack("buildcolumn", 1);
             if (build != null) ColumnOf(BuildKey).Width = build[0];
             if (saved == null) return;
@@ -71,6 +78,7 @@ namespace Twigline
             {
                 Settings.Set("columns", Pack(ColumnOf(AuthorKey).Width, ColumnOf(DateKey).Width, ColumnOf(ShaKey).Width));
                 Settings.Set("buildcolumn", Pack(ColumnOf(BuildKey).Width));
+                Settings.Set("columnorder", string.Join(";", columns.Select(c => c.Key)));
                 Settings.Set("hiddencolumns", string.Join(";", columns.Where(c => c.Hidden).Select(c => c.Key)));
                 Settings.Set("chosencolumns", string.Join(";", columns.Where(c => c.Chosen).Select(c => c.Key)));
             }
@@ -80,34 +88,55 @@ namespace Twigline
 
         double SpaceOf(GraphColumn c) { return c.Hidden || c.Absent ? 0 : c.Key == AuthorKey ? c.Width + HAvatar.Width : c.Width; }
 
+        static bool IsText(GraphColumn c) { return c.Key != RefKey && c.Key != GraphKey && c.Key != MessageKey; }
+
         /// <summary>Hides the SHA, then the author, the date and the build while the commit message would get too little room.</summary>
         void FitColumns()
         {
             double room = Header.ActualWidth;
-            foreach (GraphColumn c in columns.Where(c => c.LeftOfMessage))
+            bool hadBuild = ColumnOf(BuildKey).Visible;
+            foreach (GraphColumn c in BlockOf(ColumnOf(RefKey)))
             {
-                Show(c, SpaceOf(c));
+                c.Visible = !c.Hidden;
                 room -= SpaceOf(c);
             }
-            HGraphText.Visibility = Vis(ColumnOf(GraphKey).Width >= GraphTitleWidth);
-            HGraphIcon.Visibility = Vis(ColumnOf(GraphKey).Width < GraphTitleWidth);
             GraphColumn[] optional = { ColumnOf(ShaKey), ColumnOf(AuthorKey), ColumnOf(DateKey), ColumnOf(BuildKey) };
             for (int i = 0; i < optional.Length; i++)
-                Show(optional[i], room - optional.Skip(i).Sum(c => SpaceOf(c)) >= (optional[i].Chosen ? SmallMessage : RoomyMessage) ? SpaceOf(optional[i]) : 0);
+                optional[i].Visible = SpaceOf(optional[i]) > 0 && room - optional.Skip(i).Sum(c => SpaceOf(c)) >= (optional[i].Chosen ? SmallMessage : RoomyMessage);
+            SizeColumns();
+            bool titled = ColumnOf(GraphKey).Width >= GraphTitleWidth + (columns.Last(c => c.Visible).Key == GraphKey ? ColumnsBtn.ActualWidth : 0);
+            HGraphText.Visibility = Vis(titled);
+            HGraphIcon.Visibility = Vis(!titled);
+            if (hadBuild || !ColumnOf(BuildKey).Visible) return;
+            buildDelay.Stop();
+            buildDelay.Start();
+        }
+
+        /// <summary>A column with text keeps a distance if it is the first one or comes after the graph.</summary>
+        void SizeColumns()
+        {
+            GraphColumn previous = null;
+            for (int i = 0; i < columns.Count; i++)
+            {
+                GraphColumn c = columns[i];
+                bool message = c.Key == MessageKey;
+                double inset = IsText(c) && (previous == null || previous.Key == GraphKey) ? TextInset : 0;
+                Header.ColumnDefinitions[i].MinWidth = message ? 80 : 0;
+                Header.ColumnDefinitions[i].Width = message ? new GridLength(1, GridUnitType.Star) : new GridLength(c.Visible ? SpaceOf(c) + inset : 0);
+                if (c.Visible) previous = c;
+                if (message) continue;
+                c.Head.Margin = new Thickness(inset, 0, 0, 0);
+                c.Grip.Margin = IsLeftOfMessage(c) ? new Thickness(0, 0, IsText(c) ? 1 : -4, 0) : new Thickness(IsText(c) && inset == 0 ? -10 : -5, 0, 0, 0);
+                c.Grip.Visibility = Vis(c.Visible);
+            }
         }
 
         /// <summary>From now on the columns on screen stay there when the message gets narrower, and the SHA does not appear by itself.</summary>
         void KeepVisible()
         {
-            foreach (GraphColumn c in columns.Where(c => c.Visible)) c.Chosen = true;
+            foreach (GraphColumn c in columns.Where(c => c.Visible && c.Key != MessageKey)) c.Chosen = true;
             GraphColumn sha = ColumnOf(ShaKey);
             if (!sha.Visible && !sha.Chosen) sha.Hidden = true;
-        }
-
-        static void Show(GraphColumn c, double width)
-        {
-            c.Definition.Width = new GridLength(width);
-            c.Grip.Visibility = Vis(width > 0);
         }
 
         /// <summary>Moves the edge of a column. A column on the right takes the room from the one before it, or from the message.</summary>
@@ -116,14 +145,14 @@ namespace Twigline
             GraphColumn c = ColumnOf(key);
             KeepVisible();
             double spare = Math.Max(0, MessageHead.ActualWidth - SmallMessage);
-            if (c.LeftOfMessage) c.Width += Math.Max(c.Min - c.Width, Math.Min(dx, spare));
+            if (IsLeftOfMessage(c)) c.Width += Math.Max(c.Min - c.Width, Math.Min(dx, spare));
             else
             {
-                GraphColumn before = columns.TakeWhile(x => x != c).LastOrDefault(x => !x.LeftOfMessage && x.Visible);
+                GraphColumn before = columns.TakeWhile(x => x != c).LastOrDefault(x => x.Visible);
                 dx = Math.Min(dx, c.Width - c.Min);
-                dx = Math.Max(dx, before == null ? -spare : before.Min - before.Width);
+                dx = Math.Max(dx, before.Key == MessageKey ? -spare : before.Min - before.Width);
                 c.Width -= dx;
-                if (before != null) before.Width += dx;
+                if (before.Key != MessageKey) before.Width += dx;
             }
             FitColumns();
         }
@@ -144,7 +173,7 @@ namespace Twigline
         void OpenColumnMenu(UIElement at, PlacementMode placement)
         {
             var m = new ContextMenu { PlacementTarget = at, Placement = placement };
-            foreach (GraphColumn column in columns.Where(x => x.Hidden || !x.Absent))
+            foreach (GraphColumn column in columns.Where(x => x.Key != MessageKey && (x.Hidden || !x.Absent)))
             {
                 GraphColumn c = column;
                 MenuItem i = AddItem(m, c.Name, (Func<Task>)null);
@@ -177,6 +206,7 @@ namespace Twigline
                 c.Hidden = c.Chosen = false;
                 if (c.Key != GraphKey) c.Width = c.Default;
             }
+            OrderColumns(DefaultOrder);
             FitGraphColumn();
             SaveColumns();
             FitColumns();

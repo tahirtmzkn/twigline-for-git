@@ -66,11 +66,18 @@ namespace Twigline
             FitColumns();
         }
 
+        /// <summary>Whether the results would be seen. As long as none are known, asking is the only way to find out.</summary>
+        bool WantsBuilds()
+        {
+            GraphColumn c = ColumnOf(BuildKey);
+            return c.Visible || c.Absent && !c.Hidden;
+        }
+
         /// <summary>Asks for the commits on screen that are due. Says nothing if the server cannot be reached.</summary>
         async Task AskBuildsAsync()
         {
             GitRepo r = repo;
-            if (r == null || snap == null || askingBuilds || ColumnOf(BuildKey).Hidden) return;
+            if (r == null || snap == null || askingBuilds || !WantsBuilds()) return;
             RepoBuilds b = BuildsOf(r);
             if (b.SameRemotes && DateTime.UtcNow < b.Next) return;
             askingBuilds = true;
