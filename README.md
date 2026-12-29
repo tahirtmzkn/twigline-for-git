@@ -10,7 +10,7 @@ See your branches, merges and stashes as a graph, review changes side by side, c
 
 ![Commit graph with the light theme](docs/light.png)
 
-> **Version 1.1.0.** Discard, reset and force push can remove work. Try the app on a repository that has a backup first. The Linux version has been tried on Ubuntu 24.04 only.
+> **Version 1.1.1.** Discard, reset and force push can remove work. Try the app on a repository that has a backup first. The Linux version has been tried on Ubuntu 24.04 only.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ There is no installer. Download the zip file, extract it to any folder and run `
 Download the `.deb` file and install it from its folder. This also installs Git if it is missing:
 
 ```bash
-sudo apt install ./twigline_1.1.0_amd64.deb
+sudo apt install ./twigline_1.1.1_amd64.deb
 ```
 
 Then open Twigline from the application menu, or run `twigline`. To remove it, run `sudo apt remove twigline`.
