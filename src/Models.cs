@@ -17,6 +17,15 @@ namespace Twigline
         /// <summary>For the band between a commit in the graph and its message.</summary>
         public static readonly Themed<SolidColorBrush>[] LaneBand = Hex.Zip(LightHex, (d, l) => Brush("#2A" + d.Substring(1), "#22" + l.Substring(1))).ToArray();
 
+        /// <summary>For a sign on LaneDim.</summary>
+        public static readonly Themed<SolidColorBrush>[] LaneSign = Hex.Zip(LightHex, (d, l) => Brush(Mix(d, 255, 0.45), Mix(l, 0, 0.25))).ToArray();
+
+        /// <summary>Moves a color toward white (255) or black (0).</summary>
+        static string Mix(string hex, int end, double part)
+        {
+            return "#" + string.Concat(new[] { 1, 3, 5 }.Select(i => System.Convert.ToInt32(hex.Substring(i, 2), 16)).Select(v => ((int)(v + (end - v) * part)).ToString("X2")));
+        }
+
         public static Themed<SolidColorBrush> Brush(string dark, string light) { return new Themed<SolidColorBrush>(Brush(dark), Brush(light)); }
 
         public static SolidColorBrush Brush(string hex)
@@ -306,22 +315,22 @@ namespace Twigline
 
         class Look
         {
-            public string Name, Glyph;
+            public string Name, Sign;
             public int Color;
-            public Look(string name, string glyph, int color) { Name = name; Glyph = glyph; Color = color; }
+            public Look(string name, string sign, int color) { Name = name; Sign = sign; Color = color; }
         }
 
         static readonly Dictionary<char, Look> Looks = new Dictionary<char, Look>
         {
-            { '?', new Look("New file", "\uE710", 5) }, { 'A', new Look("Added", "\uE710", 5) }, { 'M', new Look("Modified", "\uE70F", 4) },
-            { 'D', new Look("Deleted", "\uE738", 7) }, { 'R', new Look("Renamed", "\uE72A", 6) }, { 'C', new Look("Copied", "\uE8C8", 6) },
-            { 'U', new Look("Conflict", "\uE7BA", 3) }
+            { '?', new Look("New file", "plus", 5) }, { 'A', new Look("Added", "plus", 5) }, { 'M', new Look("Modified", "pencil", 4) },
+            { 'D', new Look("Deleted", "minus", 7) }, { 'R', new Look("Renamed", "arrow", 6) }, { 'C', new Look("Copied", "copy", 6) },
+            { 'U', new Look("Conflict", "alert", 3) }
         };
 
         Look State { get { Look l; return Looks.TryGetValue(Code, out l) ? l : Looks['M']; } }
         public string StateName { get { return State.Name; } }
-        public string StateGlyph { get { return State.Glyph; } }
-        public Brush StateFore { get { return Palette.Lane[State.Color]; } }
+        public string StateSign { get { return State.Sign; } }
+        public Brush StateFore { get { return Palette.LaneSign[State.Color]; } }
         public Brush StateBack { get { return Palette.LaneDim[State.Color]; } }
         public string ActionText { get { return Staged ? "Unstage" : "Stage"; } }
     }

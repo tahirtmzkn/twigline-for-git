@@ -40,6 +40,9 @@
     <Page Include="src\UpdateNote.xaml" />
     <Compile Include="src\UpdateNote.xaml.cs"><DependentUpon>UpdateNote.xaml</DependentUpon></Compile>
     <Compile Include="src\Updates.cs" />
+    <Compile Include="src\Signs.cs" />
+    <Compile Include="src\Sign.cs" />
+    <Compile Include="src\FocusRing.cs" />
     <Compile Include="src\Notices.cs" />
     <Compile Include="src\MainWindow.Notices.cs" />
     <Compile Include="src\ConflictView.xaml.cs"><DependentUpon>ConflictView.xaml</DependentUpon></Compile>

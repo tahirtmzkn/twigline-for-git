@@ -41,7 +41,7 @@
           <Button x:Name="NewBtn" BorderBrush="{DynamicResource Line}" Margin="0,16,0,0" Padding="10,8" Click="New_Click" AutomationProperties.Name="New profile">
             <StackPanel Orientation="Horizontal">
               <Border Width="16" Height="16" CornerRadius="4" Background="{DynamicResource Green}" Margin="0,0,8,0" VerticalAlignment="Center">
-                <g:Icon Glyph="&#xE710;" Foreground="White" HorizontalAlignment="Center" Width="8" Height="8"/>
+                <g:Sign Shape="plus" Foreground="White"/>
               </Border>
               <TextBlock Text="New profile" VerticalAlignment="Center"/>
             </StackPanel>

@@ -14,6 +14,7 @@ namespace Twigline
         {
             foreach (var t in new[] { typeof(Palette), typeof(DiffLine), typeof(Syntax), typeof(SideNode), typeof(ConflictRow), typeof(System.Windows.Media.Brushes) }) RuntimeHelpers.RunClassConstructor(t.TypeHandle);
             AppTheme.Load();
+            FocusRing.Watch();
             AvaloniaXamlLoader.Load(this);
         }
 

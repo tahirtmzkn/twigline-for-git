@@ -12,6 +12,7 @@ global using DragCompletedEventArgs = Avalonia.Input.VectorEventArgs;
 global using DragDeltaEventArgs = Avalonia.Input.VectorEventArgs;
 global using FontWeight = Avalonia.Media.FontWeight;
 global using FrameworkElement = Avalonia.Controls.Control;
+global using Geometry = Avalonia.Media.Geometry;
 global using Grid = Avalonia.Controls.Grid;
 global using GridLength = Avalonia.Controls.GridLength;
 global using GridUnitType = Avalonia.Controls.GridUnitType;

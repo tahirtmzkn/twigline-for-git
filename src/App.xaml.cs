@@ -17,6 +17,7 @@ namespace Twigline
                 MessageBox.Show(a.Exception.ToString(), "Twigline – unexpected error", MessageBoxButton.OK, MessageBoxImage.Error);
                 a.Handled = true;
             };
+            FocusRing.Watch();
             new MainWindow(e.Args.Length > 0 ? e.Args[0] : null).Show();
         }
     }

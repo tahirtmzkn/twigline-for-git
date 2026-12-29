@@ -20,6 +20,9 @@ namespace Twigline
         public string AddedText { get { return Added > 0 ? "+" + Added : ""; } }
         public string RemovedText { get { return Removed > 0 ? "−" + Removed : ""; } }
 
+        /// <summary>Space between the two numbers, so that a single one ends at the same place.</summary>
+        public Thickness RemovedGap { get { return new Thickness(Added > 0 && Removed > 0 ? 4 : 0, 0, 0, 0); } }
+
         /// <summary>Shows every value again.</summary>
         public void Refresh()
         {

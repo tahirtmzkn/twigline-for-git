@@ -32,6 +32,7 @@ namespace Twigline
             { "OnColor", Palette.Brush("#D5D8DF", "#FFFFFF") },
             { "Hover", Palette.Brush("#2F3441", "#E4E8EE") },
             { "Sel", Palette.Brush("#344258", "#CBE0F3") },
+            { "TextSel", Palette.Brush("#6E4C9BE8", "#663C8CE0") },
             { "Grip", Palette.Brush("#4A5062", "#B3BAC7") },
             { "Accent", Palette.Brush("#2BB6D6", "#1088A8") },
             { "Avatar", Palette.Brush("#2BB6D6", "#1088A8") },

@@ -10,11 +10,11 @@
       <DockPanel Height="26" ToolTip="{Binding Tip}" Background="Transparent">
         <Border DockPanel.Dock="Left" Padding="{Binding Indent}"/>
         <Border Width="16" Height="16" CornerRadius="4" Margin="6,0,7,0" Background="{Binding StateBack}" ToolTip="{Binding StateName}" AutomationProperties.Name="{Binding StateName}">
-          <TextBlock Style="{StaticResource Icon}" Text="{Binding StateGlyph}" Foreground="{Binding StateFore}" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center"/>
+          <g:Sign Shape="{Binding StateSign}" Foreground="{Binding StateFore}"/>
         </Border>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,6,0">
           <TextBlock Text="{Binding AddedText}" Foreground="{DynamicResource AddedText}" FontSize="11" VerticalAlignment="Center"/>
-          <TextBlock Text="{Binding RemovedText}" Foreground="{DynamicResource RemovedText}" FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding RemovedText}" Foreground="{DynamicResource RemovedText}" FontSize="11" Margin="{Binding RemovedGap}" VerticalAlignment="Center"/>
         </StackPanel>
         <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         <TextBlock Text="{Binding DirText}" Foreground="{DynamicResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -27,7 +27,7 @@
         <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="13" Margin="0,0,6,0" Foreground="{DynamicResource Dim}"/>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,6,0" Visibility="{Binding SumVis}">
           <TextBlock Text="{Binding AddedText}" Foreground="{DynamicResource AddedText}" FontSize="11" VerticalAlignment="Center"/>
-          <TextBlock Text="{Binding RemovedText}" Foreground="{DynamicResource RemovedText}" FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding RemovedText}" Foreground="{DynamicResource RemovedText}" FontSize="11" Margin="{Binding RemovedGap}" VerticalAlignment="Center"/>
         </StackPanel>
         <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         <TextBlock Text="{Binding CountText}" Foreground="{DynamicResource Dim}" FontSize="11" Margin="8,1,4,0" VerticalAlignment="Center"/>
@@ -102,7 +102,7 @@
   <DockPanel x:Name="Main" PreviewMouseLeftButtonDown="Main_MouseDown">
     <Border DockPanel.Dock="Top" Height="34" Background="{DynamicResource Bg}">
     <DockPanel HorizontalAlignment="Left">
-      <Button x:Name="TabAddBtn" DockPanel.Dock="Right" Style="{StaticResource AddButton}" Width="20" Height="20" FontSize="10" Margin="10,4,8,0" Click="TabAdd_Click" ToolTip="Open, clone or create a repository" AutomationProperties.Name="Add repository"/>
+      <Button x:Name="TabAddBtn" DockPanel.Dock="Right" Style="{StaticResource AddButton}" Width="20" Height="20" Margin="10,4,8,0" Click="TabAdd_Click" ToolTip="Open, clone or create a repository" AutomationProperties.Name="Add repository"/>
       <ItemsControl x:Name="Tabs" Focusable="False" PreviewMouseLeftButtonDown="Tabs_MouseDown" PreviewMouseMove="Tabs_MouseMove" PreviewMouseLeftButtonUp="Tabs_MouseUp" LostMouseCapture="Tabs_LostCapture">
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><g:TabStrip/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
@@ -123,7 +123,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
-                      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                      <Trigger Property="g:FocusRing.On" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
                       <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                         <Setter TargetName="B" Property="Background" Value="{DynamicResource Bar}"/>
                         <Setter TargetName="Top" Property="Background" Value="{DynamicResource Accent}"/>
@@ -299,7 +299,7 @@
       <DockPanel x:Name="GraphPanel">
         <Border x:Name="SearchBar" DockPanel.Dock="Top" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="8,5" Visibility="Collapsed">
           <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Width="20" Height="20" FontSize="10" Margin="6,0,2,0" Click="SearchClose_Click" ToolTip="Close search (Esc)" AutomationProperties.Name="Close search"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Width="20" Height="20" Margin="6,0,2,0" Click="SearchClose_Click" ToolTip="Close search (Esc)" AutomationProperties.Name="Close search"/>
             <Button x:Name="SearchNextBtn" DockPanel.Dock="Right" Click="SearchNext_Click" Padding="7" ToolTip="Next match (Enter)" AutomationProperties.Name="Next match">
               <TextBlock Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="10"/>
             </Button>
@@ -443,7 +443,7 @@
 
       <DockPanel x:Name="DiffPanel" Background="{DynamicResource Bg}" Visibility="Collapsed">
         <DockPanel DockPanel.Dock="Top" Background="{DynamicResource Panel}" Height="34">
-          <Button x:Name="DiffClose" DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Width="20" Height="20" FontSize="10" Margin="6,0,8,0" Click="DiffClose_Click" ToolTip="Back to graph (Esc)" AutomationProperties.Name="Back to graph"/>
+          <Button x:Name="DiffClose" DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Width="20" Height="20" Margin="6,0,8,0" Click="DiffClose_Click" ToolTip="Back to graph (Esc)" AutomationProperties.Name="Back to graph"/>
           <StackPanel x:Name="PickBar" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,5,4,5" Visibility="Collapsed">
             <TextBlock x:Name="PickText" FontSize="11" Foreground="{DynamicResource Dim}" Margin="0,0,8,0" VerticalAlignment="Center"/>
             <Button x:Name="PickStageBtn" FontSize="11" Padding="10,0" Margin="0,0,4,0" Background="{DynamicResource Green}" Foreground="{DynamicResource OnColor}" Click="PickStage_Click"/>
@@ -642,7 +642,7 @@
       <DockPanel x:Name="DetailPanel" Background="{DynamicResource Panel}" Visibility="Collapsed">
         <StackPanel x:Name="CompareInfo" DockPanel.Dock="Top" Margin="12,8,12,12" Visibility="Collapsed">
           <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Width="20" Height="20" FontSize="10" Margin="6,0,0,0" Click="CompareClose_Click" ToolTip="Stop comparing (Esc)" AutomationProperties.Name="Stop comparing"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Width="20" Height="20" Margin="6,0,0,0" Click="CompareClose_Click" ToolTip="Stop comparing (Esc)" AutomationProperties.Name="Stop comparing"/>
             <Button x:Name="CompareSwap" DockPanel.Dock="Right" Click="CompareSwap_Click" Padding="7" Margin="0,0,2,0" ToolTip="Swap From and To" AutomationProperties.Name="Swap From and To">
               <TextBlock Style="{StaticResource Icon}" Text="&#xE8CB;" FontSize="12"/>
             </Button>
