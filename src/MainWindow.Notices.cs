@@ -29,6 +29,7 @@ namespace Twigline
         {
             HideLabels();
             NoticesLayer.Visibility = Visibility.Visible;
+            Motion.Pop(NoticesCard);
             UpdateLayout();
             PlaceNotices();
             UpdatesCheck.IsChecked = Settings.TellUpdates;

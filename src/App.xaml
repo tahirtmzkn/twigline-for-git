@@ -51,20 +51,21 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
+            <Grid x:Name="Whole" RenderTransformOrigin="0.5,0.5" g:Motion.Pressed="{TemplateBinding IsPressed}">
+              <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6"/>
+              <Border Background="{DynamicResource Lit}" CornerRadius="6" Opacity="0" g:Motion.Lit="{TemplateBinding IsMouseOver}"/>
+              <Border BorderBrush="Transparent" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="g:FocusRing.On" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="B" Property="Background" Value="{DynamicResource Lit}"/>
-                <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Lit}"/>
                 <Setter Property="Foreground" Value="White"/>
                 <Setter Property="g:LitButton.On" Value="True"/>
               </Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.75"/></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.4"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Whole" Property="Opacity" Value="0.75"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Whole" Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -82,7 +83,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Grid Background="Transparent">
+            <Grid Background="Transparent" RenderTransformOrigin="0.5,0.5" g:Motion.Pressed="{TemplateBinding IsPressed}">
               <Border Background="{TemplateBinding Background}" CornerRadius="4"/>
               <g:Sign Shape="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{TemplateBinding Foreground}"/>
               <Border x:Name="B" CornerRadius="4" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}"/>
@@ -260,7 +261,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ContextMenu">
-            <Border Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4" LayoutTransform="{DynamicResource Zoom}"><ItemsPresenter/></Border>
+            <Border Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4" LayoutTransform="{DynamicResource Zoom}" g:Motion.Pops="True"><ItemsPresenter/></Border>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -277,7 +278,7 @@
                 <ContentPresenter ContentSource="Header"/>
                 <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right"
                        PlacementTarget="{Binding ElementName=B}" AllowsTransparency="True" Focusable="False">
-                  <Border Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4"><ItemsPresenter/></Border>
+                  <Border Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4" g:Motion.Pops="True"><ItemsPresenter/></Border>
                 </Popup>
               </DockPanel>
             </Border>

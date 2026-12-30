@@ -40,19 +40,21 @@
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <ControlTemplate>
-          <Border Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-          </Border>
+          <Panel Background="Transparent">
+            <Panel Name="Whole" g:Motion.Pressed="{TemplateBinding IsPressed}">
+              <Border Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6"/>
+              <Border Background="{DynamicResource Lit}" CornerRadius="6" Opacity="0" g:Motion.Lit="{TemplateBinding IsPointerOver}"/>
+              <Border BorderBrush="Transparent" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Panel>
+          </Panel>
         </ControlTemplate>
       </Setter>
       <Style Selector="^.ring /template/ Border#B"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
       <Style Selector="^:pointerover"><Setter Property="Foreground" Value="White"/><Setter Property="g:LitButton.On" Value="True"/></Style>
-      <Style Selector="^:pointerover /template/ Border#B">
-        <Setter Property="Background" Value="{DynamicResource Lit}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource Lit}"/>
-      </Style>
-      <Style Selector="^:pressed /template/ Border#B"><Setter Property="Opacity" Value="0.75"/></Style>
-      <Style Selector="^:disabled /template/ Border#B"><Setter Property="Opacity" Value="0.4"/></Style>
+      <Style Selector="^:pressed /template/ Panel#Whole"><Setter Property="Opacity" Value="0.75"/></Style>
+      <Style Selector="^:disabled /template/ Panel#Whole"><Setter Property="Opacity" Value="0.4"/></Style>
     </ControlTheme>
 
     <ControlTheme x:Key="TabTheme" TargetType="Button">
@@ -233,7 +235,7 @@
       <Setter Property="Template">
         <ControlTemplate>
           <LayoutTransformControl LayoutTransform="{DynamicResource Zoom}">
-            <Border Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4">
+            <Border Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4" g:Motion.Pops="True">
               <ScrollViewer Focusable="False"><ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" KeyboardNavigation.TabNavigation="Continue"/></ScrollViewer>
             </Border>
           </LayoutTransformControl>
@@ -246,7 +248,7 @@
       <Setter Property="Template">
         <ControlTemplate>
           <LayoutTransformControl LayoutTransform="{DynamicResource Zoom}">
-            <Border Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4">
+            <Border Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4" g:Motion.Pops="True">
               <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" KeyboardNavigation.TabNavigation="Continue"/>
             </Border>
           </LayoutTransformControl>
@@ -267,7 +269,7 @@
             </Border>
             <Popup Name="PART_Popup" WindowManagerAddShadowHint="False" Placement="RightEdgeAlignedTop" IsLightDismissEnabled="False" IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}">
               <LayoutTransformControl LayoutTransform="{DynamicResource Zoom}">
-                <Border Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4">
+                <Border Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4" g:Motion.Pops="True">
                   <ScrollViewer Focusable="False"><ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}"/></ScrollViewer>
                 </Border>
               </LayoutTransformControl>
@@ -341,14 +343,16 @@
       <Setter Property="Template">
         <ControlTemplate>
           <Panel Background="Transparent">
-            <Border Background="{TemplateBinding Background}" CornerRadius="4"/>
-            <g:Sign Name="Sign" Foreground="White"/>
-            <Border Name="B" CornerRadius="4" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}"/>
+            <Panel g:Motion.Pressed="{TemplateBinding IsPressed}">
+              <Border Background="{TemplateBinding Background}" CornerRadius="4"/>
+              <g:Sign Name="Sign" Foreground="White"/>
+              <Border Name="B" CornerRadius="4" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}"/>
+            </Panel>
           </Panel>
         </ControlTemplate>
       </Setter>
     </Style>
-    <Style Selector="Button.box:pointerover /template/ Border#B"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="{DynamicResource Fg}"/></Style>
+    <Style Selector="Button.box:pointerover /template/ Border#B"><Setter Property="BorderBrush" Value="{DynamicResource Fg}"/></Style>
     <Style Selector="Button.box.ring /template/ Border#B"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
     <Style Selector="Button.box:pressed"><Setter Property="Opacity" Value="0.75"/></Style>
     <Style Selector="Button.box:disabled"><Setter Property="Opacity" Value="0.4"/></Style>

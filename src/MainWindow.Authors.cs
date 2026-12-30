@@ -78,6 +78,7 @@ namespace Twigline
             UpdateLayout();
             Button at = ColumnOf(AuthorKey).Visible ? AuthorsBtn : ColumnsBtn;
             AuthorsLayer.Visibility = Visibility.Visible;
+            Motion.Pop(AuthorsCard);
             UpdateLayout();
             Point corner = at.TranslatePoint(new Point(at.ActualWidth, at.ActualHeight), AuthorsLayer);
             double left = Math.Max(AuthorsEdge, Math.Min(corner.X, AuthorsLayer.ActualWidth - AuthorsEdge) - AuthorsWidth);

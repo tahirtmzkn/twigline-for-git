@@ -732,7 +732,7 @@
     </Border>
   </Border>
   <Border x:Name="PaletteLayer" Background="#73000000" IsVisible="False">
-    <Border Width="620" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,84,0,20" Padding="8" CornerRadius="10" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+    <Border x:Name="PaletteCard" Width="620" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,84,0,20" Padding="8" CornerRadius="10" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
       <DockPanel>
         <Grid DockPanel.Dock="Top">
           <w:TextBox x:Name="PaletteBox" FontSize="14" Padding="8,6" Edited="PaletteBox_TextChanged" AutomationProperties.Name="Command palette"/>

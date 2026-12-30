@@ -66,6 +66,7 @@ namespace Twigline
             beforePalette = Keyboard.FocusedElement;
             paletteItems = BuildPalette();
             PaletteLayer.Visibility = Visibility.Visible;
+            Motion.Pop(PaletteCard);
             PaletteBox.Text = "";
             FilterPalette();
             PaletteBox.Focus();

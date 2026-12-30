@@ -26,6 +26,8 @@ namespace Twigline
         public string ActionText { get; set; }
         public Func<Task> Action;
         public DispatcherTimer Timer;
+        /// <summary>The message is fading out and no longer counts.</summary>
+        public bool Leaving;
 
         public Brush Color { get { return ColorOf(Kind); } }
         public string Glyph { get { return GlyphOf(Kind); } }
@@ -81,9 +83,10 @@ namespace Twigline
 
         void Show(Message m)
         {
-            foreach (Message same in messages.Where(x => x.Kind == m.Kind && (x.Title == m.Title && x.Details == m.Details || x.Source != null && x.Source == m.Source)).ToList()) Dismiss(same);
-            while (messages.Count >= MaxMessages) Dismiss(messages.FirstOrDefault(x => x.Kind != MessageKind.Error) ?? messages[0]);
+            foreach (Message same in messages.Where(x => x.Kind == m.Kind && (x.Title == m.Title && x.Details == m.Details || x.Source != null && x.Source == m.Source)).ToList()) Remove(same);
+            while (messages.Count >= MaxMessages) Remove(messages.FirstOrDefault(x => x.Kind != MessageKind.Error) ?? messages[0]);
             messages.Add(m);
+            RiseMessage(m);
             Keep(m);
             if (m.Kind == MessageKind.Error) return;
             m.Timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(m.Version != null ? 20 : Math.Min(10, 4 + m.Title.Length / 25)) };
@@ -96,7 +99,26 @@ namespace Twigline
             m.Timer.Start();
         }
 
+        void RiseMessage(Message m)
+        {
+            MessageList.UpdateLayout();
+            Motion.Rise(BoxOf(MessageList, m));
+        }
+
+        /// <summary>Lets a message fade out before it is removed.</summary>
         void Dismiss(Message m)
+        {
+            if (m.Leaving) return;
+            m.Leaving = true;
+            int wait = Motion.Leave(BoxOf(MessageList, m));
+            if (wait == 0) { Remove(m); return; }
+            if (m.Timer != null) m.Timer.Stop();
+            m.Timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(wait) };
+            m.Timer.Tick += (s, e) => Remove(m);
+            m.Timer.Start();
+        }
+
+        void Remove(Message m)
         {
             if (m.Timer != null) m.Timer.Stop();
             messages.Remove(m);
@@ -112,12 +134,13 @@ namespace Twigline
         void OfferStash(string source, string button, Func<Task> retry)
         {
             if (snap == null || snap.Status.Head == null || snap.Status.Op != RepoOp.None) return;
-            Message m = messages.LastOrDefault(x => x.Kind == MessageKind.Error && x.Source == source
+            Message m = messages.LastOrDefault(x => !x.Leaving && x.Kind == MessageKind.Error && x.Source == source
                 && Regex.IsMatch(x.Title, "would be overwritten by|You have unstaged changes|index contains uncommitted changes"));
             if (m == null) return;
             m.ActionText = button;
             m.Action = retry;
             messages[messages.IndexOf(m)] = m;
+            RiseMessage(m);
         }
 
         /// <summary>After a move to another commit, branch or repository the offered solutions no longer fit.</summary>
@@ -129,6 +152,7 @@ namespace Twigline
         async void MessageAction_Click(object sender, RoutedEventArgs e)
         {
             var m = (Message)((FrameworkElement)sender).DataContext;
+            if (m.Leaving) return;
             if (m.Version != null) { Dismiss(m); OpenVersion(m.Version); return; }
             if (busy) return;
             Dismiss(m);

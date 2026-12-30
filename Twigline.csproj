@@ -43,6 +43,7 @@
     <Compile Include="src\Signs.cs" />
     <Compile Include="src\Sign.cs" />
     <Compile Include="src\FocusRing.cs" />
+    <Compile Include="src\Motion.cs" />
     <Compile Include="src\Notices.cs" />
     <Compile Include="src\MainWindow.Notices.cs" />
     <Compile Include="src\ConflictView.xaml.cs"><DependentUpon>ConflictView.xaml</DependentUpon></Compile>
