@@ -10,7 +10,7 @@ See your branches, merges and stashes as a graph, review changes side by side, c
 
 ![Commit graph with the light theme](docs/light.png)
 
-> **Version 1.1.1.** Discard, reset and force push can remove work. Try the app on a repository that has a backup first. The Linux version has been tried on Ubuntu 24.04 only.
+> **Version 1.2.0.** Discard, reset and force push can remove work. Try the app on a repository that has a backup first. The Linux version has been tried on Ubuntu 24.04 only.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ There is no installer. Download the zip file, extract it to any folder and run `
 Download the `.deb` file and install it from its folder. This also installs Git if it is missing:
 
 ```bash
-sudo apt install ./twigline_1.1.1_amd64.deb
+sudo apt install ./twigline_1.2.0_amd64.deb
 ```
 
 Then open Twigline from the application menu, or run `twigline`. To remove it, run `sudo apt remove twigline`.
@@ -93,6 +93,7 @@ Profiles, the repository list and your settings are saved per user in `%APPDATA%
 - **Notifications**: the bell lists what happened in the last 30 days, also after a restart. A number on it counts new errors and new versions.
 - **New versions**: Twigline asks GitHub at the start and every 12 hours whether there is a new version, and tells you with a link to its page. It installs nothing by itself and sends nothing about you or your repositories. Turn it off in the list behind the bell.
 - **Theme and text size**: the palette button in the toolbar switches between the dark and the light theme and makes everything smaller or larger, from 90% to 150%.
+- **Animations**: messages, menus and buttons move briefly. If you turned animations off in the settings of Windows or Ubuntu, Twigline has none either.
 - **Profile pictures**: the author column shows the GitHub pictures of authors. Twigline asks GitHub for them with the address of the repository and a commit, or with the user in a GitHub noreply address; it does not send email addresses. For a private repository it uses the GitHub sign-in that Git has stored. The pictures are kept on your computer.
 - **Side panels**: the arrow at the top of the left and the right panel folds it into a narrow strip with symbols and counts; click a symbol to open that part again. The left panel folds by itself while a file is open.
 - **Layout**: the size and position of the window and the sizes of the panels are kept for the next start.
