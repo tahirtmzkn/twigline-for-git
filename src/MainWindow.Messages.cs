@@ -139,7 +139,9 @@ namespace Twigline
             if (m == null) return;
             m.ActionText = button;
             m.Action = retry;
-            messages[messages.IndexOf(m)] = m;
+            int at = messages.IndexOf(m);
+            messages.RemoveAt(at);
+            messages.Insert(at, m);
             RiseMessage(m);
         }
 
